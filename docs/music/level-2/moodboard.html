@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 2 mood board</title>
+<meta name="claude:search" content="A playable mood board of music ideas for a desert chase level in a running game. Tap cards to hear guitar hooks, rhythm guitar, synth lines, drum beats, a quiet stalking intro, a sandstorm breakdown and short guitar flourishes, mix them over each other, set tempo and levels with sliders, and mark favourites with a heart. Light page with red and amber accents; a riff sampler or sound palette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One light theme by choice. Layout: a sticky transport bar, then stacked sections of tap-to-hear cards, two across on a phone. */
+  color-scheme: light;
+  --bg: #f3f1ed;
+  --card: #ffffff;
+  --ink: #1e1c2b;
+  --muted: #6a6777;
+  --line: #dedad2;
+  --red: #cf4526;      /* canyon red: what is selected and playing */
+  --red-soft: #fbe9e3;
+  --amber: #e89a10;    /* amber: favourites */
+  --display: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  --body: 'Barlow', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; display: flex; flex-direction: column; gap: 28px; }
+header.top { padding: 22px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.eyebrow { font: 600 13px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+h1 { font: 400 44px/0.95 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 400 28px/1 var(--display); letter-spacing: .02em; margin: 0; }
+p { margin: 0; max-width: 62ch; }
+.lede { color: var(--muted); }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(30,28,43,.5); }
+.bar-in { max-width: 760px; margin: 0 auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: flex; align-items: center; gap: 12px; }
+#play { flex: none; width: 96px; height: 46px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 400 24px/1 var(--display); letter-spacing: .05em; }
+#play[aria-pressed="true"] { background: var(--red); }
+.tempo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tempo label { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 8px; }
+.tempo label span { color: var(--muted); font-weight: 500; }
+.tempo label b, .tempo label span { white-space: nowrap; }
+.dots { display: flex; gap: 5px; flex: none; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--red); }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--card); padding: 8px 2px; font-size: 14px; font-weight: 600; border-left: 1px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+input[type=range] { width: 100%; accent-color: var(--red); height: 28px; margin: 0; }
+
+section { display: flex; flex-direction: column; gap: 12px; }
+.sec-head { display: flex; flex-direction: column; gap: 4px; }
+.sec-head p { color: var(--muted); font-size: 15px; }
+.tools { display: flex; align-items: center; gap: 12px; }
+.tools label { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; width: 52px; }
+.tools input { flex: 1; min-width: 0; }
+.solo { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 600; }
+.solo[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #2a1c00; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 620px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.card { position: relative; display: flex; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; min-height: 92px; }
+.card.sel { border-color: var(--red); background: var(--red-soft); }
+.pick { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 11px 38px 11px 12px; display: flex; flex-direction: column; gap: 3px; border-radius: 10px; }
+.pick b { font: 400 22px/1 var(--display); letter-spacing: .03em; }
+.pick small { font-size: 13px; line-height: 1.3; color: var(--muted); }
+.pick em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--red); letter-spacing: .03em; }
+.heart { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+.heart svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; }
+.heart[aria-pressed="true"] svg { fill: var(--amber); stroke: var(--amber); }
+.wide { border: 1.5px solid var(--ink); background: var(--card); border-radius: 10px; padding: 12px 14px; font-weight: 600; text-align: left; }
+.wide[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sliders { display: flex; flex-direction: column; gap: 4px; }
+.sliders .tools label { width: 84px; }
+h3 { font: 600 14px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
+textarea { width: 100%; min-height: 190px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); padding: 12px; font-size: 14px; line-height: 1.4; resize: vertical; }
+.copy { align-self: flex-start; border: 0; border-radius: 8px; background: var(--ink); color: #fff; padding: 11px 18px; font-weight: 600; }
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--amber); padding-left: 12px; }
+@media (prefers-reduced-motion: no-preference) { .card, .seg button, #play { transition: background-color .12s, border-color .12s; } }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="bar-row">
+      <button id="play" type="button" aria-pressed="false">Play</button>
+      <div class="tempo">
+        <label for="bpm"><b id="bpmText">136 bpm</b><span id="speedText">speed 9.1</span></label>
+        <input id="bpm" type="range" min="116" max="152" step="2" value="136">
+      </div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="seg" id="scene" role="group" aria-label="What plays">
+      <button type="button" data-scene="band" aria-pressed="true">Sprint</button>
+      <button type="button" data-scene="stalk" aria-pressed="false">Stalk</button>
+      <button type="button" data-scene="break" aria-pressed="false">Stalk to sprint</button>
+      <button type="button" data-scene="storm" aria-pressed="false">Sandstorm</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Raptor Race, level 2: the Gobi hunt</div>
+    <h1>Mood board for the song</h1>
+    <p class="lede">Tap a card to hear it. The sprint plays one card from each row together, so swap them while it runs. Heart anything you like, then copy your picks at the bottom.</p>
+    <p class="note">Every sound here is a quick stand-in made by the browser. Judge the notes, the rhythm and the feel. The real guitar, drums and synth come from Ableton after you've picked.</p>
+  </header>
+
+  <div id="rows"></div>
+
+  <section>
+    <div class="sec-head">
+      <h2>Your picks</h2>
+      <p>This fills in as you heart things. Copy it and paste it into the chat, with anything else you want to say.</p>
+    </div>
+    <textarea id="picks" readonly aria-label="Your picks"></textarea>
+    <button class="copy" id="copy" type="button">Copy my picks</button>
+  </section>
+</div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------ what is on the board
+
+const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const E2 = 40;
+const H = '-';
+
+// A hook is four bars of eight slots (eighth notes). 0 is a gap, '-' holds the note before it.
+// roots are the bar's chord, in semitones from E.
+const HOOKS = [
+  { id: 'anthem', name: 'Anthem', chords: 'Em  C  G  D', blurb: 'Big stadium melody. Three notes, then the last one rings while you swipe.',
+    roots: [0, -4, 3, -2], scale: [4, 6, 7, 9, 11, 0, 2],
+    bars: [[0, 71, 74, 76, H, 79, 78, 76], [0, 72, 76, 79, H, 81, 79, 76], [0, 74, 79, 83, H, 81, 79, 74], [0, 78, 81, 86, H, 83, 81, 78]] },
+  { id: 'desert', name: 'Desert snake', chords: 'E  E  F  E', blurb: 'A winding line on a desert scale. Seven notes a bar, with the gap on the downbeat.',
+    roots: [0, 0, 1, 0], scale: [4, 5, 8, 9, 11, 0, 2],
+    bars: [[0, 76, 77, 80, 81, 80, 77, 76], [0, 80, 81, 83, 84, 83, 81, 80], [0, 81, 84, 81, 77, 81, 84, 86], [0, 88, 86, 84, 83, 80, 77, 76]] },
+  { id: 'swagger', name: 'Swagger', chords: 'E  E  G  A', blurb: 'A bluesy hard rock riff that repeats. Two short phrases a bar, a swipe before each.',
+    roots: [0, 0, 3, 5], scale: [4, 7, 9, 10, 11, 2],
+    bars: [[0, 76, 79, 81, 0, 82, 81, 79], [0, 76, 79, 81, 0, 79, 76, 74], [0, 79, 82, 84, 0, 85, 84, 82], [0, 81, 84, 86, 0, 88, 86, 83]] },
+  { id: 'laser', name: 'Laser', chords: 'Em  Em  C  D', blurb: 'The techno side: the guitar leaps between octaves like a synth arpeggio.',
+    roots: [0, 0, -4, -2], scale: [4, 6, 7, 9, 11, 0, 2],
+    bars: [[0, 76, 83, 88, 83, 76, 83, 88], [0, 79, 83, 88, 83, 79, 83, 86], [0, 76, 84, 88, 84, 79, 84, 88], [0, 78, 81, 86, 81, 78, 86, 90]] },
+  { id: 'climb', name: 'Climb', chords: 'E  G  A  B', blurb: 'Every bar steps higher than the last, so it keeps winding up.',
+    roots: [0, 3, 5, 7], scale: [4, 6, 7, 9, 11, 1, 3],
+    bars: [[0, 76, 78, 79, H, 71, 76, 79], [0, 79, 81, 83, H, 74, 79, 83], [0, 81, 83, 85, H, 76, 81, 85], [0, 83, 85, 87, H, 90, 87, 83]] },
+];
+
+const ROWS = [
+  { id: 'hook', title: 'Guitar hook', audio: 'lead', off: true,
+    sub: 'The tune the amber plays. Each note is one piece of amber, and each gap is where you swipe.',
+    opts: HOOKS.map((h) => ({ id: h.id, name: h.name, blurb: h.blurb, tag: h.chords })) },
+  { id: 'tone', title: 'Lead guitar tone', sub: 'The voice of the hook. Rough versions of three directions.',
+    opts: [
+      { id: 'scream', name: 'Scream', blurb: 'High gain and bright, with a little echo.' },
+      { id: 'fuzz', name: 'Fuzz', blurb: 'Thicker, darker and more ragged.' },
+      { id: 'twin', name: 'Twin guitars', blurb: 'Two guitars playing the hook in harmony.' },
+    ],
+    sliders: [{ id: 'drive', label: 'Distortion' }, { id: 'bright', label: 'Brightness' }] },
+  { id: 'rhythm', title: 'Rhythm guitar', audio: 'rhythm', off: true, sub: 'The rock side of the engine, under the hook.',
+    opts: [
+      { id: 'chug', name: 'Chug', blurb: 'Tight muted eighth notes with a chord on each downbeat.' },
+      { id: 'gallop', name: 'Gallop', blurb: 'Muted notes in a galloping long-short-short.' },
+      { id: 'stabs', name: 'Stabs', blurb: 'Three big chords a bar with space between. The first lands on your swipe.' },
+      { id: 'big', name: 'Big chords', blurb: 'One huge chord a bar, left to ring.' },
+    ] },
+  { id: 'synth', title: 'Synth', audio: 'synth', off: true, sub: 'The techno side of the engine.',
+    opts: [
+      { id: 'pulse', name: 'Pulse', blurb: 'Crunchy sixteenth notes, like the pulse under level 1.' },
+      { id: 'offbeat', name: 'Offbeat bass', blurb: 'The classic techno bounce between the kicks.' },
+      { id: 'acid', name: 'Acid line', blurb: 'A squelchy running line that opens and closes.' },
+      { id: 'pad', name: 'Pumping pad', blurb: 'A wide chord that ducks on every beat.' },
+    ] },
+  { id: 'drums', title: 'Drums', audio: 'drums', off: true, sub: 'How the beat sits.',
+    opts: [
+      { id: 'hybrid', name: 'Hybrid', blurb: 'Kick on every beat, rock snare on two and four.' },
+      { id: 'techno', name: 'Techno', blurb: 'Kick on every beat, clap, open hat between.' },
+      { id: 'rock', name: 'Rock', blurb: 'A straight rock beat with a crash at the top.' },
+      { id: 'half', name: 'Half-time', blurb: 'Slow and heavy, one big snare a bar. Could suit the canyon.' },
+    ] },
+  { id: 'bass', title: 'Bass', audio: 'bass', off: true, sub: 'Gritty enough to come through a phone speaker.',
+    opts: [
+      { id: 'eighths', name: 'Driving', blurb: 'Steady eighth notes on the chord.' },
+      { id: 'bounce', name: 'Bounce', blurb: 'Low on the beat, an octave up between.' },
+    ] },
+  { id: 'stalk', title: 'The stalk', scene: 'stalk',
+    sub: 'The quiet 10 to 15 seconds before the chase. The last bar hints at the hook you have picked.',
+    opts: [
+      { id: 'heart', name: 'Heartbeat', blurb: 'A slow thump, a muffled pulse and wind.' },
+      { id: 'tick', name: 'Ticking', blurb: 'Muted guitar ticks and a low drone.' },
+      { id: 'toms', name: 'Hunting drums', blurb: 'Low toms and a drone, with no pulse.' },
+    ],
+    wide: { scene: 'break', label: 'Hear it break into the sprint' } },
+  { id: 'storm', title: 'Sandstorm breakdown', scene: 'storm',
+    sub: 'Four bars of sprint, four bars inside the storm, then back out. The hook keeps going through the dust.',
+    opts: [
+      { id: 'muffled', name: 'Muffled', blurb: 'The whole band sinks behind a wall of dust, then opens back up.' },
+      { id: 'dropout', name: 'Dropout', blurb: 'The band stops. Only a pumping pad, the wind and the hook.' },
+      { id: 'crawl', name: 'Crawl', blurb: 'Half-time and heavy, pushing into the wind.' },
+    ] },
+  { id: 'jump', title: 'A jump', moment: true, sub: 'What the guitar does while you are in the air. Tap to hear one.',
+    opts: [
+      { id: 'run', name: 'Run up', blurb: 'A fast climb that lands on a chord.' },
+      { id: 'tap', name: 'Tapped trill', blurb: 'A flutter between two high notes.' },
+      { id: 'whammy', name: 'Whammy rise', blurb: 'One note bent up a whole octave.' },
+    ] },
+  { id: 'slide', title: 'A slide', moment: true, sub: 'What the guitar does when you duck under something.',
+    opts: [
+      { id: 'scrape', name: 'Pick scrape', blurb: 'The pick dragged down the string.' },
+      { id: 'dive', name: 'Dive bomb', blurb: 'A note that plunges.' },
+    ] },
+  { id: 'find', title: 'A blue find', moment: true, sub: 'The big blue piece at the end of a bar.',
+    opts: [
+      { id: 'squeal', name: 'Squeal', blurb: 'A harmonic that screams upward.' },
+      { id: 'bend', name: 'High bend', blurb: 'A top note bent up and held.' },
+      { id: 'chime', name: 'Chime', blurb: 'Three quick high notes that ring.' },
+    ] },
+];
+
+const S = {
+  bpm: 136, scene: 'band',
+  hook: 'anthem', tone: 'scream', rhythm: 'chug', synth: 'pulse', drums: 'hybrid', bass: 'eighths',
+  stalk: 'heart', storm: 'muffled',
+  vol: { lead: 1, rhythm: 1, synth: 1, drums: 1, bass: 1 }, solo: null,
+  drive: 0.6, bright: 0.5, likes: {},
+};
+
+function sceneAt(bar) {
+  const k = S.scene;
+  if (k === 'stalk') return { mode: 'stalk', p: bar % 4 };
+  if (k === 'break') return bar < 4 ? { mode: 'stalk', p: bar, build: bar === 3 } : { mode: 'band', pb: (bar - 4) % 4, first: bar === 4 };
+  if (k === 'storm') {
+    const c = bar % 8;
+    return c < 4 ? { mode: 'band', pb: c, first: c === 0 && bar > 0 } : { mode: 'storm', p: c - 4, pb: c - 4 };
+  }
+  return { mode: 'band', pb: bar % 4 };
+}
+
+// ------------------------------------------------------------------ the instruments
+
+function makeEngine(ctx) {
+  const E = { ctx, live: new Set() };
+  const G = (v, dest) => { const g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; };
+  const BQ = (type, f, q, dest, gain) => {
+    const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f;
+    if (q != null) b.Q.value = q; if (gain != null) b.gain.value = gain; if (dest) b.connect(dest); return b;
+  };
+  const track = (src) => { E.live.add(src); src.onended = () => E.live.delete(src); return src; };
+
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.004; comp.release.value = 0.12;
+  E.post = G(0.75, ctx.destination); comp.connect(E.post);
+  E.out = G(1, comp);
+  E.storm = BQ('lowpass', 20000, 0.7, E.out);
+  E.band = G(1, E.storm);
+  E.row = { drums: G(1, E.band), synth: G(1, E.band), rhythm: G(1, E.band), bass: G(1, E.band), lead: G(1, E.out), fx: G(1, E.out) };
+
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const hiss = (t, dur) => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.start(t, Math.random() * 1.5); s.stop(t + dur); return track(s); };
+  const decay = (g, t, v, dur) => { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); };
+
+  // ---- drums
+  const DR = { kick: 0.55, snare: 0.6, hat: 0.3, tom: 0.5, crash: 0.3 };
+  function kick(t, v = 1) {
+    v *= DR.kick;
+    const o = ctx.createOscillator(), g = G(0, E.row.drums);
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+    decay(g, t, v, 0.26); o.connect(g); o.start(t); o.stop(t + 0.28); track(o);
+    // a knock and a click higher up, so a phone speaker plays the kick at all
+    const k = ctx.createOscillator(), kg = G(0, E.row.drums); k.type = 'triangle';
+    k.frequency.setValueAtTime(900, t); k.frequency.exponentialRampToValueAtTime(240, t + 0.035);
+    decay(kg, t, v * 0.8, 0.06); k.connect(kg); k.start(t); k.stop(t + 0.08); track(k);
+    const cg = G(0, E.row.drums); decay(cg, t, v * 0.3, 0.014); hiss(t, 0.02).connect(BQ('highpass', 3000, 0.7, cg));
+  }
+  function snare(t, v = 1) {
+    v *= DR.snare;
+    const g = G(0, E.row.drums); decay(g, t, v, 0.17); hiss(t, 0.2).connect(BQ('highpass', 1100, 0.7, g));
+    const o = ctx.createOscillator(), og = G(0, E.row.drums); o.type = 'triangle';
+    o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06);
+    decay(og, t, v * 0.6, 0.1); o.connect(og); o.start(t); o.stop(t + 0.12); track(o);
+  }
+  function clap(t, v = 1) {
+    v *= DR.snare;
+    const g = G(0, E.row.drums);
+    for (let i = 0; i < 3; i++) { g.gain.setValueAtTime(v, t + i * 0.011); g.gain.exponentialRampToValueAtTime(v * 0.25, t + i * 0.011 + 0.009); }
+    g.gain.setValueAtTime(v, t + 0.033); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    hiss(t, 0.22).connect(BQ('bandpass', 1500, 1.1, g));
+  }
+  function hat(t, v = 1, open = false) {
+    const g = G(0, E.row.drums); decay(g, t, v * DR.hat, open ? 0.2 : 0.04); hiss(t, open ? 0.22 : 0.05).connect(BQ('highpass', 7500, 0.7, g));
+  }
+  function tom(t, f, v = 1) {
+    const o = ctx.createOscillator(), g = G(0, E.row.drums);
+    o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+    decay(g, t, v * DR.tom, 0.32); o.connect(g); o.start(t); o.stop(t + 0.34); track(o);
+    const k = ctx.createOscillator(), kg = G(0, E.row.drums); k.type = 'triangle';
+    k.frequency.setValueAtTime(f * 5, t); k.frequency.exponentialRampToValueAtTime(f * 2.5, t + 0.04);
+    decay(kg, t, v * DR.tom * 0.45, 0.07); k.connect(kg); k.start(t); k.stop(t + 0.09); track(k);
+  }
+  function crash(t, v = 1) {
+    const g = G(0, E.row.drums); decay(g, t, v * DR.crash, 1.3); hiss(t, 1.35).connect(BQ('highpass', 4500, 0.7, g));
+  }
+  function roll(st, t) { if (st >= 8) snare(t, 0.3 + 0.07 * (st - 8)); }
+
+  // ---- synth and bass: two detuned waves through a filter that snaps shut
+  const soft = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) soft[i] = Math.tanh(2.2 * (i / 511.5 - 1));
+  const drive = (dest, level) => { const w = ctx.createWaveShaper(); w.curve = soft; w.connect(G(level, dest)); return w; };
+  E.synthIn = drive(E.row.synth, 0.15);
+  E.bassIn = drive(E.row.bass, 0.11);
+  function voice(dest, midi, t, dur, o) {
+    dur = Math.max(dur, 0.04);
+    const g = G(0, dest), lp = BQ('lowpass', o.peak, o.q || 2, g), f = N(midi);
+    lp.frequency.setValueAtTime(o.peak, t); lp.frequency.exponentialRampToValueAtTime(o.rest, t + (o.snap || 0.09));
+    [-9, 9].forEach((cents, i) => {
+      const os = ctx.createOscillator(); os.type = i && o.wave2 ? o.wave2 : 'sawtooth';
+      os.frequency.value = f; os.detune.value = cents; os.connect(lp); os.start(t); os.stop(t + dur + 0.02); track(os);
+    });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.level, t + 0.004);
+    g.gain.setValueAtTime(o.level, t + dur - 0.02); g.gain.linearRampToValueAtTime(0, t + dur);
+  }
+  function pad(root, t, dur, v = 1) {
+    const g = G(0, E.synthIn), lp = BQ('lowpass', 2600, 0.8, g);
+    [0, 7, 12, 14].forEach((iv, i) => {
+      const os = ctx.createOscillator(); os.type = 'sawtooth'; os.frequency.value = N(root + iv); os.detune.value = i % 2 ? 8 : -8;
+      os.connect(lp); os.start(t); os.stop(t + dur + 0.02); track(os);
+    });
+    g.gain.setValueAtTime(0.05 * v, t); g.gain.linearRampToValueAtTime(0.55 * v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+  }
+  function drone(t, dur, v = 0.5) {
+    const g = G(0, E.synthIn), lp = BQ('lowpass', 260, 1, g);
+    lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(700, t + dur * 0.6); lp.frequency.linearRampToValueAtTime(260, t + dur);
+    [-7, 7].forEach((c) => { const os = ctx.createOscillator(); os.type = 'sawtooth'; os.frequency.value = N(E2 + 12); os.detune.value = c; os.connect(lp); os.start(t); os.stop(t + dur + 0.05); track(os); });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.08); g.gain.setValueAtTime(v, t + dur - 0.06); g.gain.linearRampToValueAtTime(0, t + dur + 0.04);
+  }
+
+  // ---- guitar: a plucked string worked out sample by sample, then an amp
+  const strings = new Map();
+  function string(midi, kind) {
+    const key = kind + midi; if (strings.has(key)) return strings.get(key);
+    const sr = ctx.sampleRate, f = N(midi), s = kind === 'lead' ? 0.12 : 0.5, bright = kind === 'lead' ? 0.7 : 0.45;
+    const P = Math.max(2, Math.round(sr / f - s)), len = Math.floor(sr * 2.4);
+    const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    let p = 0, mean = 0;
+    for (let i = 0; i < P; i++) { p += bright * (Math.random() * 2 - 1 - p); d[i] = p; mean += p; }
+    mean /= P; for (let i = 0; i < P; i++) d[i] -= mean;
+    for (let i = P; i < len; i++) d[i] = 0.9996 * ((1 - s) * d[i - P] + s * (i > P ? d[i - P - 1] : d[P - 1]));
+    const made = { buf, rate: f * (P + s) / sr };
+    strings.set(key, made); return made;
+  }
+  const curve = (fn) => { const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) c[i] = fn(i / 1023.5 - 1); return c; };
+  const CURVES = {
+    scream: curve((x) => Math.tanh(5 * x)),
+    fuzz: curve((x) => Math.max(-0.55, Math.min(0.9, 9 * x + 0.12)) - 0.1),
+  };
+  function amp(dest) {
+    const pre = G(4), hp = BQ('highpass', 140, 0.7), sh = ctx.createWaveShaper(), pk = BQ('peaking', 2000, 0.9, null, 5);
+    const lp1 = BQ('lowpass', 4800, 0.7), lp2 = BQ('lowpass', 5600, 0.7), hp2 = BQ('highpass', 110, 0.7);
+    sh.curve = CURVES.scream; sh.oversample = '4x';
+    pre.connect(hp); hp.connect(sh); sh.connect(pk); const trim = G(1, dest);
+    pk.connect(lp1); lp1.connect(lp2); lp2.connect(hp2); hp2.connect(trim);
+    return { in: pre, pre, sh, pk, lp1, lp2, trim };
+  }
+  const leadPost = G(0.115, E.row.lead);
+  E.echo = ctx.createDelay(1); const fb = G(0.26); leadPost.connect(E.echo); E.echo.connect(fb); fb.connect(E.echo);
+  E.echoOut = G(0.24, E.row.lead); E.echo.connect(E.echoOut);
+  E.lead = amp(leadPost);
+  const rhyPost = G(0.1, E.row.rhythm);
+  E.rhy = amp(rhyPost);
+  // Turning a guitar down before its amp only cleans it up, so the quiet of the stalk is set after the amp.
+  const LEVELS = { lead: 0.115, rhy: 0.1 };
+  const hush = (t, on) => { leadPost.gain.setValueAtTime(LEVELS.lead * (on ? 0.4 : 1), t); rhyPost.gain.setValueAtTime(LEVELS.rhy * (on ? 0.22 : 1), t); };
+
+  function pluck(midi, t, dur, chain, o = {}) {
+    const st = string(midi, o.kind || 'lead'), src = ctx.createBufferSource(), level = o.level == null ? 0.9 : o.level;
+    dur = Math.min(Math.max(dur, 0.04), 2.2);
+    src.buffer = st.buf;
+    const r = src.playbackRate; r.value = st.rate;
+    if (o.bend) { r.setValueAtTime(st.rate * Math.pow(2, -o.bend / 12), t); r.exponentialRampToValueAtTime(st.rate, t + (o.bendTime || 0.11)); }
+    if (o.rateTo) { r.setValueAtTime(st.rate, t + (o.rateAt || 0)); r.exponentialRampToValueAtTime(st.rate * o.rateTo, t + dur); }
+    if (o.vib) {
+      const l = ctx.createOscillator(), lg = G(0); l.frequency.value = 5.6;
+      lg.gain.setValueAtTime(0, t + 0.16); lg.gain.linearRampToValueAtTime(st.rate * 0.011, t + 0.4);
+      l.connect(lg); lg.connect(r); l.start(t); l.stop(t + dur + 0.05); track(l);
+    }
+    const g = G(0, chain.in);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.003);
+    g.gain.setValueAtTime(level, Math.max(t + 0.004, t + dur - 0.025)); g.gain.linearRampToValueAtTime(0, t + dur);
+    if (o.mute) src.connect(BQ('lowpass', 850, 0.7, g)); else src.connect(g);
+    src.start(t); src.stop(t + dur + 0.03); track(src);
+  }
+  const hook = () => HOOKS.find((h) => h.id === S.hook);
+  function harmony(midi) {
+    const sc = (hook() || HOOKS[0]).scale.slice().sort((a, b) => a - b), i = sc.indexOf(midi % 12);
+    if (i < 0) return midi + 3;
+    let up = sc[(i + 2) % sc.length] - sc[i]; if (up < 0) up += 12; return midi + up;
+  }
+  function leadNote(midi, t, dur, v = 1, o = {}) {
+    if (S.tone === 'twin') {
+      pluck(midi, t, dur, E.lead, { ...o, level: 0.7 * v });
+      pluck(harmony(midi), t + 0.006, dur, E.lead, { ...o, level: 0.6 * v });
+    } else pluck(midi, t, dur, E.lead, { ...o, level: 0.9 * v });
+  }
+  function chord(root, t, dur, v = 1) { [0, 7, 12].forEach((iv, i) => pluck(root + iv, t + i * 0.004, dur, E.rhy, { level: 0.55 * v, kind: 'rhy' })); }
+  function chug(root, t, dur, v = 1) { [0, 7].forEach((iv) => pluck(root + iv, t, dur, E.rhy, { level: 0.8 * v, kind: 'rhy', mute: true })); }
+
+  // ---- weather and builds
+  function wind(t, dur, v) {
+    const g = G(0, E.row.fx), bp = BQ('bandpass', 420, 0.9, g);
+    bp.frequency.setValueAtTime(420, t); bp.frequency.linearRampToValueAtTime(980, t + dur * 0.55); bp.frequency.linearRampToValueAtTime(480, t + dur * 1.2);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.5); g.gain.linearRampToValueAtTime(0, t + dur * 1.2);
+    hiss(t, dur * 1.2).connect(bp);
+  }
+  function riser(t, dur) {
+    const g = G(0, E.row.fx), bp = BQ('bandpass', 300, 2.5, g);
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7000, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + dur - 0.02); g.gain.linearRampToValueAtTime(0, t + dur);
+    hiss(t, dur).connect(bp);
+  }
+
+  // ---- the rows, one sixteenth at a time
+  function drums(kind, st, t, pb) {
+    const q = st % 4 === 0, top = pb === 0 && st === 0;
+    if (kind === 'techno') { if (q) kick(t); if (st === 4 || st === 12) clap(t, 0.9); if (st % 4 === 2) hat(t, 0.8, true); else if (st % 2) hat(t, 0.3); }
+    if (kind === 'rock') { if (st === 0 || st === 8 || st === 10) kick(t); if (st === 4 || st === 12) snare(t); if (st % 2 === 0) hat(t, q ? 0.7 : 0.5); if (pb === 3 && st >= 14) snare(t, 0.7); if (top) crash(t, 0.7); }
+    if (kind === 'hybrid') { if (q) kick(t); if (st === 4 || st === 12) snare(t); hat(t, st % 2 ? 0.28 : 0.55); if (pb === 3 && st > 12) snare(t, 0.4 + 0.1 * (st - 12)); if (top) crash(t, 0.7); }
+    if (kind === 'half') { if (st === 0 || st === 6 || st === 10) kick(t); if (st === 8) snare(t, 1.15); if (q) hat(t, 0.7, true); else if (st % 2 === 0) hat(t, 0.35); if (top) crash(t, 0.7); }
+  }
+  function rhythm(kind, st, t, sx, root) {
+    if (kind === 'chug') { if (st === 0) chord(root, t, sx * 1.9); else if (st % 2 === 0) chug(root, t, sx * 0.9, st % 4 ? 0.85 : 1); }
+    if (kind === 'gallop') { if (st === 0) chord(root, t, sx * 1.9); else if (st % 4 !== 1) chug(root, t, sx * 0.85, st % 4 ? 0.85 : 1); }
+    if (kind === 'stabs') { if (st === 0 || st === 6) chord(root, t, sx * 3.6); if (st === 12) chord(root, t, sx * 3.2); }
+    if (kind === 'big') { if (st === 0) chord(root, t, sx * 15.6); }
+  }
+  function bass(kind, st, t, sx, root) {
+    if (st % 2 || kind === 'off') return;
+    const up = kind === 'bounce' && st % 4 === 2 ? 12 : 0;
+    voice(E.bassIn, root + up, t, sx * 1.7, { peak: 2800, rest: 1300, q: 1.5, level: 0.8, wave2: 'square' });
+  }
+  const ACID = [0, 12, 0, 7, 0, 12, 10, 12, 0, 12, 0, 7, 0, 15, 12, 10];
+  function synth(kind, st, t, sx, root, pb) {
+    if (kind === 'pulse') voice(E.synthIn, root, t, sx * 0.8, { peak: st % 4 ? 2200 : 3600, rest: 500, q: 3, level: st % 4 ? 0.55 : 0.75 });
+    if (kind === 'offbeat' && st % 4 === 2) voice(E.synthIn, root, t, sx * 1.8, { peak: 2800, rest: 900, q: 2, level: 0.9, wave2: 'square' });
+    if (kind === 'acid') { const s = 0.5 - 0.5 * Math.cos(2 * Math.PI * (pb * 16 + st) / 64); voice(E.synthIn, root + ACID[st], t, sx * 0.85, { peak: 500 + 3400 * s, rest: 300 + 500 * s, q: 11, level: 0.42, snap: 0.07 }); }
+    if (kind === 'pad' && st % 4 === 0) pad(root, t, sx * 4);
+  }
+  function lead(st, t, sx, pb, v = 1) {
+    const h = hook(); if (!h || st % 2) return;
+    const bar = h.bars[pb], slot = st / 2, m = bar[slot];
+    if (typeof m !== 'number' || !m) return;
+    let len = 1; while (bar[slot + len] === H) len++;
+    const dur = sx * 2 * len * 0.94;
+    leadNote(m, t, dur, v, { vib: len > 1 });
+  }
+
+  E.step = (n, t) => {
+    const sx = 60 / S.bpm / 4, bar = Math.floor(n / 16), st = n % 16, sc = sceneAt(bar), h = hook() || HOOKS[0];
+    if (st === 0) E.echo.delayTime.setValueAtTime(Math.min(0.95, sx * 3), t);
+
+    if (sc.mode === 'stalk') {
+      if (st === 0) { wind(t, sx * 16, 0.16); E.storm.frequency.setValueAtTime(20000, t); hush(t, true); }
+      if (S.stalk === 'heart') {
+        if (st === 0 || st === 8) kick(t, 0.85); if (st === 3 || st === 11) kick(t, 0.55);
+        voice(E.synthIn, E2 + 12, t, sx * 0.8, { peak: 620 + 60 * sc.p, rest: 260, q: 2, level: st % 4 ? 0.45 : 0.6 });
+      }
+      if (S.stalk === 'tick') {
+        if (st === 0) drone(t, sx * 16, 0.45);
+        if (st % 2 === 0) chug(E2, t, sx * 0.7, st % 8 ? 0.7 : 1);
+        if (st % 8 === 4) hat(t, 0.4);
+      }
+      if (S.stalk === 'toms') {
+        if (st === 0) drone(t, sx * 16, 0.55);
+        const i = [0, 3, 6, 8, 11, 14].indexOf(st);
+        if (i >= 0) tom(t, [82, 82, 110, 82, 82, 124][i], i % 3 === 0 ? 0.8 : 0.55);
+      }
+      if (sc.p === 3 && st >= 10 && st % 2 === 0) {   // the hook's first three notes, quietly
+        const first = h.bars[0].filter((m) => typeof m === 'number' && m)[(st - 10) / 2];
+        if (hook() && first) leadNote(first, t, sx * 1.9);
+      }
+      if (sc.build) { if (st === 0) riser(t, sx * 16); roll(st, t); }
+      return;
+    }
+
+    const root = E2 + h.roots[sc.pb];
+    if (st === 0) hush(t, false);
+    if (sc.mode === 'storm') {
+      const kind = S.storm, last = sc.p === 3;
+      if (st === 0) wind(t, sx * 16, 0.42);
+      if (kind === 'muffled') {
+        if (sc.p === 0 && st === 0) { E.storm.frequency.setValueAtTime(20000, t); E.storm.frequency.exponentialRampToValueAtTime(380, t + sx * 4); }
+        if (last && st === 0) { E.storm.frequency.setValueAtTime(380, t); E.storm.frequency.exponentialRampToValueAtTime(20000, t + sx * 16); }
+        drums(S.drums, st, t, 1); rhythm(S.rhythm, st, t, sx, root); bass(S.bass, st, t, sx, root); synth(S.synth, st, t, sx, root + 12, sc.pb);
+      }
+      if (kind === 'dropout') { if (st % 4 === 0) pad(root + 12, t, sx * 4, 1.2); }
+      if (kind === 'crawl') { drums('half', st, t, 1); rhythm('big', st, t, sx, root); if (st % 8 === 0) voice(E.bassIn, root, t, sx * 7, { peak: 2800, rest: 1100, q: 1.5, level: 0.8, wave2: 'square' }); }
+      if (last) { if (st === 0) riser(t, sx * 16); roll(st, t); }
+      lead(st, t, sx, sc.pb);
+      return;
+    }
+
+    if (st === 0) E.storm.frequency.setValueAtTime(20000, t);
+    if (sc.first && st === 0) crash(t, 1);
+    drums(S.drums, st, t, sc.pb); rhythm(S.rhythm, st, t, sx, root); bass(S.bass, st, t, sx, root); synth(S.synth, st, t, sx, root + 12, sc.pb);
+    lead(st, t, sx, sc.pb);
+  };
+
+  // ---- the little moments
+  E.moment = (id, t) => {
+    hush(t, false);
+    const sx = 60 / S.bpm / 4, land = t + sx * 5;
+    const landing = () => { chord(E2, land, sx * 6); kick(land); crash(land, 0.6); };
+    if (id === 'run') { [76, 79, 81, 83, 86].forEach((m, i) => leadNote(m, t + i * sx, sx * 0.95)); leadNote(88, land, sx * 6, 1, { vib: true }); landing(); }
+    if (id === 'tap') { [88, 83, 88, 83, 91].forEach((m, i) => leadNote(m, t + i * sx, sx * 0.95)); leadNote(88, land, sx * 6, 1, { vib: true }); landing(); }
+    if (id === 'whammy') { pluck(76, t, sx * 5, E.lead, { rateTo: 2 }); leadNote(88, land, sx * 6, 1, { vib: true }); landing(); }
+    if (id === 'scrape') {
+      const s = hiss(t, 0.5), bp = BQ('bandpass', 3400, 5), g = G(0, E.lead.in), am = G(0.55, g), l = ctx.createOscillator(), lg = G(0.45, am.gain);
+      s.playbackRate.setValueAtTime(1, t); s.playbackRate.exponentialRampToValueAtTime(0.35, t + 0.5);
+      bp.frequency.setValueAtTime(3400, t); bp.frequency.exponentialRampToValueAtTime(650, t + 0.5);
+      l.type = 'square'; l.frequency.setValueAtTime(46, t); l.frequency.exponentialRampToValueAtTime(18, t + 0.5); l.connect(lg); l.start(t); l.stop(t + 0.52); track(l);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9, t + 0.02); g.gain.setValueAtTime(0.9, t + 0.42); g.gain.linearRampToValueAtTime(0, t + 0.5);
+      s.connect(bp); bp.connect(am);
+    }
+    if (id === 'dive') pluck(83, t, 0.95, E.lead, { rateTo: 0.2, rateAt: 0.12 });
+    if (id === 'squeal') {
+      const f = N(95), o = ctx.createOscillator(), g = G(0, E.lead.in), l = ctx.createOscillator(), lg = G(0, o.frequency), d = 1.35;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.1); o.frequency.exponentialRampToValueAtTime(f * 1.07, t + d);
+      l.frequency.value = 6.5; lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(f * 0.018, t + 0.7); l.connect(lg);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.01); g.gain.setValueAtTime(0.5, t + d - 0.25); g.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(g); o.start(t); o.stop(t + d + 0.02); l.start(t); l.stop(t + d + 0.02); track(o); track(l);
+    }
+    if (id === 'bend') leadNote(88, t, 1.4, 1, { bend: 2, bendTime: 0.16, vib: true });
+    if (id === 'chime') [88, 91, 95].forEach((m, i) => pluck(m, t + i * 0.045, 1.3 - i * 0.045, E.lead, { level: 0.5 }));
+  };
+
+  // ---- settings that are heard at once
+  E.apply = () => {
+    const now = ctx.currentTime;
+    for (const r of ['drums', 'synth', 'rhythm', 'bass', 'lead']) {
+      const v = S.solo && S.solo !== r ? 0 : S.vol[r];
+      E.row[r].gain.setTargetAtTime(v, now, 0.015);
+    }
+    const fuzz = S.tone === 'fuzz', top = (fuzz ? 2100 : 2700) + (fuzz ? 2600 : 4300) * S.bright;
+    E.lead.sh.curve = fuzz ? CURVES.fuzz : CURVES.scream;
+    E.lead.pre.gain.setTargetAtTime(1.2 + 9 * S.drive, now, 0.02);
+    E.lead.lp1.frequency.setTargetAtTime(top, now, 0.02); E.lead.lp2.frequency.setTargetAtTime(top * 1.15, now, 0.02);
+    E.lead.pk.gain.setTargetAtTime(fuzz ? 1 : 5, now, 0.02);
+    E.lead.trim.gain.setTargetAtTime(fuzz ? 1.65 : 1, now, 0.02);
+    E.rhy.pre.gain.setTargetAtTime(1 + 6 * S.drive, now, 0.02);
+    E.rhy.lp1.frequency.setTargetAtTime(top * 0.85, now, 0.02); E.rhy.lp2.frequency.setTargetAtTime(top, now, 0.02);
+  };
+  E.flush = () => {
+    for (const s of [...E.live]) { try { s.stop(); } catch (e) { /* not started yet */ } }
+    E.live.clear();
+    E.storm.frequency.cancelScheduledValues(0); E.storm.frequency.value = 20000;
+    leadPost.gain.cancelScheduledValues(0); leadPost.gain.value = LEVELS.lead;
+    rhyPost.gain.cancelScheduledValues(0); rhyPost.gain.value = LEVELS.rhy;
+  };
+  E.apply();
+  return E;
+}
+
+// ------------------------------------------------------------------ the transport
+
+let ctx = null, eng = null, timer = 0, playing = false, nextStep = 0, nextTime = 0, silent = null;
+const marks = [];
+
+function wake() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); eng = makeEngine(ctx); }
+  if (ctx.state !== 'running') ctx.resume();
+  if (!silent) {
+    // An iPhone with its ring switch off silences this kind of sound unless ordinary audio is also playing.
+    const bytes = new Uint8Array(44 + 800), view = new DataView(bytes.buffer);
+    const put = (at, text) => [...text].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+    put(0, 'RIFF'); view.setUint32(4, 836, true); put(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true); put(36, 'data'); view.setUint32(40, 800, true);
+    bytes.fill(128, 44);
+    silent = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes)));
+    silent.loop = true; silent.setAttribute('playsinline', '');
+  }
+  if (silent.paused) { const p = silent.play(); if (p && p.catch) p.catch(() => {}); }
+}
+function tick() {
+  while (nextTime < ctx.currentTime + 0.14) {
+    eng.step(nextStep, nextTime); marks.push([nextTime, nextStep]);
+    nextTime += 60 / S.bpm / 4; nextStep++;
+  }
+}
+function start() {
+  wake(); clearInterval(timer); eng.flush(); eng.apply();
+  nextStep = 0; nextTime = ctx.currentTime + 0.09; marks.length = 0;
+  playing = true; timer = setInterval(tick, 25); tick(); paint();
+}
+function stop() {
+  clearInterval(timer); playing = false; if (eng) eng.flush(); marks.length = 0; paint();
+}
+function frame() {
+  const dots = document.querySelectorAll('.dots i');
+  let beat = -1;
+  if (playing && ctx) { while (marks.length > 1 && marks[1][0] <= ctx.currentTime) marks.shift(); if (marks.length && marks[0][0] <= ctx.currentTime) beat = Math.floor((marks[0][1] % 16) / 4); }
+  dots.forEach((d, i) => d.classList.toggle('on', i === beat));
+  requestAnimationFrame(frame);
+}
+
+// ------------------------------------------------------------------ the page
+
+const $ = (q, el = document) => el.querySelector(q);
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function build() {
+  const host = $('#rows'); host.style.cssText = 'display:flex;flex-direction:column;gap:28px';
+  let groupShown = '';
+  for (const row of ROWS) {
+    const group = row.moment ? 'The little moments' : row.scene ? 'Scenes' : '';
+    const sec = document.createElement('section'); sec.dataset.row = row.id;
+    let html = '';
+    if (group && group !== groupShown) { html += `<h3>${group}</h3>`; groupShown = group; }
+    html += `<div class="sec-head"><h2>${esc(row.title)}</h2><p>${esc(row.sub)}</p></div>`;
+    if (row.audio) html += `<div class="tools"><label for="vol-${row.id}">Level</label><input id="vol-${row.id}" type="range" min="0" max="1.6" step="0.05" value="1" data-vol="${row.audio}"><button class="solo" type="button" data-solo="${row.audio}" aria-pressed="false">Solo</button></div>`;
+    html += '<div class="grid">';
+    const opts = row.off ? row.opts.concat([{ id: 'off', name: 'Off', blurb: 'Leave this row out.', nolike: true }]) : row.opts;
+    for (const o of opts) {
+      html += `<div class="card" data-opt="${o.id}"><button class="pick" type="button"><b>${esc(o.name)}</b>${o.tag ? `<em>${esc(o.tag)}</em>` : ''}<small>${esc(o.blurb)}</small></button>`;
+      if (!o.nolike) html += `<button class="heart" type="button" aria-pressed="false" aria-label="Like ${esc(o.name)}">${HEART}</button>`;
+      html += '</div>';
+    }
+    html += '</div>';
+    if (row.sliders) html += '<div class="sliders">' + row.sliders.map((s) => `<div class="tools"><label for="set-${s.id}">${s.label}</label><input id="set-${s.id}" type="range" min="0" max="1" step="0.05" value="${S[s.id]}" data-set="${s.id}"></div>`).join('') + '</div>';
+    if (row.wide) html += `<button class="wide" type="button" data-scene="${row.wide.scene}" aria-pressed="false">${esc(row.wide.label)}</button>`;
+    sec.innerHTML = html; host.appendChild(sec);
+  }
+}
+
+function paint() {
+  const play = $('#play'); play.textContent = playing ? 'Stop' : 'Play'; play.setAttribute('aria-pressed', playing);
+  $('#bpmText').textContent = S.bpm + ' bpm';
+  $('#speedText').textContent = 'speed ' + (S.bpm / 15).toFixed(1);
+  document.querySelectorAll('[data-scene]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.scene === S.scene));
+  document.querySelectorAll('[data-solo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.solo === S.solo));
+  for (const row of ROWS) {
+    const sec = $(`section[data-row="${row.id}"]`);
+    sec.querySelectorAll('.card').forEach((c) => {
+      if (!row.moment) c.classList.toggle('sel', S[row.id] === c.dataset.opt);
+      const h = $('.heart', c); if (h) h.setAttribute('aria-pressed', !!S.likes[row.id + ':' + c.dataset.opt]);
+    });
+  }
+  const name = (row, id) => id === 'off' ? 'off' : (row.opts.find((o) => o.id === id) || {}).name;
+  const liked = ROWS.map((row) => { const l = row.opts.filter((o) => S.likes[row.id + ':' + o.id]).map((o) => o.name); return l.length ? `${row.title}: ${l.join(', ')}` : ''; }).filter(Boolean);
+  const mix = ROWS.filter((r) => !r.moment).map((r) => `${r.title}: ${name(r, S[r.id])}`);
+  const pct = (v) => Math.round(v * 100) + '%';
+  $('#picks').value = [
+    'LEVEL 2 MOOD BOARD: MY PICKS', '',
+    'Liked', ...(liked.length ? liked.map((l) => '- ' + l) : ['- (nothing hearted yet)']), '',
+    'What I had selected', ...mix.map((l) => '- ' + l), '',
+    `Tempo: ${S.bpm} bpm (runner speed ${(S.bpm / 15).toFixed(1)})`,
+    `Guitar: distortion ${pct(S.drive)}, brightness ${pct(S.bright)}`,
+    `Levels: hook ${pct(S.vol.lead)}, rhythm guitar ${pct(S.vol.rhythm)}, synth ${pct(S.vol.synth)}, drums ${pct(S.vol.drums)}, bass ${pct(S.vol.bass)}`,
+  ].join('\n');
+  try { localStorage.setItem('rr-l2-mood-likes', JSON.stringify(S.likes)); } catch (e) { /* fine without it */ }
+}
+
+function setScene(k) { S.scene = k; start(); }
+
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.id === 'play') { playing ? stop() : start(); return; }
+  if (t.id === 'copy') {
+    const box = $('#picks'), done = () => { t.textContent = 'Copied'; setTimeout(() => { t.textContent = 'Copy my picks'; }, 1600); };
+    const fallback = () => { box.focus(); box.select(); t.textContent = 'Selected: now tap Copy'; };
+    try { navigator.clipboard.writeText(box.value).then(done, fallback); } catch (e) { fallback(); }
+    return;
+  }
+  if (t.dataset.scene) { setScene(t.dataset.scene); return; }
+  if (t.dataset.solo) { S.solo = S.solo === t.dataset.solo ? null : t.dataset.solo; if (eng) eng.apply(); paint(); return; }
+  const card = t.closest('.card'); if (!card) return;
+  const row = ROWS.find((r) => r.id === card.closest('section').dataset.row), opt = card.dataset.opt;
+  if (t.classList.contains('heart')) { const k = row.id + ':' + opt; if (S.likes[k]) delete S.likes[k]; else S.likes[k] = 1; paint(); return; }
+  if (row.moment) { wake(); eng.apply(); eng.moment(opt, playing ? nextTime : ctx.currentTime + 0.06); return; }
+  S[row.id] = opt;
+  if (row.scene) { setScene(row.scene); return; }
+  const before = S.scene;
+  if (S.scene === 'stalk' && row.id !== 'hook' && row.id !== 'tone') S.scene = 'band';
+  if (!playing || S.scene !== before) start(); else { eng.apply(); paint(); }
+});
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.id === 'bpm') S.bpm = +t.value;
+  if (t.dataset.vol) S.vol[t.dataset.vol] = +t.value;
+  if (t.dataset.set) S[t.dataset.set] = +t.value;
+  if (eng) eng.apply(); paint();
+});
+
+try { Object.assign(S.likes, JSON.parse(localStorage.getItem('rr-l2-mood-likes') || '{}')); } catch (e) { /* fine without it */ }
+build(); paint(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
