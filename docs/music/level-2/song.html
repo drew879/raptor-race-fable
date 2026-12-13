@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Level 2 song</title>
-<meta name="claude:search" content="A playable sketch of a whole song for a desert chase level in a running game, about 99 seconds of hard rock crossed with techno. Press play or tap a section on the map, watch pieces of amber scroll past a play line in three lanes, and change the guitar hook, drums, tempo, tone and levels with switches and sliders while it plays. Light page with red and amber accents; a song arranger or section map with a copy box for your picks.">
+<meta name="claude:search" content="A playable sketch of a whole song for a desert chase level in a running game, about 99 seconds of hard rock crossed with techno. Listen to it, or play it yourself: three lanes run toward you, you swipe to change lanes, jump and slide, and the lead guitar only plays the pieces of amber you collect. Change the guitar hook, drums, tempo, speed, rocks, tone and levels with switches and sliders. Light page with red and amber accents; a song arranger with a section map, a playable lane-runner test and a copy box for your picks.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ p { margin: 0; max-width: 62ch; }
 .bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(30,28,43,.5); }
 .bar-in { max-width: 760px; margin: 0 auto; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 7px; }
 .bar-row { display: flex; align-items: center; gap: 8px; }
-#play { flex: none; width: 84px; height: 44px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 400 23px/1 var(--display); letter-spacing: .05em; }
+#play { flex: none; width: 76px; height: 44px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 400 23px/1 var(--display); letter-spacing: .05em; }
 #play[aria-pressed="true"] { background: var(--red); }
 .skip { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .where { flex: 1; min-width: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -51,6 +51,8 @@ p { margin: 0; max-width: 62ch; }
 .dots { display: flex; gap: 4px; flex: none; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .dots i.on { background: var(--red); }
+#run { flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--amber); color: #2a1c00; font: 400 23px/1 var(--display); letter-spacing: .05em; white-space: nowrap; }
+@media (max-width: 520px) { .dots { display: none; } .skip { width: 40px; } #play { width: 70px; } .bar-row { gap: 6px; } .where b { font-size: 14px; } }
 
 .map { position: relative; display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
 .map button { flex: var(--b) 1 0; min-width: 0; border: 0; padding: 6px 1px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--tint); }
@@ -92,6 +94,26 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
 .copy { border: 0; border-radius: 8px; background: var(--ink); color: #fff; padding: 11px 18px; font-weight: 600; }
 .plain { border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); padding: 10px 16px; font-weight: 600; }
 #cards { display: flex; flex-direction: column; gap: 14px; }
+.go { border: 0; border-radius: 8px; background: var(--amber); color: #2a1c00; padding: 11px 18px; font-weight: 600; }
+.last-go { font-size: 14px; color: var(--muted); white-space: pre-line; }
+
+/* Playing it: a full-screen lane runner over the page. */
+#game { position: fixed; inset: 0; z-index: 30; background: var(--bg); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+#game[hidden], .g-end[hidden], .g-tip[hidden] { display: none; }
+#gv { display: block; width: 100%; height: 100%; }
+.g-hud { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.g-hud b { font: 400 30px/1 var(--display); letter-spacing: .03em; display: inline-flex; align-items: center; gap: 6px; }
+.g-hud b::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); border: 1.5px solid #a96c00; }
+.g-hud span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-hud button { pointer-events: auto; flex: none; border: 1.5px solid var(--ink); background: rgba(255,255,255,.85); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; }
+.g-tip { position: absolute; left: 16px; right: 16px; bottom: 20px; text-align: center; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.88); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; pointer-events: none; }
+.g-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(243,241,237,.86); overflow: auto; touch-action: pan-y; }
+.g-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 12px; }
+.g-card table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.g-card th, .g-card td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.g-card th { font-size: 12px; font-weight: 600; color: var(--muted); border-top: 0; }
+.g-card th:first-child, .g-card td:first-child { text-align: left; font-weight: 600; }
+.g-big { font: 400 34px/1 var(--display); letter-spacing: .02em; }
 @media (prefers-reduced-motion: no-preference) { .seg button, #play, .map button { transition: background-color .12s, box-shadow .12s; } }
 </style>
 </head>
@@ -100,11 +122,12 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
 <div class="bar">
   <div class="bar-in">
     <div class="bar-row">
-      <button id="play" type="button" aria-pressed="false">Play</button>
+      <button id="play" type="button" aria-pressed="false">Listen</button>
       <button class="skip" type="button" data-skip="-4" aria-label="Back four bars">&minus;4</button>
       <button class="skip" type="button" data-skip="4" aria-label="Forward four bars">+4</button>
-      <div class="where"><b id="whereBar">Bar 1 of 56</b><span id="whereSec">0:00 of 1:39</span></div>
+      <div class="where"><b id="whereBar">Bar 1/56</b><span id="whereSec">0:00 of 1:39</span></div>
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button id="run" type="button" data-game="0">Play it</button>
     </div>
     <div class="map" id="map" role="group" aria-label="Sections of the song"></div>
     <div class="strip"><canvas id="strip" aria-label="The amber, by lane, scrolling past the play line"></canvas></div>
@@ -114,8 +137,8 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
 <div class="wrap">
   <header class="top">
     <div class="eyebrow">Raptor Race, level 2: the Gobi hunt</div>
-    <h1>The song, start to finish</h1>
-    <p class="lede">Press Play, or tap a section on the map to start from there. Every switch below changes the song while it plays. When it's how you like it, copy your picks at the bottom.</p>
+    <h1>The song, and a run at it</h1>
+    <p class="lede">Listen plays the song, and tapping a section on the map starts it from there. Play it puts you on the trail: the guitar only plays the amber you collect. Every switch below changes both. When it's how you like it, copy your picks at the bottom.</p>
     <p class="note">Every sound is still a stand-in made by the browser. Judge the tune, the shape of the song and where the amber falls. The real guitar, drums and synth come from Ableton after this.</p>
     <div class="legend" aria-label="What the strip shows">
       <span><svg viewBox="0 0 18 14"><circle cx="9" cy="7" r="4.5" fill="#e89a10" stroke="#a96c00"/></svg>amber: one note of the tune</span>
@@ -124,6 +147,8 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
       <span><svg viewBox="0 0 18 14"><rect x="1.5" y="3" width="15" height="8" rx="3" fill="none" stroke="#1e1c2b"/><path d="M6 6l3 3 3-3" fill="none" stroke="#1e1c2b"/></svg>slide: dive bomb</span>
       <span><svg viewBox="0 0 18 14"><path d="M9 1l5 6-5 6-5-6z" fill="#1f9fc4" stroke="#0d6f8c"/></svg>blue find: squeal</span>
       <span><svg viewBox="0 0 18 14"><path d="M9 1v11M5.5 8.5L9 12l3.5-3.5" fill="none" stroke="#1e1c2b" stroke-width="1.5"/></svg>swipe to the next lane</span>
+      <span><svg viewBox="0 0 18 14"><rect x="4.5" y="2.5" width="9" height="9" rx="2.5" fill="#7c4435"/></svg>rock: that lane is shut</span>
+      <span><svg viewBox="0 0 18 14"><circle cx="9" cy="7" r="4.5" fill="#9b7bd8" stroke="#5e44a0"/></svg>a synth has the tune</span>
     </div>
   </header>
 
@@ -140,6 +165,13 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
       <button class="plain" id="reset" type="button">Back to the starting settings</button>
     </div>
   </section>
+</div>
+
+<div id="game" hidden>
+  <canvas id="gv" aria-label="The trail: three lanes running toward you"></canvas>
+  <div class="g-hud"><b id="gScore">0</b><span id="gInfo"></span><button id="gQuit" type="button">Quit</button></div>
+  <div class="g-tip" id="gTip">Swipe left and right to change lanes, up to jump, down to slide. Arrow keys work too.</div>
+  <div class="g-end" id="gEnd" hidden></div>
 </div>
 
 <script>
@@ -203,24 +235,28 @@ const SECTIONS = {
     blurb: 'The walls close in and the guitar echoes off them. Four phrases, the last one the highest.',
     jumps: [[3, 4], [5, 2], [7, 4], [11, 4], [14, 2]], slides: [[1, 3], [9, 3], [13, 3]], finds: [10] },
   storm: { name: 'Sandstorm', short: 'Storm', tint: '#ddd3c0', where: 'Inside the dust', bars: 8, form: ['s1', 's2'],
-    blurb: 'Half speed and heavy. Three slow pieces a bar, then a whole beat to swipe. The last bar builds back up.',
+    blurb: 'Half-time and heavy. Three slow pieces a bar, then a whole beat to swipe. The last bar builds back up.',
     jumps: [[7, 4]], slides: [[3, 3]] },
   last: { name: 'Last run', short: 'Last run', tint: '#cfd3ee', where: 'Night', bars: 12, form: ['a', 'c', 'd'],
     blurb: 'Everything at once. The hook, its peak, then four bars that wind up to the pounce.',
-    jumps: [[1, 4], [5, 4], [7, 4], [9, 2], [11, 4]], slides: [[3, 3]], finds: [6] },
+    jumps: [[1, 4], [5, 4], [7, 4], [9, 2], [11, 4]], slides: [[3, 3]], finds: [6],
+    // Moves back to back: a jump straight into a slide (twice), a swipe right after a landing (bars in turns), two jumps in one bar.
+    hard: { jumps: [[1, 4], [3, 2], [5, 4], [7, 2], [9, 2], [9, 4], [11, 4]], slides: [[3, 3.5], [7, 3.5]], finds: [6], turns: [2, 6, 10] } },
 };
 const LANES = [0, 1, 0, -1, 0, -1, 0, 1];
 
+// These are Drew's picks from the first round of this page (2026-12-12), with the speed and the last run's extra moves added.
 const DEFAULTS = {
   bpm: 136, tone: 'fuzz', drive: 0.85, bright: 0.8,
   vol: { lead: 1, rhythm: 1, synth: 1, drums: 1, bass: 1 },
-  stormAt: 'canyon', stalkBars: 8, twinStorm: true, lift: false, pounce: 'ring',
-  run: 'climb', gap: 'eighth', missed: 0, quote: false,
+  stormAt: 'open', stalkBars: 8, twinStorm: true, lift: true, pounce: 'ring',
+  run: 'climb', gap: 'eighth', missed: 0, quote: true,
+  stalkPace: 0.5, lastPace: 1.25, lastUp: 8, hard: true, cross: true, breakMode: 'synth',
   sec: {
-    sprint: { hook: 'desert', drums: 'hybrid', rhythm: 'gallop', synth: 'acid' },
-    canyon: { hook: 'anthem', drums: 'hybrid', rhythm: 'gallop', synth: 'acid' },
+    sprint: { hook: 'desert', drums: 'rock', rhythm: 'gallop', synth: 'acid', rocks: 'some' },
+    canyon: { hook: 'laser', drums: 'hybrid', rhythm: 'stabs', synth: 'pulse', rocks: 'some' },
     storm: { hook: 'desert' },
-    last: { hook: 'desert', drums: 'hybrid', rhythm: 'gallop', synth: 'acid' },
+    last: { hook: 'anthem', drums: 'hybrid', rhythm: 'gallop', synth: 'acid', rocks: 'every' },
   },
 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -268,11 +304,13 @@ function compile() {
       const third = th.scale.includes(8) ? 80 : 79;
       form.forEach((pid, p) => {
         const ph = th.ph[pid];
+        // The guitar's break: the canyon's third phrase goes to a synth, or to nobody, with rocks marking the way.
+        const rest = id === 'canyon' && p === 2 && S.breakMode !== 'none' ? S.breakMode : null;
         for (let pb = 0; pb < 4; pb++) {
           let slots = ph.bars[pb].slice();
           if (id === 'storm' && S.quote && p === 1 && pb < 2) slots = QUOTE[pb].map((x) => (x === 'T' ? third : x));
           if (lift) slots = slots.map((x) => (isNote(x) ? x + lift : x));
-          bars.push({ sec: id, k: p * 4 + pb, len: def.bars, pb, phrase: pid, cfg, first: p === 0 && pb === 0,
+          bars.push({ sec: id, k: p * 4 + pb, len: def.bars, pb, phrase: pid, cfg, first: p === 0 && pb === 0, rest,
             root: ph.roots[pb] + lift, scale: ((ph.sc && ph.sc[pb]) || th.scale).map((pc) => (pc + lift) % 12), slots });
         }
       });
@@ -282,6 +320,15 @@ function compile() {
   const total = bars.length, G = total * 8, endRoot = S.lift ? 2 : 0;
   bars[total - 2].build = 1; bars[total - 1].build = 2;
 
+  // How fast the music and the ground go, bar by bar. At full pace a beat is 4 m of ground, as in level 1.
+  const barT = [0], barM = [0];
+  bars.forEach((b, i) => {
+    b.bpm = S.bpm + (b.sec === 'last' ? S.lastUp : 0);
+    b.stride = 4 * (b.sec === 'stalk' ? S.stalkPace : b.sec === 'last' ? S.lastPace : 1);
+    b.sx = 60 / b.bpm / 4; b.speed = b.bpm * b.stride / 60;
+    barT.push(barT[i] + 16 * b.sx); barM.push(barM[i] + 4 * b.stride);
+  });
+
   const val = new Array(G + 1).fill(0), hole = new Array(G + 2).fill(null);
   bars.forEach((b, i) => b.slots.forEach((x, s) => { val[i * 8 + s] = x; }));
   const barAt = (g) => bars[Math.min(total - 1, Math.floor(g / 8))];
@@ -290,17 +337,19 @@ function compile() {
 
   const slides = [], finds = [], jumps = [], slideAt = new Map(), findAt = new Map();
   for (const sec of sections) {
-    const def = SECTIONS[sec.id];
-    for (const [b, beat] of def.slides || []) {
+    const def = SECTIONS[sec.id], lay = sec.id === 'last' && S.hard ? def.hard : def;
+    for (const [b, beat] of lay.slides || []) {
       const g = (sec.start + b) * 8 + (beat - 1) * 2, s = { g, len: 4, midi: sounding(g) || near(g), lane: 0 };
       slides.push(s); slideAt.set(g, s); for (let i = 0; i < 4; i++) hole[g + i] = 'slide';
     }
-    for (const b of def.finds || []) {
+    for (const b of lay.finds || []) {
       const g = (sec.start + b) * 8 + 6; let m = sounding(g) || near(g); while (m < 90) m += 12;
       const f = { g, midi: m, lane: 0 }; finds.push(f); findAt.set(g, f); hole[g - 1] = hole[g + 1] = 'gap'; hole[g] = 'find';
     }
-    for (const [b, beat] of def.jumps || []) jumps.push({ g: (sec.start + b) * 8 + (beat - 1) * 2, lane: 0 });
+    for (const [b, beat] of lay.jumps || []) jumps.push({ g: (sec.start + b) * 8 + (beat - 1) * 2, lane: 0 });
+    for (const b of lay.turns || []) { const g = (sec.start + b) * 8 + 1; if (!hole[g]) hole[g] = 'gap'; }   // a swipe right after the landing on that bar's downbeat
   }
+  jumps.sort((a, b) => a.g - b.g);
 
   // A jump: five pieces a sixteenth apart, from the take-off beat to the landing beat.
   const runAt = new Map(), landAt = new Map();
@@ -318,50 +367,87 @@ function compile() {
   }
 
   // Walk the song an eighth at a time: lines of amber, the lane each is in, and the swipes between them.
-  const pieces = [], lead = new Map(), fx = new Map(), swipes = [];
-  const addFx = (n, f) => { if (!fx.has(n)) fx.set(n, []); fx.get(n).push(f); };
-  let lane = 0, li = 0, brk = null, line = 0;
-  for (let g = 0; g <= G; g++) {
-    const B = barAt(g), h = hole[g];
-    if (h === 'slide') { const s = slideAt.get(g); if (s) { s.lane = lane; addFx(g * 2, { type: 'dive', midi: s.midi, len: s.len }); } if (!brk) brk = 'slide'; continue; }
-    if (h === 'gap') { brk = 'gap'; continue; }
-    if (h === 'find') {
-      let to = lane; for (let i = 0; i < 4 && to === lane; i++) to = LANES[++li % LANES.length];
-      if (to === lane) to = lane === 0 ? 1 : 0;
-      swipes.push({ g: g - 1, from: lane, to }); lane = to; line++;
-      const f = findAt.get(g); f.lane = lane; addFx(g * 2, { type: 'squeal', midi: f.midi });
-      pieces.push({ n: g * 2, lane, kind: 'find', line }); brk = 'gap'; continue;
-    }
-    const run = runAt.get(g), land = landAt.get(g), x = g < G ? val[g] : 0;
-    if (!run && land == null && !isNote(x)) { if ((x === 0 || x === W) && brk !== 'slide') brk = 'gap'; continue; }
-    const plain = !run && land == null;
-    if (brk) {
-      line++;
-      if (brk === 'gap') {
-        const to = LANES[++li % LANES.length];
-        if (to !== lane) { swipes.push({ g: g - 1, from: lane, to }); lane = to; }
-        if (S.gap === 'beat' && plain && g % 2 === 1) { brk = null; continue; }   // a whole beat to swipe: the line starts on the next beat
+  // crossAt is the one gap where the trail crosses two lanes at once (-1 for none), and stayAt a gap with no
+  // swipe, which leaves the trail out at a side for that crossing.
+  function walk(crossAt, stayAt) {
+    const pieces = [], lead = new Map(), fx = new Map(), swipes = [], gaps = [];
+    const addFx = (n, f) => { if (!fx.has(n)) fx.set(n, []); fx.get(n).push(f); };
+    let lane = 0, li = 0, brk = null, line = 0, open = null, lastG = -9;   // open: the last swipe, until the line after it has begun
+    for (let g = 0; g <= G; g++) {
+      const B = barAt(g), h = hole[g];
+      if (h === 'slide') { const s = slideAt.get(g); if (s) { s.lane = lane; addFx(g * 2, { type: 'dive', midi: s.midi, len: s.len }); } if (!brk) brk = 'slide'; continue; }
+      if (h === 'gap') { brk = 'gap'; continue; }
+      if (h === 'find') {
+        let to = lane; for (let i = 0; i < 4 && to === lane; i++) to = LANES[++li % LANES.length];
+        if (to === lane) to = lane === 0 ? 1 : 0;
+        swipes.push({ g: g - 1, from: lane, to, at: g, find: true, sec: B.sec }); lane = to; line++;
+        const f = findAt.get(g); f.lane = lane; addFx(g * 2, { type: 'squeal', midi: f.midi });
+        pieces.push({ n: g * 2, lane, kind: 'find', line }); brk = 'gap'; continue;
       }
-      brk = null;
-    }
-    const twin = S.tone === 'twin' || (B.sec === 'storm' && S.twinStorm && g < G);
-    let hc = 0; while (g + 1 + hc < G && (val[g + 1 + hc] === H || val[g + 1 + hc] === W) && !hole[g + 1 + hc] && !runAt.has(g + 1 + hc) && landAt.get(g + 1 + hc) == null) hc++;
-    if (run) {
-      if (run.at === 0) run.j.lane = lane;
-      for (let i = 0; i < 2; i++) {
-        const n = g * 2 + i, k = run.at + i;
-        pieces.push({ n, lane, kind: 'run', line, up: Math.sin(Math.PI * k / 4) });
-        lead.set(n, { midi: run.j.run[k], dur16: 1, v: 0.9, twin, scale: B.scale });
+      const run = runAt.get(g), land = landAt.get(g), x = g < G ? val[g] : 0;
+      if (!run && land == null && !isNote(x)) { if ((x === 0 || x === W) && brk !== 'slide') brk = 'gap'; continue; }
+      const plain = !run && land == null;
+      if (brk) {
+        line++;
+        if (brk === 'gap') {
+          gaps.push({ g, lane });
+          let to, wide = false;
+          if (g === stayAt) to = lane;
+          else if (g === crossAt && lane !== 0) { to = -lane; wide = true; while (LANES[li % LANES.length] !== to) li++; }
+          else to = LANES[++li % LANES.length];
+          if (to !== lane) { open = { g: g - 1, from: lane, to, sec: B.sec, wide, rest: B.rest }; swipes.push(open); lane = to; }
+          if (S.gap === 'beat' && plain && g % 2 === 1) { brk = null; continue; }   // a whole beat to swipe: the line starts on the next beat
+        }
+        brk = null;
       }
-    } else if (land != null) {
-      const end = g === G;
-      pieces.push({ n: g * 2, lane, kind: 'land', line, end });
-      lead.set(g * 2, { midi: land, dur16: 2 * (1 + hc), v: 1, twin, scale: B.scale, end });
-      if (!end) addFx(g * 2, { type: 'land', root: B.root });
-    } else {
-      pieces.push({ n: g * 2, lane, kind: 'amber', line });
-      lead.set(g * 2, { midi: x, dur16: 2 * (1 + hc), v: 1, twin, scale: B.scale });
+      if (open && open.wide && open.at == null && plain && g < lastG + 3) continue;   // two swipes need a beat and a half clear
+      if (open && open.at == null) open.at = g;   // where the line after the swipe begins: a rock goes beside it
+      lastG = g;
+      const twin = S.tone === 'twin' || (B.sec === 'storm' && S.twinStorm && g < G);
+      const quiet = B.rest === 'rocks', inst = B.rest === 'synth' ? 'synth' : undefined;
+      let hc = 0; while (g + 1 + hc < G && (val[g + 1 + hc] === H || val[g + 1 + hc] === W) && !hole[g + 1 + hc] && !runAt.has(g + 1 + hc) && landAt.get(g + 1 + hc) == null) hc++;
+      if (run) {
+        if (run.at === 0) run.j.lane = lane;
+        if (!quiet) for (let i = 0; i < 2; i++) {
+          const n = g * 2 + i, k = run.at + i;
+          pieces.push({ n, lane, kind: 'run', line, up: Math.sin(Math.PI * k / 4), inst });
+          lead.set(n, { midi: run.j.run[k], dur16: 1, v: 0.9, twin, scale: B.scale, inst });
+        }
+      } else if (land != null) {
+        const end = g === G;
+        if (!quiet) {
+          pieces.push({ n: g * 2, lane, kind: 'land', line, end, inst });
+          lead.set(g * 2, { midi: land, dur16: 2 * (1 + hc), v: 1, twin, scale: B.scale, end, inst });
+        }
+        if (!end) addFx(g * 2, { type: 'land', root: B.root });
+      } else if (!quiet) {
+        pieces.push({ n: g * 2, lane, kind: 'amber', line, inst });
+        lead.set(g * 2, { midi: x, dur16: 2 * (1 + hc), v: 1, twin, scale: B.scale, inst });
+      }
     }
+    return { pieces, lead, fx, swipes, gaps };
+  }
+  let w = walk(-1, -1);
+  if (S.cross) {   // one crossing of two lanes, at the last gap of the song
+    const n = w.gaps.length, last = w.gaps[n - 1], prev = w.gaps[n - 2];
+    if (last && last.lane !== 0) w = walk(last.g, -1);
+    else if (last && prev && prev.lane !== 0) w = walk(last.g, prev.g);   // the trail would be in the middle: skip the swipe before, so it isn't
+  }
+  const { pieces, lead, fx, swipes } = w;
+
+  // Rocks: beside the first piece after a swipe, in the lane just left, so a late swipe is a bump.
+  // Sometimes the third lane is shut too. Where the guitar rests with nobody in its place, both are, and the rocks are the path.
+  const rocks = [], seen = {};
+  for (const sw of swipes) {
+    if (sw.find || sw.at == null) continue;
+    const set = sw.rest === 'rocks' ? 'gate' : (S.sec[sw.sec] && S.sec[sw.sec].rocks) || 'none';
+    if (set === 'none') continue;
+    const k = seen[sw.sec] = (seen[sw.sec] || 0) + 1, third = [-1, 0, 1].filter((l) => l !== sw.from && l !== sw.to);
+    let lanes = null;
+    if (set === 'gate' || sw.wide) lanes = [sw.from, ...third];
+    else if (set === 'every') lanes = k % 2 ? [sw.from] : [sw.from, ...third];
+    else if (k % 3 === 2) lanes = [sw.from];
+    if (lanes) rocks.push({ g: sw.at, lanes, sec: sw.sec });
   }
 
   // Pieces missed: the same ones every time for a given setting, and they tend to come in clumps.
@@ -370,16 +456,27 @@ function compile() {
   able.map((p, i) => [0.55 * rnd(i) + 0.45 * rnd(p.line * 7919 + 13), p]).sort((a, b) => a[0] - b[0])
     .slice(0, Math.round(S.missed * able.length)).forEach(([, p]) => { p.missed = true; lead.get(p.n).missed = true; });
 
-  SONG = { bars, sections, total, lead, fx, pieces, swipes, slides, jumps, finds, endRoot, amber: able.length + 1 };
+  SONG = { bars, sections, total, lead, fx, pieces, swipes, slides, jumps, finds, rocks, endRoot, barT, barM, dur: barT[total], amber: able.length + 1 };
+  // where everything is along the ground, for the playable view
+  for (const q of pieces) q.m = mAt(q.n);
+  for (const r of rocks) r.m = mAt(r.g * 2);
+  for (const j of jumps) j.m = mAt(j.g * 2 + 2);
+  for (const s of slides) { s.m0 = mAt(s.g * 2); s.m1 = mAt((s.g + s.len) * 2 - 2); }
   return SONG;
 }
 const sectionAt = (bar) => SONG.sections.find((s) => bar < s.start + s.bars) || SONG.sections[SONG.sections.length - 1];
+// A place in the song is counted in sixteenths from the top. These turn one into its bar, seconds and meters.
+const barOf = (n) => Math.min(SONG.total - 1, Math.max(0, Math.floor(n / 16)));
+const sxAt = (n) => SONG.bars[barOf(n)].sx;
+const tAt = (p) => { const b = barOf(p); return SONG.barT[b] + (p - b * 16) * SONG.bars[b].sx; };
+const mAt = (p) => { const b = barOf(p); return SONG.barM[b] + (p - b * 16) * SONG.bars[b].stride / 4; };
 
 // ------------------------------------------------------------------ the instruments (the mood board's, with the song on top)
 
-// Drew's levels on the mood board are the new 100%.
-const BASE = { lead: 0.9, rhythm: 1.25, synth: 1.35, drums: 1.45, bass: 1.35 };
+// 100% is the balance Drew left this page on after its first round (his mood board levels, then synth 120%, drums and bass 110%).
+const BASE = { lead: 0.9, rhythm: 1.25, synth: 1.62, drums: 1.6, bass: 1.49 };
 
+const SYN_LEAD = 0.17;   // the level of the synth that takes the tune, set by rendering it beside the guitar
 function makeEngine(ctx) {
   const E = { ctx, live: new Set() };
   const G = (v, dest) => { const g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; };
@@ -531,6 +628,19 @@ function makeEngine(ctx) {
       pluck(harmony(midi, pcs), t + 0.006, dur, E.lead, { ...o, level: 0.6 * v });
     } else pluck(midi, t, dur, E.lead, { ...o, level: 0.9 * v });
   }
+  // The synth that takes the tune when the guitar rests: a square and a saw through a filter that closes a little.
+  const synPost = G(SYN_LEAD, E.row.lead); synPost.connect(E.echo);
+  function synthLead(midi, t, dur, v) {
+    dur = Math.max(dur, 0.05);
+    const f = N(midi), g = G(0, synPost), lp = BQ('lowpass', 5200, 2.5, g);
+    lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(2300, t + 0.14);
+    [['square', -7], ['sawtooth', 7]].forEach(([type, cents]) => {
+      const os = ctx.createOscillator(); os.type = type; os.frequency.value = f; os.detune.value = cents;
+      os.connect(lp); os.start(t); os.stop(t + dur + 0.03); track(os);
+    });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005);
+    g.gain.setValueAtTime(v, Math.max(t + 0.006, t + dur - 0.03)); g.gain.linearRampToValueAtTime(0, t + dur);
+  }
   function chord(root, t, dur, v = 1) { [0, 7, 12].forEach((iv, i) => pluck(root + iv, t + i * 0.004, dur, E.rhy, { level: 0.55 * v, kind: 'rhy' })); }
   function chug(root, t, dur, v = 1) { [0, 7].forEach((iv) => pluck(root + iv, t, dur, E.rhy, { level: 0.8 * v, kind: 'rhy', mute: true })); }
 
@@ -613,14 +723,31 @@ function makeEngine(ctx) {
     o.connect(g); o.start(t); o.stop(t + d + 0.02); l.start(t); l.stop(t + d + 0.02); track(o); track(l);
   }
 
+  // One note of the tune, and the sounds of a landing, a slide and a blue find. In the playable test the player's
+  // own collecting calls these; otherwise the song does.
+  E.note = (ev, t, sx) => {
+    const dur = ev.end ? (S.pounce === 'ring' ? 2.2 : sx * 2.5) : ev.dur16 === 1 ? sx * 0.95 : sx * ev.dur16 * 0.94;
+    if (ev.inst === 'synth') synthLead(ev.midi, t, dur, ev.v);
+    else leadNote(ev.midi, t, dur, ev.v, { vib: !!ev.end || ev.dur16 >= 4 }, ev.end ? false : ev.twin, ev.scale);
+  };
+  E.effect = (f, t, sx) => {
+    if (f.type === 'land') { chord(E2 + f.root, t, sx * 6); chord(E2 + f.root + 12, t, sx * 4, 0.6); kick(t, 1.1); crash(t, 0.6); }   // the band hits the landing
+    if (f.type === 'dive') pluck(f.midi, t, sx * 2 * f.len * 0.97, E.lead, { rateTo: 0.2, rateAt: 0.12 });
+    if (f.type === 'squeal') squeal(f.midi, t);
+  };
+  E.thud = (t) => {   // a bump
+    tom(t, 58, 1.1);
+    const g = G(0, E.row.fx); decay(g, t, 0.45, 0.12); hiss(t, 0.14).connect(BQ('lowpass', 900, 0.7, g));
+  };
+
   // n counts sixteenths from the top of the song. The step after the last bar is the pounce.
   E.step = (n, t) => {
-    const sx = 60 / S.bpm / 4, bi = Math.floor(n / 16), st = n % 16, ev = SONG.lead.get(n);
+    const sx = sxAt(n), bi = Math.floor(n / 16), st = n % 16, ev = SONG.lead.get(n), mine = !!(game && game.on);
     if (bi > SONG.total) return;
     if (bi === SONG.total) {
       if (st) return;
       hush(t, false); pounce(t, sx, E2 + SONG.endRoot);
-      if (ev && !ev.missed) leadNote(ev.midi, t, S.pounce === 'ring' ? 2.2 : sx * 2.5, 1, { vib: true }, false);
+      if (ev && !ev.missed && !mine) E.note(ev, t, sx);
       return;
     }
     const B = SONG.bars[bi];
@@ -630,13 +757,9 @@ function makeEngine(ctx) {
       hush(t, B.sec === 'stalk');
     }
     if (B.sec === 'stalk') stalk(B, st, t, sx); else if (B.sec === 'storm') storm(B, st, t, sx); else band(B, st, t, sx);
-    if (ev && !ev.missed) leadNote(ev.midi, t, ev.dur16 === 1 ? sx * 0.95 : sx * ev.dur16 * 0.94, ev.v, { vib: ev.dur16 >= 4 }, ev.twin, ev.scale);
+    if (ev && !ev.missed && !mine) E.note(ev, t, sx);
     const fx = SONG.fx.get(n);
-    if (fx) for (const f of fx) {
-      if (f.type === 'land') { chord(E2 + f.root, t, sx * 6); chord(E2 + f.root + 12, t, sx * 4, 0.6); kick(t, 1.1); crash(t, 0.6); }   // the band hits the landing
-      if (f.type === 'dive') pluck(f.midi, t, sx * 2 * f.len * 0.97, E.lead, { rateTo: 0.2, rateAt: 0.12 });
-      if (f.type === 'squeal') squeal(f.midi, t);
-    }
+    if (fx) for (const f of fx) if (f.type === 'land' || !mine) E.effect(f, t, sx);
   };
 
   // ---- settings that are heard at once
@@ -670,8 +793,8 @@ function makeEngine(ctx) {
 // ------------------------------------------------------------------ the transport
 
 let ctx = null, eng = null, timer = 0, playing = false, nextStep = 0, nextTime = 0, silent = null, cursor = 0, endAt = 0;
-const marks = [];
-const sixteenth = () => 60 / S.bpm / 4;
+let game = null;   // the playable test, while it is open
+const marks = [], stepT = new Map();   // when each sixteenth was scheduled to sound
 
 function wake() {
   if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); eng = makeEngine(ctx); }
@@ -691,15 +814,15 @@ function wake() {
 function tick() {
   const last = SONG.total * 16;
   while (nextTime < ctx.currentTime + 0.14 && nextStep <= last) {
-    eng.step(nextStep, nextTime); marks.push([nextTime, nextStep]);
-    nextTime += sixteenth(); nextStep++;
+    eng.step(nextStep, nextTime); marks.push([nextTime, nextStep]); stepT.set(nextStep, nextTime);
+    nextTime += sxAt(nextStep); nextStep++;
   }
   if (nextStep > last && !endAt) endAt = nextTime + (S.pounce === 'ring' ? 2.8 : 1.2);
 }
 function start(bar) {
   wake(); clearInterval(timer); eng.flush(); eng.apply();
   cursor = Math.max(0, Math.min(SONG.total - 1, bar));
-  nextStep = cursor * 16; nextTime = ctx.currentTime + 0.09; marks.length = 0; endAt = 0;
+  nextStep = cursor * 16; nextTime = ctx.currentTime + 0.09; marks.length = 0; stepT.clear(); endAt = 0;
   playing = true; timer = setInterval(tick, 25); tick(); paint();
 }
 function stop() {
@@ -712,7 +835,7 @@ function pos() {
   const now = ctx.currentTime;
   while (marks.length > 1 && marks[1][0] <= now) marks.shift();
   if (!marks.length || marks[0][0] > now) return cursor * 16;
-  return marks[0][1] + Math.min(0.999, (now - marks[0][0]) / sixteenth());
+  return marks[0][1] + Math.min(0.999, (now - marks[0][0]) / sxAt(marks[0][1]));
 }
 
 // ------------------------------------------------------------------ the page
@@ -731,13 +854,18 @@ const seg = (label, key, opts, hint) => `<div class="row"><span class="lab">${la
   + opts.map(([v, name]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="false">${esc(name)}</button>`).join('') + `</div>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
 const slider = (label, key, min, max, step, id) => `<div class="row"><label class="lab" for="${id}">${label}<b data-show="${key}"></b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" data-k="${key}"></div>`;
 
+const ROCKS = [['none', 'None'], ['some', 'Some'], ['every', 'Every swipe']];
 function build() {
-  let html = '';
+  let html = `<section class="panel"><div class="p-head"><div><h2>Play it</h2><p>Three lanes run toward you. Swipe left and right to change lanes, up to jump a log, down to slide under an arch. The guitar only plays the amber you collect, a bump costs you the next couple of notes, and you get a count at the end. It's a flat sketch to feel the path and the speed, not the game's real view.</p></div></div>`
+    + `<div class="btns"><button class="go" type="button" data-game="0">From the start</button>`
+    + SONG.sections.slice(1).map((s) => `<button class="plain" type="button" data-game="${s.start}">${esc(s.short)}</button>`).join('') + `</div>`
+    + `<p class="last-go" id="lastGo"></p></section>`;
   for (const sec of SONG.sections) {
     const def = SECTIONS[sec.id], k = 'sec.' + sec.id;
     html += `<section class="panel sec" style="--tint:${def.tint}" data-sec="${sec.id}"><div class="p-head"><div><h2>${esc(def.name)}</h2><span class="meta" data-meta="${sec.id}"></span></div>`
-      + `<button class="from" type="button" data-bar="${sec.start}">Play from here</button></div><p class="desc">${esc(def.where)}. ${esc(def.blurb)}</p>`;
-    if (sec.id === 'stalk') html += seg('How long', 'stalkBars', [[6, '6 bars'], [8, '8 bars']], 'It hints at the hook you pick for the first sprint.');
+      + `<button class="from" type="button" data-bar="${sec.start}">Listen from here</button></div><p class="desc">${esc(def.where)}. ${esc(def.blurb)}</p>`;
+    if (sec.id === 'stalk') html += seg('How long', 'stalkBars', [[6, '6 bars'], [8, '8 bars']], 'It hints at the hook you pick for the first sprint.')
+      + seg('The raptor', 'stalkPace', [[0.5, 'Creeps, half speed'], [0.75, 'Three quarters'], [1, 'Full speed']], 'The music keeps its tempo. The ground goes by slower, so the amber sits closer together.');
     else {
       html += seg('Hook', k + '.hook', HOOK);
       if (sec.id === 'storm') {
@@ -747,8 +875,15 @@ function build() {
         html += seg('Drums', k + '.drums', [['hybrid', 'Hybrid'], ['rock', 'Rock']]);
         html += seg('Rhythm guitar', k + '.rhythm', [['gallop', 'Gallop'], ['stabs', 'Stabs']]);
         html += seg('Synth', k + '.synth', [['acid', 'Acid line'], ['pulse', 'Pulse']]);
+        html += seg('Rocks', k + '.rocks', ROCKS, sec.id === 'sprint' ? 'A rock sits in the lane you have just left, so a late swipe is a bump. Every swipe also shuts the third lane half the time.' : '');
       }
+      if (sec.id === 'canyon') html += seg('The guitar takes a break', 'breakMode', [['none', 'Never'], ['synth', 'A synth answers'], ['rocks', 'Rocks only']],
+        'In the canyon\'s third phrase. A synth answers: it plays those four bars and the amber carries on. Rocks only: nobody plays the tune, there is no amber, and gaps in the rocks are the path.');
       if (sec.id === 'last') {
+        html += seg('The raptor', 'lastPace', [[1, 'Same speed'], [1.25, 'Faster'], [1.5, 'Much faster']], 'Longer strides at the same tempo: the ground rushes by and you see things later.');
+        html += seg('The music', 'lastUp', [[0, 'Same tempo'], [8, 'A little faster'], [16, 'A lot faster']], 'The tempo steps up as the last run begins, so the amber comes quicker too.');
+        html += seg('Moves back to back', 'hard', [[false, 'Off'], [true, 'On']], 'A jump straight into a slide, a swipe the moment you land, and two jumps in one bar.');
+        html += seg('Two-lane crossing', 'cross', [[false, 'None'], [true, 'One at the end']], 'Just before the pounce the trail goes from one side to the other, with a whole beat to swipe twice.');
         html += seg('Key', 'lift', [[false, 'Stays in E'], [true, 'Lifts a step']], 'Lifting the whole band a step for the last run is an old rock trick.');
         html += seg('The pounce', 'pounce', [['ring', 'Hit and ring out'], ['cut', 'Hit and cut dead']]);
       }
@@ -761,7 +896,7 @@ function build() {
     + seg('Room to swipe', 'gap', [['eighth', 'One piece'], ['beat', 'A whole beat']], 'One piece is how the hooks were written. A whole beat drops the first note after each swipe.')
     + seg('A few notes of level 1', 'quote', [[false, 'Off'], [true, 'In the storm']], 'The guitar plays the start of Chase Strings as the storm\'s second phrase.')
     + '</section>';
-  html += `<section class="panel"><div class="p-head"><div><h2>Sound</h2><p>These start where you left the mood board. 100% is the balance you set there.</p></div></div>`
+  html += `<section class="panel"><div class="p-head"><div><h2>Sound</h2><p>100% is the balance you left this page on last time.</p></div></div>`
     + slider('Tempo', 'bpm', 116, 152, 2, 'in-bpm')
     + seg('Lead guitar', 'tone', [['fuzz', 'Fuzz'], ['scream', 'Scream'], ['twin', 'Twin guitars']])
     + slider('Distortion', 'drive', 0, 1, 0.05, 'in-drive') + slider('Brightness', 'bright', 0, 1, 0.05, 'in-bright')
@@ -773,46 +908,53 @@ function build() {
   $('#map').innerHTML = SONG.sections.map((s) => `<button type="button" data-bar="${s.start}" data-map="${s.id}" style="--b:${s.bars};--tint:${s.tint}" aria-label="${esc(s.name)}, bars ${s.start + 1} to ${s.start + s.bars}"><b>${esc(s.short)}</b><small>${s.start + 1}-${s.start + s.bars}</small></button>`).join('') + '<i class="mapline" id="mapline"></i>';
 }
 
+let lastGo = '';   // the last time it was played, in words
 function picksText() {
+  const sp = (B) => B.speed.toFixed(1), rocks = { none: 'no rocks', some: 'some rocks', every: 'rocks at every swipe' };
   const secs = SONG.sections.map((s) => {
-    const c = S.sec[s.id], bars = `bars ${s.start + 1} to ${s.start + s.bars}`;
-    if (s.id === 'stalk') return `- Stalk (${bars}): ${S.stalkBars} bars`;
+    const c = S.sec[s.id], bars = `bars ${s.start + 1} to ${s.start + s.bars}`, B = SONG.bars[s.start];
+    if (s.id === 'stalk') return `- Stalk (${bars}): ${S.stalkBars} bars, the raptor at ${S.stalkPace === 1 ? 'full speed' : S.stalkPace === 0.5 ? 'half speed' : 'three quarters speed'} (${sp(B)})`;
     if (s.id === 'storm') return `- Sandstorm (${bars}, ${S.stormAt === 'open' ? 'out in the open' : 'in the canyon'}): ${THEMES[c.hook].name}, ${S.twinStorm ? 'twin guitars' : 'one guitar'}`;
-    return `- ${s.name} (${bars}): ${THEMES[c.hook].name}, drums ${NAMES[c.drums]}, rhythm guitar ${NAMES[c.rhythm]}, synth ${NAMES[c.synth]}`;
+    return `- ${s.name} (${bars}): ${THEMES[c.hook].name}, drums ${NAMES[c.drums]}, rhythm guitar ${NAMES[c.rhythm]}, synth ${NAMES[c.synth]}, ${rocks[c.rocks]}`;
   });
-  const secsLong = SONG.total * 4 * 60 / S.bpm;
+  const last = SONG.bars[SONG.total - 1];
   return [
     'LEVEL 2 SONG: MY PICKS', '',
     'Sections', ...secs,
-    `- Last run: ${S.lift ? 'lifts a step' : 'stays in E'}; the pounce ${S.pounce === 'ring' ? 'rings out' : 'cuts dead'}`, '',
+    `- Canyon, third phrase: ${S.breakMode === 'synth' ? 'a synth takes the tune' : S.breakMode === 'rocks' ? 'the guitar rests, rocks only' : 'the guitar plays on'}`,
+    `- Last run: speed ${sp(last)} (${S.lastPace === 1 ? 'same stride' : S.lastPace === 1.25 ? 'faster' : 'much faster'}, music at ${last.bpm} bpm); ${S.lift ? 'lifts a step' : 'stays in E'}; the pounce ${S.pounce === 'ring' ? 'rings out' : 'cuts dead'}`,
+    `- Last run: moves back to back ${S.hard ? 'on' : 'off'}; two-lane crossing ${S.cross ? 'at the end' : 'none'}`, '',
     'Amber',
     `- The run over a jump: ${NAMES[S.run]}`,
     `- Room to swipe: ${S.gap === 'beat' ? 'a whole beat' : 'one piece'}`,
     `- A few notes of level 1: ${S.quote ? 'in the storm' : 'off'}`,
     `- Pieces missed while I listened: ${pct(S.missed)}`, '',
     'Sound',
-    `- Tempo: ${S.bpm} bpm (runner speed ${(S.bpm / 15).toFixed(1)}), ${SONG.total} bars, ${clock(Math.round(secsLong))} long`,
+    `- Tempo: ${S.bpm} bpm (runner speed ${(S.bpm / 15).toFixed(1)}), ${SONG.total} bars, ${clock(Math.round(SONG.dur))} long`,
     `- Lead guitar: ${NAMES[S.tone]}, distortion ${pct(S.drive)}, brightness ${pct(S.bright)}`,
     `- Levels: hook ${pct(S.vol.lead)}, rhythm guitar ${pct(S.vol.rhythm)}, synth ${pct(S.vol.synth)}, drums ${pct(S.vol.drums)}, bass ${pct(S.vol.bass)}`,
+    ...(lastGo ? ['', 'Playing it', lastGo] : []),
   ].join('\n');
 }
 
 function paint() {
-  const play = $('#play'); play.textContent = playing ? 'Stop' : 'Play'; play.setAttribute('aria-pressed', playing);
+  const play = $('#play'), heard = playing && !game; play.textContent = heard ? 'Stop' : 'Listen'; play.setAttribute('aria-pressed', heard);
   document.querySelectorAll('button[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(get(b.dataset.k)) === b.dataset.v));
   document.querySelectorAll('input[data-k]').forEach((i) => { if (document.activeElement !== i || +i.value !== get(i.dataset.k)) i.value = get(i.dataset.k); });
   document.querySelectorAll('[data-solo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.solo === S.solo));
-  const bar = 4 * 60 / S.bpm;
   document.querySelectorAll('[data-show]').forEach((el) => {
     const k = el.dataset.show, v = get(k);
-    el.textContent = k === 'bpm' ? `${v} bpm, speed ${(v / 15).toFixed(1)}, ${clock(Math.round(SONG.total * bar))} long` : pct(v);
+    el.textContent = k === 'bpm' ? `${v} bpm, speed ${(v / 15).toFixed(1)}, ${clock(Math.round(SONG.dur))} long` : pct(v);
   });
-  for (const s of SONG.sections) { const el = $(`[data-meta="${s.id}"]`); if (el) el.textContent = `Bars ${s.start + 1} to ${s.start + s.bars}, ${Math.round(s.bars * bar)} seconds`; }
+  for (const s of SONG.sections) {
+    const el = $(`[data-meta="${s.id}"]`), B = SONG.bars[s.start];
+    if (el) el.textContent = `Bars ${s.start + 1} to ${s.start + s.bars}, ${Math.round(SONG.barT[s.start + s.bars] - SONG.barT[s.start])} seconds, speed ${B.speed.toFixed(1)}${B.bpm !== S.bpm ? `, ${B.bpm} bpm` : ''}`;
+  }
   const can = SONG.sections.find((s) => s.id === 'canyon');
   $('#share').textContent = `From the canyon's mouth to the pounce is ${Math.round(100 * (SONG.total - can.start) / SONG.total)}% of the level.`;
-  $('#counts').textContent = `This layout has ${SONG.amber} pieces, ${SONG.jumps.length} jumps, ${SONG.slides.length} slides and ${SONG.finds.length} blue finds. It's a picture of the idea, and the level's real layout comes after the song is settled.`;
-  $('#picks').value = picksText();
-  try { const keep = clone(S); delete keep.solo; localStorage.setItem('rr-l2-song-1', JSON.stringify(keep)); } catch (e) { /* fine without it */ }
+  $('#counts').textContent = `This layout has ${SONG.amber} pieces, ${SONG.jumps.length} jumps, ${SONG.slides.length} slides, ${SONG.rocks.length} rocks and ${SONG.finds.length} blue finds. It's a picture of the idea, and the level's real layout comes after the song is settled.`;
+  $('#picks').value = picksText(); $('#lastGo').textContent = lastGo ? 'Your last go\n' + lastGo : '';
+  try { const keep = clone(S); delete keep.solo; localStorage.setItem('rr-l2-song-2', JSON.stringify(keep)); } catch (e) { /* fine without it */ }
   draw();
 }
 
@@ -826,6 +968,8 @@ function changed(key) {
 
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
+  if (t.id === 'gQuit' || t.id === 'gDone') { quitGame(); return; }
+  if (t.dataset.game != null) { startGame(+t.dataset.game); return; }
   if (t.id === 'play') { if (playing) stop(); else start(cursor); return; }
   if (t.dataset.skip) { const to = Math.max(0, Math.min(SONG.total - 1, Math.floor(pos() / 16) + +t.dataset.skip)); if (playing) start(to); else { cursor = to; paint(); } return; }
   if (t.dataset.bar != null) { start(+t.dataset.bar); return; }
@@ -838,7 +982,7 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'reset') { const solo = S.solo; Object.assign(S, clone(DEFAULTS)); S.solo = solo; changed('all'); return; }
   if (t.dataset.solo) { S.solo = S.solo === t.dataset.solo ? null : t.dataset.solo; if (eng) eng.apply(); paint(); return; }
   if (t.dataset.k) {
-    const raw = t.dataset.v, v = raw === 'true' ? true : raw === 'false' ? false : /^\d+$/.test(raw) ? +raw : raw;
+    const raw = t.dataset.v, v = raw === 'true' ? true : raw === 'false' ? false : /^\d+(\.\d+)?$/.test(raw) ? +raw : raw;
     set(t.dataset.k, v); changed(t.dataset.k);
   }
 });
@@ -867,7 +1011,7 @@ function draw() {
       const B = SONG.bars[b]; c.fillStyle = SECTIONS[B.sec].tint; c.globalAlpha = 0.5; c.fillRect(x, 0, px * 16 + 0.5, Hh); c.globalAlpha = 1;
       c.fillStyle = 'rgba(30,28,43,.10)'; for (let q = 1; q < 4; q++) c.fillRect(X(b * 16 + q * 4), top, 1, Hh - top);
       const sec = sectionAt(b), head = sec.start === b;
-      c.fillStyle = head ? INK : MUTED; c.fillText(head ? `${b + 1}  ${sec.name}` : String(b + 1), x + 4, 9);
+      c.fillStyle = head ? INK : MUTED; c.fillText(head ? `${b + 1}  ${sec.name}, speed ${B.speed.toFixed(1)}` : String(b + 1), x + 4, 9);
     } else { c.fillStyle = INK; c.fillText('Pounce', x + 4, 9); }
     c.fillStyle = 'rgba(30,28,43,.35)'; c.fillRect(x, 0, 1, Hh);
   }
@@ -886,6 +1030,12 @@ function draw() {
     const y = Y(j.lane);
     c.fillStyle = '#7a5a3a'; c.beginPath(); c.roundRect(X(n + 2) - 2.5, y + 1, 5, laneH * 0.42, 1.5); c.fill();
     c.strokeStyle = 'rgba(30,28,43,.55)'; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(X(n), y - 3); c.quadraticCurveTo(X(n + 2), y - laneH * 0.95, X(n + 4), y - 3); c.stroke(); c.setLineDash([]);
+  }
+  // rocks
+  c.fillStyle = '#7c4435';
+  for (const r of SONG.rocks) {
+    const n = r.g * 2; if (n > to || n < from) continue;
+    for (const l of r.lanes) { c.beginPath(); c.roundRect(X(n) - 3.5, Y(l) - 3.5, 7, 7, 2); c.fill(); }
   }
   // swipes
   c.strokeStyle = INK; c.lineWidth = 1.4; c.globalAlpha = 0.6;
@@ -907,7 +1057,7 @@ function draw() {
     } else if (q.missed) {
       c.strokeStyle = '#9a97a3'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r - 0.6, 0, 7); c.stroke();
     } else {
-      c.fillStyle = '#e89a10'; c.strokeStyle = '#a96c00'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = q.inst ? '#9b7bd8' : '#e89a10'; c.strokeStyle = q.inst ? '#5e44a0' : '#a96c00'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
       if (q.kind === 'land') { c.strokeStyle = '#cf4526'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r + 3, 0, 7); c.stroke(); }
     }
   }
@@ -919,16 +1069,19 @@ function draw() {
   c.beginPath(); c.moveTo(x0 - 5, 0); c.lineTo(x0 + 5, 0); c.lineTo(x0, 6); c.closePath(); c.fill();
 
   // the readout and the line on the map
-  const bar = Math.min(SONG.total - 1, Math.floor(p / 16)), sec = sectionAt(bar), sx = sixteenth(), done = p >= last;
-  $('#whereBar').textContent = done ? 'The pounce' : `Bar ${bar + 1} of ${SONG.total}`;
-  $('#whereSec').textContent = `${clock(Math.min(p, last) * sx)} of ${clock(Math.round(last * sx))}`;
+  const bar = Math.min(SONG.total - 1, Math.floor(p / 16)), sec = sectionAt(bar), done = p >= last;
+  $('#whereBar').textContent = done ? 'Pounce' : `Bar ${bar + 1}/${SONG.total}`;
+  $('#whereSec').textContent = `${clock(tAt(Math.min(p, last)))} of ${clock(Math.round(SONG.dur))}`;
   $('#mapline').style.left = (100 * Math.min(p, last) / last) + '%';
   document.querySelectorAll('[data-map]').forEach((b) => b.classList.toggle('on', b.dataset.map === sec.id));
 }
 
-function frame() {
+let lastFrame = 0;
+function frame(ts) {
+  const dt = Math.min(0.1, (ts - lastFrame) / 1000 || 0.016); lastFrame = ts;
   if (playing && ctx) {
-    if (endAt && ctx.currentTime > endAt) { stop(); cursor = 0; paint(); }
+    if (endAt && ctx.currentTime > endAt) { if (game) endGame(); else { stop(); cursor = 0; paint(); } }
+    else if (game) { if (!game.done) { gameTick(); drawGame(dt); } }
     else {
       const p = pos(), beat = p < SONG.total * 16 ? Math.floor((p % 16) / 4) : 0;
       document.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === beat));
@@ -938,9 +1091,255 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+// ------------------------------------------------------------------ playing it
+
+// A flat sketch of the run: the trail in simple perspective, the song as the clock. Timings follow the game where it
+// has them: a swipe counts once the finger has moved 22 points, a slide lasts 0.62 s, and a jump lasts five sixteenths
+// (0.55 s at 136 bpm; the game's is 0.56 s). Each piece is judged a moment before it arrives, so its note lands on the grid.
+const SLIDE_S = 0.62, EARLY = 0.03, SWIPE = 22;
+const SKY = { stalk: '#fdecc8', sprint: '#fdeeda', canyon: '#fbe6dd', storm: '#ece5d6', last: '#e6e8f8' };
+
+function startGame(bar) {
+  bar = Math.max(0, Math.min(SONG.total - 1, bar));
+  const from = Math.max(0, bar - 2), ev = [];   // two bars of run-up before a section
+  SONG.pieces.forEach((q, i) => ev.push({ n: q.n, type: 'piece', q, i }));
+  SONG.jumps.forEach((j) => ev.push({ n: j.g * 2 + 2, type: 'log' }));
+  SONG.slides.forEach((sl) => { ev.push({ n: sl.g * 2, type: 'in', sl }); ev.push({ n: (sl.g + sl.len) * 2 - 2, type: 'out', sl }); });
+  SONG.rocks.forEach((r) => ev.push({ n: r.g * 2, type: 'rock', r }));
+  ev.sort((a, b) => a.n - b.n);
+  let gi = ev.findIndex((e) => e.n >= from * 16); if (gi < 0) gi = ev.length;
+  game = { on: true, done: false, bar, from, ev, gi, state: new Uint8Array(SONG.pieces.length), lane: 0, x: 0, jumpAt: -9, jumpLen: 0.55,
+    slideTo: -9, under: false, queued: false, stun: -9, flash: -9, haze: 0, pops: [], stats: {}, got: 0, moved: false, began: performance.now(), hud: '' };
+  for (const sec of SONG.sections) game.stats[sec.id] = { got: 0, of: 0, bumps: 0, finds: 0, findsOf: 0 };
+  $('#game').hidden = false; $('#gEnd').hidden = true; $('#gTip').hidden = false; document.body.style.overflow = 'hidden';
+  start(from);
+}
+function quitGame() {
+  if (!game) return;
+  stop(); game = null; cursor = 0;
+  $('#game').hidden = true; document.body.style.overflow = ''; paint();
+}
+const heightAt = (t) => { const u = (t - game.jumpAt) / game.jumpLen; return u > 0 && u < 1 ? 4 * u * (1 - u) : 0; };
+const slidingAt = (t) => game.under || t < game.slideTo || (game.queued && t >= game.jumpAt + game.jumpLen && t < game.jumpAt + game.jumpLen + SLIDE_S);
+
+function gameMove(m) {
+  const g = game; if (!g || g.done || !playing || !ctx) return;
+  const now = ctx.currentTime, air = now < g.jumpAt + g.jumpLen;
+  if (m === 'left' || m === 'right') g.lane = Math.max(-1, Math.min(1, g.lane + (m === 'left' ? -1 : 1)));
+  else if (m === 'up') { if (!air && !g.under) { g.jumpAt = now; g.jumpLen = 5 * sxAt(pos()); g.slideTo = -9; g.queued = false; } }
+  else if (air) g.queued = true;   // a swipe down in the air is kept for the landing, as in the game
+  else g.slideTo = now + SLIDE_S;
+  g.moved = true;
+}
+
+function bump(st, t, counts) {
+  const g = game;
+  if (counts) st.bumps++;
+  g.stun = t + 0.3; g.flash = performance.now();
+  eng.thud(Math.max(t, ctx.currentTime));
+}
+// Everything the runner reaches is judged here, a moment before it arrives.
+function gameTick() {
+  const g = game, now = ctx.currentTime;
+  if (g.queued && now >= g.jumpAt + g.jumpLen) { g.slideTo = g.jumpAt + g.jumpLen + SLIDE_S; g.queued = false; }
+  while (g.gi < g.ev.length) {
+    const e = g.ev[g.gi], t = stepT.get(e.n);
+    if (t == null || t > now + EARLY) break;
+    g.gi++;
+    const st = g.stats[sectionAt(barOf(e.n)).id], counts = e.n >= g.bar * 16, at = Math.max(t, now), h = heightAt(t), sx = sxAt(e.n);
+    if (e.type === 'piece') {
+      const q = e.q, raised = q.kind === 'run' && q.up > 0.3, find = q.kind === 'find';
+      const ok = t >= g.stun && q.lane === g.lane && (raised ? h > 0.3 : h < 0.85);
+      g.state[e.i] = ok ? 1 : 2;
+      if (counts) { if (find) st.findsOf++; else st.of++; }
+      if (!ok) continue;
+      if (counts) { if (find) st.finds++; else st.got++; }
+      if (find) { for (const f of SONG.fx.get(q.n) || []) if (f.type === 'squeal') eng.effect(f, at, sx); }
+      else { if (counts) g.got++; const note = SONG.lead.get(q.n); if (note) eng.note(note, at, sx); }
+      g.pops.push({ at: performance.now(), find });
+    } else if (e.type === 'log') { if (h < 0.3) bump(st, t, counts); }
+    else if (e.type === 'rock') { if (e.r.lanes.includes(g.lane)) bump(st, t, counts); }
+    else if (e.type === 'in') {
+      if (slidingAt(t) && h < 0.3) { g.under = true; for (const f of SONG.fx.get(e.n) || []) if (f.type === 'dive') eng.effect(f, at, sx); }
+      else bump(st, t, counts);
+    } else if (e.type === 'out' && g.under) { g.under = false; g.slideTo = Math.max(g.slideTo, t + 0.08); }
+  }
+}
+
+function endGame() {
+  const g = game; g.done = true; stop(); cursor = 0;
+  let got = 0, of = 0, bumps = 0, finds = 0, findsOf = 0, rows = '';
+  const parts = [];
+  for (const sec of SONG.sections) {
+    const st = g.stats[sec.id]; if (!st.of && !st.bumps && !st.findsOf) continue;
+    got += st.got; of += st.of; bumps += st.bumps; finds += st.finds; findsOf += st.findsOf;
+    rows += `<tr><td>${esc(sec.name)}</td><td>${st.got} of ${st.of}</td><td>${st.of ? Math.round(100 * st.got / st.of) + '%' : ''}</td><td>${st.bumps}</td></tr>`;
+    parts.push(`${sec.short} ${st.got}/${st.of}${st.bumps ? `, ${st.bumps} bump${st.bumps > 1 ? 's' : ''}` : ''}`);
+  }
+  const share = of ? Math.round(100 * got / of) : 0, whence = g.bar === 0 ? 'from the start' : 'from ' + sectionAt(g.bar).name;
+  lastGo = `- My last go (${whence}): ${got} of ${of} pieces (${share}%), ${finds} of ${findsOf} blue finds, ${bumps} bump${bumps === 1 ? '' : 's'}\n- By section: ${parts.join('; ')}`;
+  const lastStart = SONG.sections[SONG.sections.length - 1].start;
+  $('#gEnd').innerHTML = `<div class="g-card"><h2>${share >= 90 ? 'The pounce lands' : share >= 60 ? 'Close on its tail' : 'It got away'}</h2>`
+    + `<div class="g-big">${got} of ${of} pieces, ${share}%</div>`
+    + `<p class="desc">Blue finds ${finds} of ${findsOf}. Bumps ${bumps}. This is added to your picks, so it comes back with them.</p>`
+    + `<table><tr><th>Section</th><th>Pieces</th><th></th><th>Bumps</th></tr>${rows}</table>`
+    + `<div class="btns"><button class="go" type="button" data-game="${g.bar}">Again</button>`
+    + (g.bar !== lastStart ? `<button class="plain" type="button" data-game="${lastStart}">Just the last run</button>` : `<button class="plain" type="button" data-game="0">From the start</button>`)
+    + `<button class="plain" type="button" id="gDone">Back to the page</button></div></div>`;
+  $('#gEnd').hidden = false; $('#gTip').hidden = true; paint();
+}
+
+function drawGame(dt) {
+  const g = game, cv = $('#gv'), Wd = cv.clientWidth, Hh = cv.clientHeight; if (!Wd || !Hh) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(Wd * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hh * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const p = pos(), M = mAt(p), now = ctx.currentTime, bar = barOf(p), here = SONG.bars[bar];
+  // The camera sits DR meters behind the runner. Something m meters along the ground is drawn at scale sc(m).
+  const hy = Math.round(Hh * 0.24), ry = Hh * 0.8, cx = Wd / 2, LW = Math.min(Wd * 0.27, 150), DR = 5, NEAR = M - 1.6, FAR = M + 85;
+  const sc = (m) => DR / (DR + m - M), Y = (m) => hy + (ry - hy) * sc(m), X = (lane, m) => cx + lane * LW * sc(m);
+  const fade = (m) => Math.max(0, Math.min(1, (FAR - m) / 22));
+
+  // sky, then the ground a bar at a time from far to near, with the canyon's walls
+  c.globalAlpha = 1; c.fillStyle = SKY[here.sec]; c.fillRect(0, 0, Wd, hy + 1);
+  let b1 = bar; while (b1 < SONG.total - 1 && SONG.barM[b1 + 1] < FAR) b1++;
+  c.fillStyle = SECTIONS[SONG.bars[b1].sec].tint; c.fillRect(0, hy, Wd, Hh - hy);
+  for (let b = b1; b >= Math.max(0, bar - 1); b--) {
+    const B = SONG.bars[b], m0 = Math.max(SONG.barM[b], NEAR), m1 = Math.min(SONG.barM[b + 1], FAR); if (m1 <= m0) continue;
+    const y1 = Y(m1), y0 = Y(m0);
+    c.fillStyle = SECTIONS[B.sec].tint; c.fillRect(0, y1, Wd, y0 - y1 + 1);
+    if (b % 2) { c.fillStyle = 'rgba(30,28,43,.035)'; c.fillRect(0, y1, Wd, y0 - y1 + 1); }
+    if (B.sec === 'canyon') for (const side of [-1, 1]) {
+      const xa = X(side * 2.1, m1), xb = X(side * 2.1, m0), ha = 7 * LW * sc(m1), hb = 7 * LW * sc(m0);
+      c.fillStyle = b % 2 ? '#c97a62' : '#bd6d57'; c.beginPath(); c.moveTo(xa, y1); c.lineTo(xb, y0); c.lineTo(xb, y0 - hb); c.lineTo(xa, y1 - ha); c.closePath(); c.fill();
+    }
+  }
+  // the trail, its lanes, and a line across it on every beat
+  const yf = Y(FAR), yn = Y(NEAR);
+  c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(X(-1.5, FAR), yf); c.lineTo(X(1.5, FAR), yf); c.lineTo(X(1.5, NEAR), yn); c.lineTo(X(-1.5, NEAR), yn); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(30,28,43,.16)'; c.lineWidth = 1.5;
+  for (const l of [-0.5, 0.5]) { c.beginPath(); c.moveTo(X(l, FAR), yf); c.lineTo(X(l, NEAR), yn); c.stroke(); }
+  for (let b = Math.max(0, bar - 1); b <= b1; b++) for (let k = 0; k < 4; k++) {
+    const m = SONG.barM[b] + k * SONG.bars[b].stride; if (m < NEAR || m > FAR) continue;
+    c.strokeStyle = k ? 'rgba(30,28,43,.10)' : 'rgba(30,28,43,.28)'; c.lineWidth = Math.max(1, (k ? 3 : 5) * sc(m));
+    c.beginPath(); c.moveTo(X(-1.5, m), Y(m)); c.lineTo(X(1.5, m), Y(m)); c.stroke();
+  }
+
+  // arches to slide under: a low roof from the mouth to the far end
+  for (let i = SONG.slides.length - 1; i >= 0; i--) {
+    const sl = SONG.slides[i]; if (sl.m1 < NEAR || sl.m0 > FAR) continue;
+    const m0 = Math.max(sl.m0, NEAR + 0.2), m1 = Math.min(sl.m1, FAR), s0 = sc(m0), s1 = sc(m1), up = 0.72 * LW;
+    c.globalAlpha = fade(sl.m0);
+    c.fillStyle = 'rgba(91,70,54,.42)'; c.beginPath(); c.moveTo(X(-1.6, m1), Y(m1) - up * s1); c.lineTo(X(1.6, m1), Y(m1) - up * s1); c.lineTo(X(1.6, m0), Y(m0) - up * s0); c.lineTo(X(-1.6, m0), Y(m0) - up * s0); c.closePath(); c.fill();
+    if (sl.m0 >= NEAR + 0.2) {
+      c.fillStyle = '#5b4636';
+      c.fillRect(X(-1.6, m0), Y(m0) - (up + 0.22 * LW) * s0, 3.2 * LW * s0, 0.22 * LW * s0);
+      for (const side of [-1, 1]) c.fillRect(X(side * 1.6, m0) - (side < 0 ? 0 : 0.14 * LW * s0), Y(m0) - up * s0, 0.14 * LW * s0, up * s0);
+    }
+  }
+  // logs to jump
+  for (let i = SONG.jumps.length - 1; i >= 0; i--) {
+    const j = SONG.jumps[i]; if (j.m < NEAR || j.m > FAR) continue;
+    const s = sc(j.m), hgt = 0.3 * LW * s;
+    c.globalAlpha = fade(j.m); c.fillStyle = '#7a5a3a'; c.strokeStyle = '#4f3923'; c.lineWidth = Math.max(1, 2 * s);
+    c.beginPath(); c.roundRect(X(-1.55, j.m), Y(j.m) - hgt, 3.1 * LW * s, hgt, hgt / 2); c.fill(); c.stroke();
+  }
+  // rocks
+  for (let i = SONG.rocks.length - 1; i >= 0; i--) {
+    const r = SONG.rocks[i]; if (r.m < NEAR || r.m > FAR) continue;
+    const s = sc(r.m), w = 0.42 * LW * s, y = Y(r.m);
+    c.globalAlpha = fade(r.m);
+    for (const l of r.lanes) {
+      const x = X(l, r.m);
+      c.fillStyle = '#7c4435'; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x - w * 0.78, y - w * 1.25); c.lineTo(x - w * 0.1, y - w * 1.9); c.lineTo(x + w * 0.7, y - w * 1.4); c.lineTo(x + w, y); c.closePath(); c.fill();
+      c.fillStyle = '#9c5b47'; c.beginPath(); c.moveTo(x - w * 0.78, y - w * 1.25); c.lineTo(x - w * 0.1, y - w * 1.9); c.lineTo(x + w * 0.05, y - w * 0.9); c.closePath(); c.fill();
+    }
+  }
+  // the amber
+  for (let i = SONG.pieces.length - 1; i >= 0; i--) {
+    const q = SONG.pieces[i]; if (q.m > FAR) continue; if (q.m < NEAR) break;
+    if (g.state[i] === 1) continue;
+    const s = sc(q.m), x = X(q.lane, q.m), y = Y(q.m) - (0.3 + (q.kind === 'run' ? q.up * 0.85 : 0)) * LW * s, r = Math.max(1.6, 0.15 * LW * s);
+    c.globalAlpha = fade(q.m) * (g.state[i] === 2 ? 0.3 : 1);
+    if (q.kind === 'find') {
+      c.fillStyle = '#1f9fc4'; c.strokeStyle = '#0d6f8c'; c.lineWidth = Math.max(1, 2 * s);
+      c.beginPath(); c.moveTo(x, y - r * 1.7); c.lineTo(x + r * 1.3, y); c.lineTo(x, y + r * 1.7); c.lineTo(x - r * 1.3, y); c.closePath(); c.fill(); c.stroke();
+    } else {
+      c.fillStyle = q.inst ? '#9b7bd8' : '#e89a10'; c.strokeStyle = q.inst ? '#5e44a0' : '#a96c00'; c.lineWidth = Math.max(0.8, 2 * s);
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    }
+  }
+  c.globalAlpha = 1;
+  // inside the sandstorm you can't see far
+  g.haze += ((here.sec === 'storm' ? 1 : 0) - g.haze) * Math.min(1, dt * 2.5);
+  if (g.haze > 0.01) {
+    const yh = Y(M + 11), gr = c.createLinearGradient(0, hy, 0, yh);
+    gr.addColorStop(0, `rgba(226,217,200,${0.96 * g.haze})`); gr.addColorStop(0.5, `rgba(226,217,200,${0.8 * g.haze})`); gr.addColorStop(1, 'rgba(226,217,200,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, Wd, yh);
+  }
+
+  // the runner, seen from behind
+  g.x += (g.lane - g.x) * (1 - Math.exp(-dt / 0.045));
+  const rx = cx + g.x * LW, hh = heightAt(now), low = slidingAt(now) && !hh, u = LW / 100;
+  c.fillStyle = 'rgba(30,28,43,.2)'; c.beginPath(); c.ellipse(rx, ry + 3 * u, (30 - 10 * hh) * u, 8 * u, 0, 0, 7); c.fill();
+  c.save(); c.translate(rx, ry - hh * 0.85 * LW);
+  if (now < g.stun) c.globalAlpha = 0.45 + 0.35 * Math.sin(now * 60);
+  c.fillStyle = INK;
+  c.beginPath(); c.moveTo(-7 * u, -12 * u); c.lineTo(7 * u, -12 * u); c.lineTo(0, 24 * u); c.closePath(); c.fill();   // tail, toward you
+  if (low) {
+    c.beginPath(); c.ellipse(0, -14 * u, 27 * u, 13 * u, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, -29 * u, 10 * u, 9 * u, 0, 0, 7); c.fill();
+  } else {
+    if (!hh) { c.fillRect(-13 * u, -8 * u, 7 * u, 10 * u); c.fillRect(6 * u, -8 * u, 7 * u, 10 * u); }
+    c.beginPath(); c.ellipse(0, -30 * u, 19 * u, 26 * u, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, -62 * u, 10 * u, 13 * u, 0, 0, 7); c.fill();
+    c.strokeStyle = '#cf4526'; c.lineWidth = 4 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -70 * u); c.lineTo(0, -44 * u); c.stroke(); c.lineCap = 'butt';
+  }
+  c.restore();
+  // a ring as each piece is taken, and a red flash on a bump
+  const clockNow = performance.now();
+  g.pops = g.pops.filter((q) => clockNow - q.at < 200);
+  for (const q of g.pops) {
+    const k = (clockNow - q.at) / 200;
+    c.globalAlpha = 1 - k; c.strokeStyle = q.find ? '#1f9fc4' : '#e89a10'; c.lineWidth = 3 * u;
+    c.beginPath(); c.arc(rx, ry - 34 * u - hh * 0.85 * LW, (16 + 26 * k) * u, 0, 7); c.stroke();
+  }
+  const fl = (clockNow - g.flash) / 320;
+  if (fl < 1) { c.globalAlpha = 0.3 * (1 - fl); c.fillStyle = '#cf4526'; c.fillRect(0, 0, Wd, Hh); }
+  c.globalAlpha = 1;
+
+  const sec = sectionAt(bar), hud = `${p >= SONG.total * 16 ? 'The pounce' : sec.name}, speed ${here.speed.toFixed(1)}`;
+  if (hud !== g.hud) { g.hud = hud; $('#gInfo').textContent = hud; }
+  if ($('#gScore').textContent !== String(g.got)) $('#gScore').textContent = g.got;
+  if (!$('#gTip').hidden && (g.moved || clockNow - g.began > 9000)) $('#gTip').hidden = true;
+}
+
+// Swipes, as the game reads them: a touch makes one move, as soon as the finger has gone far enough.
+{
+  const el = $('#game'); let from = null;
+  el.addEventListener('pointerdown', (e) => { if (!e.target.closest('button, .g-end')) from = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  el.addEventListener('pointermove', (e) => {
+    if (!from || e.pointerId !== from.id) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (Math.abs(dx) < SWIPE && Math.abs(dy) < SWIPE) return;
+    gameMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    from = null;
+  });
+  const lift = (e) => { if (from && e.pointerId === from.id) from = null; };
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
+  el.addEventListener('touchmove', (e) => { if (!e.target.closest('.g-end')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', (e) => {
+    if (!game) return;
+    if (e.key === 'Escape') { quitGame(); return; }
+    const m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' }[e.key];
+    if (m) { e.preventDefault(); gameMove(m); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.done) quitGame(); });
+}
+
 // What was set last time, if it still makes sense.
 try {
-  const saved = JSON.parse(localStorage.getItem('rr-l2-song-1') || 'null');
+  const saved = JSON.parse(localStorage.getItem('rr-l2-song-2') || 'null');
   const merge = (into, from, ref) => { for (const k of Object.keys(ref)) { if (from == null || !(k in from)) continue; if (ref[k] && typeof ref[k] === 'object') merge(into[k], from[k], ref[k]); else if (typeof from[k] === typeof ref[k]) into[k] = from[k]; } };
   merge(S, saved, DEFAULTS);
 } catch (e) { /* fine without it */ }
