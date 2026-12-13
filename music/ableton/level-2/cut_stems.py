@@ -19,19 +19,17 @@ length and starting together, plus stems.json for the page.
 
 Needs ffmpeg. Levels are set by measurement, which says nothing about how it sounds.
 """
-import array
 import glob
 import json
-import math
 import os
-import random
 import re
 import shutil
-import struct
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import weather as make_weather  # noqa: E402
 SRC = sys.argv[1] if len(sys.argv) > 1 else f'{HERE}/Level 2 Song Project/Samples/Processed/Freeze'
 OUT = sys.argv[2] if len(sys.argv) > 2 else f'{HERE}/exports/stems'
 TRACKS = json.load(open(f'{HERE}/tracks.json'))
@@ -80,38 +78,9 @@ def mix(inputs, out, channels):
     assert r.returncode == 0, r.stderr[-800:]
 
 
-def beat_seconds(beat):
-    bars = SONG['barSeconds']
-    bar = min(int(beat // 4), len(bars) - 2)
-    return bars[bar] + (beat - bar * 4) * (bars[bar + 1] - bars[bar]) / 4
-
-
 def weather(path):
-    """The stalk's and the storm's wind and the three risers: noise through a band-pass filter that sweeps."""
-    n = int(LENGTH * SR)
-    out = array.array('f', bytes(4 * n))
-    rnd = random.Random(2)
-
-    def sweep(t0, dur, level, freq, gain, q):
-        low = band = 0.0
-        start = int(t0 * SR)
-        for i in range(min(int(dur * SR), n - start)):
-            u = i / (dur * SR)
-            f = 2 * math.sin(math.pi * min(freq(u), 9000) / SR)
-            x = rnd.uniform(-1, 1)
-            low += f * band
-            band += f * (x - low - band / q)
-            out[start + i] += band * gain(u) * level
-
-    for w in SONG['parts']['wind']:   # 420 Hz up to 980 and back to 480, swelling and dying away
-        t0, dur = beat_seconds(w['at']), (beat_seconds(w['at'] + w['len']) - beat_seconds(w['at'])) * 1.2
-        sweep(t0, dur, w['v'], lambda u: 420 + 560 * u / 0.46 if u < 0.46 else 980 - 500 * (u - 0.46) / 0.54, lambda u: u / 0.42 if u < 0.42 else (1 - u) / 0.58, 0.9)
-    for r in SONG['parts']['riser']:  # 300 Hz up to 7 kHz, growing all the way
-        t0, dur = beat_seconds(r['at']), beat_seconds(r['at'] + r['len']) - beat_seconds(r['at'])
-        sweep(t0, dur, r['v'], lambda u: 300 * (7000 / 300) ** u, lambda u: u if u < 0.99 else (1 - u) * 100, 2.5)
-    with open(path, 'wb') as fh:
-        data = out.tobytes()
-        fh.write(b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 3, 1, SR, SR * 4, 4, 32) + b'data' + struct.pack('<I', len(data)) + data)
+    """The stalk's and the storm's wind and the three risers, for the whole song (weather.py makes them)."""
+    make_weather.write_wav(path, make_weather.render(SONG, SONG['parts']['wind'], SONG['parts']['riser'], 0, LENGTH))
 
 
 def main():
@@ -168,7 +137,10 @@ def main():
     print(f'the opening mix ({", ".join(first.values())}): {loud:.1f} LUFS, peak {peak:.1f} dBFS, so everything is turned by {trim:+.1f} dB')
 
     # the same balance for Live's own faders: make_set.py reads this, so the set plays as the page does (before the page's compressor)
-    json.dump({name: round(g + gains[(part, option)] + trim, 2) for name, (part, option, g) in inside.items()}, open(f'{HERE}/mix.json', 'w'), indent=1)
+    levels = {name: round(g + gains[(part, option)] + trim, 2) for name, (part, option, g) in inside.items()}
+    # (the wind and risers have no track in this set; the editing set, make_edit_set.py, gives them two)
+    levels['Synth: wind and risers'] = round(synth_gain['fx'] + gains[('synth', 'Drift')] + trim, 2)
+    json.dump(levels, open(f'{HERE}/mix.json', 'w'), indent=1)
 
     stems = []
     for part, options in raw.items():

@@ -43,7 +43,7 @@ DEVICES = f'{HERE}/devices'
 # pattern for Kontakt until a set with Kontakt in it has been saved from Live (then devices/kontakt.xml.gz)
 VST3_PATTERN = f'{HERE}/../devices/splice-instrument.xml.gz'
 
-SONG = json.load(open(f'{HERE}/song.json'))
+SONG = json.load(open(os.environ.get('L2_SONG', f'{HERE}/song.json')))   # (L2_SONG: another song file, for trying an update)
 P = SONG['parts']
 END = SONG['beats'] + 8   # the pounce rings on for two bars after the last one
 

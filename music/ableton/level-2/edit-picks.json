@@ -1,0 +1,14 @@
+{
+ "why": "Drew's picks from the round 1 options page, as he pasted them on 2026-12-13: the sound of each part and its level slider. make_edit_set.py builds the editing set on these.",
+ "lead": "5150 Fuzz",
+ "rhythm": "5150 Heavy Rhythm",
+ "drums": "Rock kit",
+ "bass": "Electric bass",
+ "levels": {
+  "lead": 1.1,
+  "rhythm": 1.0,
+  "drums": 1.0,
+  "bass": 1.0,
+  "synth": 1.0
+ }
+}
