@@ -67,6 +67,17 @@ def measure(path):
     return loud, peak
 
 
+def fold_gain(path):
+    """How much louder a frozen track gets when ffmpeg folds its two channels into one, in dB. ffmpeg adds the
+    channels at 0.707 each and, for floating-point sound, does not turn the sum back down: 3 dB for a sound in
+    the middle, less for one spread wide by a hall. The mono stems (bass, drums, synths) carry that, and the
+    page plays a mono stem at full level from both speakers. A fader in Live has to carry it too."""
+    def rms(first):
+        err = run(['-i', path, '-af', first + 'astats=measure_perchannel=0:measure_overall=RMS_level', '-f', 'null', '-']).stderr
+        return float(re.findall(r'RMS level dB:\s+(-?[\d.]+)', err)[-1])
+    return rms('pan=mono|c0=0.7071068*c0+0.7071068*c1,') - rms('')
+
+
 def mix(inputs, out, channels):
     """Add files together, each with its own gain in dB, into one 32-bit float file of the song's length."""
     args, parts = [], []
@@ -137,7 +148,7 @@ def main():
     print(f'the opening mix ({", ".join(first.values())}): {loud:.1f} LUFS, peak {peak:.1f} dBFS, so everything is turned by {trim:+.1f} dB')
 
     # the same balance for Live's own faders: make_set.py reads this, so the set plays as the page does (before the page's compressor)
-    levels = {name: round(g + gains[(part, option)] + trim, 2) for name, (part, option, g) in inside.items()}
+    levels = {name: round(g + gains[(part, option)] + trim + (0 if part in STEREO else fold_gain(freeze_file(name))), 2) for name, (part, option, g) in inside.items()}
     # (the wind and risers have no track in this set; the editing set, make_edit_set.py, gives them two)
     levels['Synth: wind and risers'] = round(synth_gain['fx'] + gains[('synth', 'Drift')] + trim, 2)
     json.dump(levels, open(f'{HERE}/mix.json', 'w'), indent=1)

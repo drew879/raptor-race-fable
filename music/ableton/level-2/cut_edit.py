@@ -10,7 +10,8 @@ That writes each track, with its instrument and effects and before its fader, in
 "Samples/Processed/Freeze".
 
 What it can't see: effects on a group or on the Main track (a frozen file is one track alone), pan,
-and sends. For those, export from Live (File, Export Audio/Video, All Individual Tracks): the group
+and sends. Times come from song.json, so a tempo changed by hand in Live puts tracks that don't start at
+the top of the song in the wrong place. For those, export from Live (File, Export Audio/Video, All Individual Tracks): the group
 tracks of that export are these same five stems with everything on them.
 
 Tracks are found by the line in their info text, so renamed tracks are fine. A track added by hand in
@@ -56,6 +57,17 @@ def measure(path):
     return loud, peak
 
 
+def fold_gain(path):
+    """How much louder a file gets when its two channels are added at 0.707 each (3 dB for a sound in the
+    middle, less for a wide one). A mono stem is made that way, and the page plays it at full level from both
+    speakers, so each track going into one is turned down by this first: its loudness in the stem is then its
+    loudness in Live. cut_stems.py puts the same amount into the faders it hands the set."""
+    def rms(first):
+        err = run(['-i', path, '-af', first + 'astats=measure_perchannel=0:measure_overall=RMS_level', '-f', 'null', '-']).stderr
+        return float(re.findall(r'RMS level dB:\s+(-?[\d.]+)', err)[-1])
+    return rms('pan=mono|c0=0.7071068*c0+0.7071068*c1,') - rms('')
+
+
 def frozen(name):
     found = sorted(glob.glob(f'{SRC}/Freeze {glob.escape(re.sub(r"[:/]", "_", name))} [[]*.wav'), key=os.path.getmtime)
     return found[-1] if found else None
@@ -72,8 +84,11 @@ def mix(inputs, out, channels):
     for k, (path, gain, start) in enumerate(inputs):
         args += ['-i', path]
         parts.append(f'[{k}:a]aresample={SR},volume={gain:.2f}dB,adelay={start * 1000:.3f}:all=1,apad[a{k}]')
-    graph = ';'.join(parts) + ';' + ''.join(f'[a{k}]' for k in range(len(inputs))) + f'amix=inputs={len(inputs)}:normalize=0,atrim=duration={LENGTH:.3f}[o]'
-    r = run(args + ['-filter_complex', graph, '-map', '[o]', '-ac', str(channels), '-c:a', 'libmp3lame', '-b:a', '160k' if channels == 2 else '96k', out])
+    # A mono stem is the two channels added at 0.707 each, as cut_stems.py's are (ffmpeg's own fold of floating-point sound).
+    last = 'pan=mono|c0=0.7071068*c0+0.7071068*c1' if channels == 1 else 'anull'
+    parts = [p.replace('apad[', 'aformat=channel_layouts=stereo,apad[') for p in parts]
+    graph = ';'.join(parts) + ';' + ''.join(f'[a{k}]' for k in range(len(inputs))) + f'amix=inputs={len(inputs)}:normalize=0,atrim=duration={LENGTH:.3f},{last}[o]'
+    r = run(args + ['-filter_complex', graph, '-map', '[o]', '-c:a', 'libmp3lame', '-b:a', '160k' if channels == 2 else '96k', out])
     assert r.returncode == 0, r.stderr[-800:]
 
 
@@ -106,12 +121,19 @@ def main():
             continue
         gain = 20 * math.log10(level)
         path = frozen(name)
-        if path:
+        clips = [c for c in t.iter() if c.tag in ('MidiClip', 'AudioClip') and c.find('CurrentEnd') is not None and c.get('Time') is not None]
+        if path and part not in STEREO:
+            gain -= fold_gain(path)
+        if path and clips:
+            # a frozen file starts where the track's first clip starts, not at the start of the song
+            stems.setdefault(part, []).append((path, gain, weather.beat_seconds(SONG, max(0.0, min(float(c.get('Time')) for c in clips))), name))
+        elif path:
             stems.setdefault(part, []).append((path, gain, 0.0, name))
         elif t.tag == 'AudioTrack' and not len(t.find('DeviceChain/DeviceChain/Devices')):
-            # an audio track with no effects needs no freezing: its clips' own files, where the clips sit
+            # an audio track with no effects needs no freezing: its clips' own files, where the clips sit.
+            # (A mono file plays at full level from both speakers; the fold below would add 3 dB to it.)
             for clip in t.find('DeviceChain/MainSequencer/Sample/ArrangerAutomation/Events'):
-                stems.setdefault(part, []).append((clip.find('SampleRef/FileRef/Path').get('Value'), gain, weather.beat_seconds(SONG, float(clip.get('Time'))), name))
+                stems.setdefault(part, []).append((clip.find('SampleRef/FileRef/Path').get('Value'), gain - 3.01, weather.beat_seconds(SONG, float(clip.get('Time'))), name))
         else:
             sys.exit(f'no frozen file for the track "{name}" in {SRC}: freeze the tracks in Live first')
 

@@ -144,7 +144,7 @@ def weather_items():
     risers = []
     for k, r in enumerate(sorted(P['riser'], key=lambda r: r['at'])):
         into = section_at(r['at'] + r['len'])
-        risers.append(weather_clip('riser', k + 1, f'Riser into {into}' if into else 'Riser into the pounce', [], [r]))
+        risers.append(weather_clip('riser', k + 1, f'Riser: {into}' if into else 'Riser: the pounce', [], [r]))   # (named for what it leads into)
     return {key: dict(clips=[[c['at'], c['beats']] for c in made], made=made) for key, made in (('wind', winds), ('riser', risers))}
 
 
@@ -308,6 +308,10 @@ def write_audio(track, value, pattern=None, color=None):
         for m, (sec, beat) in enumerate(c['markers']):
             ET.SubElement(clip.find('WarpMarkers'), 'WarpMarker', Id=str(m), SecTime=number(sec), BeatTime=number(beat))
         clip.find('IsWarped').set('Value', 'true')
+        # Re-Pitch: at the song's own tempo the file plays untouched (Complex took up to 0.9 dB off the noise),
+        # and if the tempo is changed the clips still land on their bars, a little higher or lower in pitch
+        clip.find('WarpMode').set('Value', '3')
+        clip.find('HiQ').set('Value', 'true')
         ref = clip.find('SampleRef')
         for tag, v in [('RelativePathType', 3), ('RelativePath', f'{SAMPLES}/{c["file"]}'), ('Path', path), ('Type', 2), ('LivePackName', ''), ('LivePackId', ''),
                        ('OriginalFileSize', os.path.getsize(path)), ('OriginalCrc', 0)]:   # (3: in the set's own project folder)
