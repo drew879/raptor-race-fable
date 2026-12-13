@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 2 song in Ableton</title>
+<meta name="claude:search" content="A listening page for a 98 second hard rock and techno song from a desert chase level of a running game, played by sampled instruments from Ableton Live. Press play, tap a section of the song map to jump there, and switch the lead guitar tone, rhythm guitar tone, drum kit and bass while it plays. Each part has a level slider and a solo button, and a box collects your picks to copy. Light page with red and amber accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One light theme by choice, the same family as the song's sketch page. Layout: a sticky transport with the section map, then one card for each part of the band with its sounds and its level. */
+  color-scheme: light;
+  --bg: #f3f1ed;
+  --card: #ffffff;
+  --ink: #1e1c2b;
+  --muted: #6a6777;
+  --line: #dedad2;
+  --red: #cf4526;      /* canyon red: what is selected and playing */
+  --red-soft: #fbe9e3;
+  --amber: #e89a10;
+  --display: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  --body: 'Barlow', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; display: flex; flex-direction: column; gap: 20px; }
+header.top { padding: 20px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.eyebrow { font: 600 13px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+h1 { font: 400 42px/0.95 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 400 26px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 62ch; }
+.lede { color: var(--muted); }
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--amber); padding-left: 12px; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(30,28,43,.5); }
+.bar-in { max-width: 760px; margin: 0 auto; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 7px; }
+.bar-row { display: flex; align-items: center; gap: 10px; }
+#play { flex: none; min-width: 92px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 400 23px/1 var(--display); letter-spacing: .05em; }
+#play[aria-pressed="true"] { background: var(--red); }
+#play:disabled { background: var(--muted); cursor: default; }
+.where { flex: 1; min-width: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.where b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.where span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map { position: relative; display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
+.map button { flex: var(--b) 1 0; min-width: 0; border: 0; padding: 7px 1px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--tint); }
+.map b { font: 400 15px/1 var(--display); letter-spacing: .02em; white-space: nowrap; }
+.map small { font-size: 11px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.map i { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--ink); pointer-events: none; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.card-head span { font-size: 13px; color: var(--muted); text-align: right; }
+.seg { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
+.seg button { min-height: 48px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 500; font-size: 15px; line-height: 1.15; }
+.seg button[aria-pressed="true"] { background: var(--red-soft); border-color: var(--red); color: #7a2412; font-weight: 600; }
+.seg button.busy { color: var(--muted); border-style: dashed; }
+.what { font-size: 14px; color: var(--muted); min-height: 2.9em; }
+.level { display: flex; align-items: center; gap: 10px; }
+.level label { flex: none; width: 96px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.level input[type=range] { flex: 1; min-width: 0; height: 32px; accent-color: var(--red); }
+.solo { flex: none; min-width: 56px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; font-weight: 600; }
+.solo[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #2a1c00; }
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; max-width: 62ch; }
+textarea { width: 100%; min-height: 150px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 14px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; }
+.btn.quiet { background: var(--card); color: var(--ink); border-color: var(--line); }
+#said { font-size: 14px; color: var(--muted); }
+@media (max-width: 420px) { h1 { font-size: 36px; } .seg button { font-size: 14px; } .level label { width: 84px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <div class="bar-row">
+      <button id="play" type="button" aria-pressed="false" disabled>Loading</button>
+      <div class="where"><b id="where">Getting the sounds ready</b><span id="clock">0:00 of 1:41</span></div>
+    </div>
+    <div class="map" id="map" aria-label="The song's sections. Tap one to jump there."></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Raptor Race, level 2: round 1 in Ableton</div>
+    <h1>The song on Ableton instruments</h1>
+    <p class="lede">The same notes as the sketch page, played by real sampled instruments: a Strat (Shreddage, in Kontakt) for the guitars, Live's drum kits and bass, and Live's Drift synth. Switch sounds while it plays.</p>
+    <p class="note">Nobody had heard this when it went up. It was built from the song's data and checked by measuring the files, never by ear, so every balance here is a first guess. Your ears and Aidan's decide.</p>
+  </header>
+
+  <div id="cards" style="display:flex;flex-direction:column;gap:14px"></div>
+
+  <section class="card">
+    <h2>What isn't right yet</h2>
+    <ul class="plain">
+      <li>The guitar plays the tune an octave lower than the sketch page. The tune was written up to a high A, and a Strat's neck stops a fifth under that.</li>
+      <li>The squeal on a blue find is only a plain high note: the free Strat has no harmonics.</li>
+      <li>The wind and the risers are made by the script, as on the sketch page. Live has no part in those yet.</li>
+      <li>The guitar plays every note of the tune here. In the game it would only play the pieces you collect.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>My picks</h2>
+    <p class="what" style="min-height:0">This fills in as you switch things. Copy it into the chat with what you'd change.</p>
+    <textarea id="picks" readonly aria-label="Your picks, to copy"></textarea>
+    <div class="row"><button class="btn" id="copy" type="button">Copy my picks</button><button class="btn quiet" id="reset" type="button">Back to how it opened</button><span id="said" role="status"></span></div>
+  </section>
+</div>
+
+<script>
+'use strict';
+// The stems are made by music/ableton/level-2/cut_stems.py from Live's rendered tracks: one file for each
+// sound a part can be played with, all the same length. This page plays one stem of each part together and
+// swaps a part's stem in place when you pick another sound.
+const PARTS = [
+  { id: 'lead', name: 'Lead guitar', hint: 'The tune, and the twin guitar in the sandstorm' },
+  { id: 'rhythm', name: 'Rhythm guitar', hint: 'Palm-muted gallop, stabs and big chords' },
+  { id: 'drums', name: 'Drums', hint: 'Hunting toms in the stalk, half-time in the storm' },
+  { id: 'bass', name: 'Bass', hint: 'Low on the beat, an octave up between' },
+  { id: 'synth', name: 'Synths', hint: 'Acid line, pulse, the canyon lead, the drone, wind and risers' },
+];
+const ABOUT = {
+  '5150 Fuzz': 'Shreddage\'s "5150 Fuzz" preset: a high-gain amp with a fuzz in front. The nearest in name to the Fuzz you picked.',
+  'Spicy Lead': 'Shreddage\'s "Spicy Lead" preset: a lead tone, as its makers set it up.',
+  'Brit Power Lead': 'Shreddage\'s "Brit Power Lead" preset: a British-amp lead tone.',
+  '5150 Heavy Rhythm': 'Shreddage\'s "5150 Heavy Rhythm" preset: the same amp family as the fuzz lead, set for rhythm.',
+  'Modern Hard Rock': 'Shreddage\'s "Modern Hard Rock" preset.',
+  'Thrash Trash': 'Shreddage\'s "Thrash Trash" preset: tight and scooped, by its name.',
+  'Rock kit': 'Live\'s "90s Heavy Rock" kick, snare and toms, with its rock crash and hats.',
+  'Tamuz kit': 'Live\'s Tamuz kit: the kit level 1\'s music uses.',
+  '909': 'The 909 drum machine, for the techno half of the brief.',
+  'Electric bass': 'Live\'s sampled "Electric Bass Soft".',
+  'Synth bass': 'Drift, Live\'s synth: a saw and a square through a filter, with a little grit.',
+  'Drift': 'All from Drift, Live\'s synth. One sound for now.',
+};
+const TINT = { stalk: '#f3dfb2', sprint: '#fbd3ae', storm: '#ddd3c0', canyon: '#f3bfb0', last: '#cfd3ee' };
+const SHORT = { stalk: 'Stalk', sprint: 'First sprint', storm: 'Storm', canyon: 'Canyon', last: 'Last run' };
+const KEY = 'rr-l2-ableton-1';
+const $ = (q, el = document) => el.querySelector(q);
+const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+let INFO = null;                 // stems.json
+const S = { pick: {}, vol: {}, solo: null };
+const FIRST = {};
+const bytes = new Map();         // file -> the fetched file, still packed
+const live = {};                 // part -> { buffer, option, src, gain }
+let ctx = null, bus = null, silent = null;
+let playing = false, t0 = 0, offset = 0, ready = false, token = 0;
+
+const stemsOf = (part) => INFO.stems.filter((s) => s.part === part);
+const stem = (part, option) => INFO.stems.find((s) => s.part === part && s.option === option);
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } }
+function restore() {
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!old) return;
+    for (const p of PARTS) {
+      if (old.pick && stem(p.id, old.pick[p.id])) S.pick[p.id] = old.pick[p.id];
+      if (old.vol && typeof old.vol[p.id] === 'number') S.vol[p.id] = Math.max(0, Math.min(1.5, old.vol[p.id]));
+    }
+  } catch (e) { /* nothing saved */ }
+}
+
+// ------------------------------------------------------------------ sound
+function makeContext() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // every part into one bus, then a compressor and a soft ceiling, as on the sketch page
+  bus = ctx.createGain(); bus.gain.value = 1.9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.14;
+  const post = ctx.createGain(); post.gain.value = 0.62;
+  const ceil = ctx.createWaveShaper(), cc = new Float32Array(4096);
+  for (let i = 0; i < 4096; i++) { const x = 2 * (i / 2047.5 - 1), a = Math.abs(x); cc[i] = Math.sign(x) * (a <= 0.78 ? a : 0.78 + 0.15 * Math.tanh((a - 0.78) / 0.15)); }
+  ceil.curve = cc;
+  bus.connect(comp); comp.connect(post); post.connect(ceil); ceil.connect(ctx.destination);
+  for (const p of PARTS) { const g = ctx.createGain(); g.connect(bus); live[p.id] = { gain: g, buffer: null, option: null, src: null }; }
+  levels(0);
+}
+function levels(ramp = 0.02) {
+  for (const p of PARTS) {
+    const v = S.solo && S.solo !== p.id ? 0 : S.vol[p.id];
+    live[p.id].gain.gain.setTargetAtTime(v, ctx.currentTime, ramp || 0.001);
+  }
+}
+function wake() {
+  if (ctx.state !== 'running') ctx.resume();
+  if (!silent) {
+    // An iPhone with its ring switch off silences this kind of sound unless ordinary audio is also playing.
+    const b = new Uint8Array(44 + 800), view = new DataView(b.buffer);
+    const put = (at, text) => [...text].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+    put(0, 'RIFF'); view.setUint32(4, 836, true); put(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true); put(36, 'data'); view.setUint32(40, 800, true);
+    b.fill(128, 44);
+    silent = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...b)));
+    silent.loop = true; silent.setAttribute('playsinline', '');
+  }
+  if (silent.paused) { const p = silent.play(); if (p && p.catch) p.catch(() => {}); }
+}
+async function fetchBytes(file) {
+  if (!bytes.has(file)) {
+    const r = await fetch(file);
+    if (!r.ok) throw new Error('could not get ' + file);
+    bytes.set(file, await r.arrayBuffer());
+  }
+  return bytes.get(file);
+}
+function decode(buf) {
+  // (the older callback form too: some iPhones have no promise here)
+  return new Promise((ok, no) => { const p = ctx.decodeAudioData(buf.slice(0), ok, no); if (p && p.catch) p.catch(no); });
+}
+const now = () => (playing ? Math.min(INFO.seconds, ctx.currentTime - t0) : offset);
+function startPart(id, at, from) {
+  const L = live[id];
+  if (!L.buffer || from >= L.buffer.duration) return;
+  const src = ctx.createBufferSource(); src.buffer = L.buffer; src.connect(L.gain); src.start(at, Math.max(0, from)); L.src = src;
+}
+function stopPart(id, at) { const L = live[id]; if (L.src) { try { L.src.stop(at); } catch (e) { /* never started */ } L.src = null; } }
+function play() {
+  wake();
+  if (offset >= INFO.seconds - 0.05) offset = 0;
+  const at = ctx.currentTime + 0.08;
+  for (const p of PARTS) startPart(p.id, at, offset);
+  t0 = at - offset; playing = true; paint();
+}
+function pause() {
+  offset = now(); playing = false;
+  for (const p of PARTS) stopPart(p.id, 0);
+  if (silent) silent.pause();
+  paint();
+}
+function seek(seconds) {
+  const was = playing;
+  if (was) { for (const p of PARTS) stopPart(p.id, 0); playing = false; }
+  offset = Math.max(0, Math.min(INFO.seconds - 0.05, seconds));
+  if (was) play(); else paint();
+}
+// Pick another sound for a part: get it, unpack it, and swap it in where the song is now.
+async function choose(id, option, first) {
+  const mine = ++token, L = live[id], st = stem(id, option);
+  S.pick[id] = option; if (!first) save(); paint(id, option);
+  let buffer;
+  try { buffer = await decode(await fetchBytes(st.file)); } catch (e) { say('That sound did not load. Check the connection and tap it again.'); paint(); return; }
+  if (S.pick[id] !== option) return;   // another tap got there first
+  const old = L.src;
+  L.buffer = buffer; L.option = option;
+  if (playing) {
+    const at = ctx.currentTime + 0.06;
+    if (old) { try { old.stop(at); } catch (e) { /* gone */ } }
+    startPart(id, at, at - t0);
+  }
+  if (mine === token || true) paint();
+}
+
+// ------------------------------------------------------------------ the page
+function build() {
+  const map = $('#map');
+  map.innerHTML = INFO.sections.map((s) => `<button type="button" data-at="${INFO.barSeconds[s.bar]}" style="--b:${s.bars};--tint:${TINT[s.id] || '#eee'}"><b>${SHORT[s.id] || s.name}</b><small>${clock(INFO.barSeconds[s.bar])}</small></button>`).join('') + '<i id="line"></i>';
+  map.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && ready) seek(+b.dataset.at); });
+  $('#cards').innerHTML = PARTS.map((p) => {
+    const opts = stemsOf(p.id);
+    return `<section class="card" data-part="${p.id}">
+      <div class="card-head"><h2>${p.name}</h2><span>${p.hint}</span></div>
+      ${opts.length > 1 ? `<div class="seg" style="--n:${opts.length}" role="group" aria-label="${p.name} sound">${opts.map((o) => `<button type="button" data-opt="${o.option}" aria-pressed="false">${o.option}</button>`).join('')}</div>` : ''}
+      <p class="what" data-what></p>
+      <div class="level"><label for="vol-${p.id}">Level <b data-pct></b></label><input id="vol-${p.id}" type="range" min="0" max="150" step="5"><button class="solo" type="button" aria-pressed="false">Solo</button></div>
+    </section>`;
+  }).join('');
+  $('#cards').addEventListener('click', (e) => {
+    const card = e.target.closest('.card'); if (!card || !ready) return;
+    const id = card.dataset.part, opt = e.target.closest('[data-opt]');
+    if (opt && opt.dataset.opt !== S.pick[id]) choose(id, opt.dataset.opt);
+    if (e.target.closest('.solo')) { S.solo = S.solo === id ? null : id; levels(); paint(); }
+  });
+  $('#cards').addEventListener('input', (e) => {
+    const card = e.target.closest('.card'); if (!card || e.target.type !== 'range') return;
+    S.vol[card.dataset.part] = e.target.value / 100; if (ctx) levels(); save(); paint();
+  });
+  $('#play').addEventListener('click', () => { if (!ready) return; if (playing) pause(); else play(); });
+  $('#copy').addEventListener('click', async () => {
+    const box = $('#picks');
+    try { await navigator.clipboard.writeText(box.value); say('Copied.'); } catch (e) { box.focus(); box.select(); say('Selected: copy it from here.'); }
+  });
+  $('#reset').addEventListener('click', () => {
+    S.solo = null;
+    for (const p of PARTS) { S.vol[p.id] = 1; if (S.pick[p.id] !== FIRST[p.id]) choose(p.id, FIRST[p.id]); }
+    if (ctx) levels(); save(); paint(); say('Back to how it opened.');
+  });
+}
+let sayTimer = 0;
+function say(text) { $('#said').textContent = text; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#said').textContent = ''; }, 4000); }
+function picksText() {
+  const lines = ['Level 2 song in Ableton, round 1 (song ' + INFO.song + ')'];
+  for (const p of PARTS) lines.push(`${p.name}: ${S.pick[p.id]}, level ${Math.round(S.vol[p.id] * 100)}%`);
+  lines.push('', 'What I\'d change: ');
+  return lines.join('\n');
+}
+function paint(busyPart, busyOpt) {
+  for (const card of document.querySelectorAll('.card[data-part]')) {
+    const id = card.dataset.part, L = live[id] || {};
+    for (const b of card.querySelectorAll('[data-opt]')) {
+      const on = b.dataset.opt === S.pick[id];
+      b.setAttribute('aria-pressed', on);
+      b.classList.toggle('busy', on && L.option !== b.dataset.opt);
+    }
+    $('[data-what]', card).textContent = (L.option && L.option !== S.pick[id] ? 'Loading… ' : '') + (ABOUT[S.pick[id]] || '');
+    $('input', card).value = Math.round(S.vol[id] * 100);
+    $('[data-pct]', card).textContent = Math.round(S.vol[id] * 100) + '%';
+    $('.solo', card).setAttribute('aria-pressed', S.solo === id);
+  }
+  const btn = $('#play');
+  if (ready) { btn.disabled = false; btn.textContent = playing ? 'Pause' : 'Play'; btn.setAttribute('aria-pressed', playing); }
+  $('#picks').value = picksText();
+  frame();
+}
+function frame() {
+  if (!INFO) return;
+  const t = ctx ? now() : 0, songEnd = INFO.songSeconds;
+  const bar = Math.max(0, INFO.barSeconds.findIndex((b) => b > t) - 1), last = INFO.barSeconds.length - 2;
+  const b = t >= songEnd ? last : Math.min(last, bar < 0 ? last : bar);
+  const sec = INFO.sections.find((s) => b < s.bar + s.bars) || INFO.sections[INFO.sections.length - 1];
+  if (ready) $('#where').textContent = t >= songEnd ? 'The pounce' : `${sec.name}, bar ${b + 1}`;
+  $('#clock').textContent = `${clock(t)} of ${clock(INFO.seconds)}`;
+  // the map is drawn in bars, so the line moves by bars too
+  const frac = t >= songEnd ? 1 : (b + (t - INFO.barSeconds[b]) / (INFO.barSeconds[b + 1] - INFO.barSeconds[b])) / (last + 1);
+  const line = $('#line'); if (line) line.style.left = `calc(${(frac * 100).toFixed(2)}% - 1px)`;
+  if (playing && t >= INFO.seconds - 0.02) { pause(); offset = 0; paint(); }
+}
+function loop() { if (playing) frame(); requestAnimationFrame(loop); }
+
+async function main() {
+  try { INFO = await (await fetch('stems.json')).json(); } catch (e) { $('#where').textContent = 'The sounds did not load. Reload the page.'; return; }
+  for (const p of PARTS) { FIRST[p.id] = stemsOf(p.id)[0].option; S.pick[p.id] = FIRST[p.id]; S.vol[p.id] = 1; }
+  restore();
+  build(); makeContext(); paint();
+  let done = 0;
+  await Promise.all(PARTS.map(async (p) => {
+    const st = stem(p.id, S.pick[p.id]);
+    try { live[p.id].buffer = await decode(await fetchBytes(st.file)); live[p.id].option = st.option; } catch (e) { /* shown below */ }
+    $('#where').textContent = `Getting the sounds ready: ${++done} of ${PARTS.length}`;
+  }));
+  if (PARTS.some((p) => !live[p.id].buffer)) { $('#where').textContent = 'Some sounds did not load. Reload the page.'; return; }
+  ready = true; $('#where').textContent = 'Ready'; paint(); requestAnimationFrame(loop);
+}
+main();
+</script>
+</body>
+</html>

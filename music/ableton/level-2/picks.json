@@ -1,0 +1,17 @@
+{
+ "why": "Drew's picks from his clean play of the song page on 2026-12-12 (docs/NOTES.md, \"He played it\"), where they differ from the page's opening settings. Take a line out when the page opens on it.",
+ "settings": {
+  "stalkPace": 0.75,
+  "sec": {
+   "storm": {
+    "hook": "anthem"
+   },
+   "canyon": {
+    "synth": "acid"
+   },
+   "last": {
+    "hook": "desert"
+   }
+  }
+ }
+}

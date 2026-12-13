@@ -1,0 +1,218 @@
+{
+ "song": "9cc835d80e7a",
+ "beats": 224,
+ "end": 232,
+ "seconds": 97.6471,
+ "tempo": [
+  {
+   "bar": 0,
+   "at": 0,
+   "bpm": 136
+  },
+  {
+   "bar": 44,
+   "at": 176,
+   "bpm": 144
+  }
+ ],
+ "tracks": [
+  {
+   "name": "Lead guitar: 5150 Fuzz",
+   "part": "lead",
+   "option": "5150 Fuzz",
+   "piece": null
+  },
+  {
+   "name": "Lead guitar: Spicy Lead",
+   "part": "lead",
+   "option": "Spicy Lead",
+   "piece": null
+  },
+  {
+   "name": "Lead guitar: Brit Power Lead",
+   "part": "lead",
+   "option": "Brit Power Lead",
+   "piece": null
+  },
+  {
+   "name": "Twin guitar: 5150 Fuzz",
+   "part": "twin",
+   "option": "5150 Fuzz",
+   "piece": null
+  },
+  {
+   "name": "Twin guitar: Spicy Lead",
+   "part": "twin",
+   "option": "Spicy Lead",
+   "piece": null
+  },
+  {
+   "name": "Twin guitar: Brit Power Lead",
+   "part": "twin",
+   "option": "Brit Power Lead",
+   "piece": null
+  },
+  {
+   "name": "Rhythm guitar: 5150 Heavy Rhythm",
+   "part": "rhythm",
+   "option": "5150 Heavy Rhythm",
+   "piece": null
+  },
+  {
+   "name": "Rhythm guitar: Modern Hard Rock",
+   "part": "rhythm",
+   "option": "Modern Hard Rock",
+   "piece": null
+  },
+  {
+   "name": "Rhythm guitar: Thrash Trash",
+   "part": "rhythm",
+   "option": "Thrash Trash",
+   "piece": null
+  },
+  {
+   "name": "Bass: Electric Bass Soft",
+   "part": "bass",
+   "option": "Electric bass",
+   "piece": null
+  },
+  {
+   "name": "Bass: Drift synth",
+   "part": "bass",
+   "option": "Synth bass",
+   "piece": null
+  },
+  {
+   "name": "Synth: acid line",
+   "part": "acid",
+   "option": "Acid line",
+   "piece": null
+  },
+  {
+   "name": "Synth: pulse",
+   "part": "pulse",
+   "option": "Pulse",
+   "piece": null
+  },
+  {
+   "name": "Synth: lead (canyon)",
+   "part": "synthLead",
+   "option": "Synth lead",
+   "piece": null
+  },
+  {
+   "name": "Synth: drone (stalk)",
+   "part": "drone",
+   "option": "Drone",
+   "piece": null
+  },
+  {
+   "name": "Rock kit: kick",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "kick"
+  },
+  {
+   "name": "Rock kit: snare",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "snare"
+  },
+  {
+   "name": "Rock kit: hat",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "hat"
+  },
+  {
+   "name": "Rock kit: openHat",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "openHat"
+  },
+  {
+   "name": "Rock kit: tom",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "tom"
+  },
+  {
+   "name": "Rock kit: crash",
+   "part": "drums",
+   "option": "Rock kit",
+   "piece": "crash"
+  },
+  {
+   "name": "Tamuz kit: kick",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "kick"
+  },
+  {
+   "name": "Tamuz kit: snare",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "snare"
+  },
+  {
+   "name": "Tamuz kit: hat",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "hat"
+  },
+  {
+   "name": "Tamuz kit: openHat",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "openHat"
+  },
+  {
+   "name": "Tamuz kit: tom",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "tom"
+  },
+  {
+   "name": "Tamuz kit: crash",
+   "part": "drums",
+   "option": "Tamuz kit",
+   "piece": "crash"
+  },
+  {
+   "name": "909: kick",
+   "part": "drums",
+   "option": "909",
+   "piece": "kick"
+  },
+  {
+   "name": "909: snare",
+   "part": "drums",
+   "option": "909",
+   "piece": "snare"
+  },
+  {
+   "name": "909: hat",
+   "part": "drums",
+   "option": "909",
+   "piece": "hat"
+  },
+  {
+   "name": "909: openHat",
+   "part": "drums",
+   "option": "909",
+   "piece": "openHat"
+  },
+  {
+   "name": "909: tom",
+   "part": "drums",
+   "option": "909",
+   "piece": "tom"
+  },
+  {
+   "name": "909: crash",
+   "part": "drums",
+   "option": "909",
+   "piece": "crash"
+  }
+ ]
+}
