@@ -84,6 +84,10 @@ Built to answer what the song page couldn't: how the speed and the canyon feel t
 - Measured by stepping the level on a made-up sound clock: against the runner's arrival, bells and beat 200 ms late before and 0 after (95% of bells within 7 ms), 20 ms at the speaker's lag both before and after. 13 bells rang for pieces not got, out of 254, with a robot that misses some.
 - **The Squeal:** it was 9 dB over the lead and nearly one pure pitch, because playing the E faster moved the amp's tone up with it. Now 2 dB over the lead, with the lead's tone put back (`AMP` in `cut_game.py`) and the same bend an octave down quietly under it. If it still isn't the same guitar, it has to be played in Live.
 
+**Drew on build 91 (2026-12-17):** level 1 "on time", so the Bluetooth lag was the cause; no stray bells noticed; the Squeal "right". But level 1's "hidden finds seemed quite late".
+- Their three bells, and the golden leaf's run, still started at the touch. Where the lag is long they are now played ahead too (`rungFind` in `src/game/run.ts`), only for a runner already in the lane: they lie off the way, so nobody is taken to be coming for one. Measured at 0.2 s: 186 to 217 ms late before; 0 to 56 after, about 120 when the runner darts in with 1.6 m to go; the speaker's as they were.
+- Still late by the lag over Bluetooth: level 1's jumps, slides, bumps and ending.
+
 **Open:** the stalk's pace waits for the Protoceratops.
 
 ### Level 2: the song comes first (started 2026-12-12)

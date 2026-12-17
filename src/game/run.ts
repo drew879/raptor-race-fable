@@ -699,6 +699,8 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   // Over Bluetooth a piece's bell is rung ahead of the runner (see `ahead` in sound.ts), before it is
   // known whether the piece is got. 1: rung already. 2: gone by.
   const rung = new Uint8Array(AMBER.length);
+  /** The same for the hidden finds, and last the golden leaf: 1 once its sound has been played. */
+  const rungFind = new Uint8Array(FINDS.length + 1);
   /** Whether the last piece on the way was got. While it was, the next one is taken to be on its way. */
   let onForm = true;
   /** The only piece at its place on the trail, so the way leads through it. (At the fork, and under the fans, there are several.) */
@@ -926,6 +928,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     forkSide = EASY_SIDE;
     collected.fill(false);
     rung.fill(0);
+    rungFind.fill(0);
     onForm = true;
     showAmberNear(START_S, true);
     shadowAt = -1e9;
@@ -956,6 +959,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     hud.clean(false);
     sound.setMode('chase');
     rung.fill(0);
+    rungFind.fill(0);
     onForm = true;
     for (const o of obstacles) o.hit = false;
     for (const row of rows) row.hit = false;
@@ -1695,7 +1699,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       st.fanOn = true;
       leaf.visible = leafGlow.visible = false;
       hud.hint('Fan out! Catch it all');
-      sound.leaf();
+      if (!rungFind[FINDS.length]) sound.leaf();
       st.hintT = 2.2;
     }
     // the fans stay out for a stretch of trail, so they cover the same amber at any speed
@@ -1805,6 +1809,20 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     }
 
     // hidden finds
+    // (a find and the leaf lie off the way, so nobody is taken to be coming for one: only a runner
+    // already in its lane has it played early, and one who darts in late hears it late)
+    if (sound.ahead > 0.3 && !st.bump) {
+      const coming = (at: number, lane: number) => st.lane === lane && at > st.s - 0.3 && at - st.s < sound.ahead + 0.6;
+      finds.forEach((f, i) => {
+        if (st.found[i] || rungFind[i] || !coming(f.s, f.lane)) return;
+        rungFind[i] = 1;
+        sound.find();
+      });
+      if (!st.leafTaken && !rungFind[FINDS.length] && coming(POWER.s, POWER.lane)) {
+        rungFind[FINDS.length] = 1;
+        sound.leaf();
+      }
+    }
     finds.forEach((f, i) => {
       if (st.found[i]) return;
       if (Math.abs(f.s - st.s) < 0.6 && Math.abs(st.u - laneU(f.lane, f.s)) < 0.45 && Math.abs(st.y + 0.3 - f.lift) < 0.7) {
@@ -1812,7 +1830,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         f.gem.visible = f.glow.visible = false;
         hud.setFinds(st.found);
         hud.hint('A hidden find!');
-        sound.find();
+        if (!rungFind[i]) sound.find();
         st.hintT = 1.6;
       }
     });
