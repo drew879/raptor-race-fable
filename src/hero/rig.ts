@@ -13,32 +13,40 @@ import * as THREE from 'three';
 import type { SkinnedModel } from '../world/assets';
 
 const DEG = Math.PI / 180;
-const FEMUR = 0.13;
-const TIBIA = 0.2;
-const META = 0.13;
-const TOE = 0.076;
-/** Rest pose of a leg, matching REST_LEG in art/hero.py. */
-const REST_LEG = [26, -34, 18, 88];
+
+/** What differs between one two-legged runner and another, in meters and degrees. */
+export interface Build {
+  femur: number;
+  tibia: number;
+  meta: number;
+  toe: number;
+  /** Rest pose of a leg: femur, tibia, metatarsus, toes. It has to match the model's script. */
+  rest: [number, number, number, number];
+  /** Standing hip height. */
+  hip: number;
+  /** Meters of ground that pass under the hips while one foot is planted: touchdown to toe-off. */
+  contact: number;
+  /** How high the hips can come down: the belly on the ground. */
+  belly: number;
+}
+/** Level 1's runner, as art/hero.py builds it. */
+export const CAUDIPTERYX: Build = { femur: 0.13, tibia: 0.2, meta: 0.13, toe: 0.076, rest: [26, -34, 18, 88], hip: 0.45, contact: 0.57, belly: 0.15 };
 
 const GRAVITY = 9.81;
-/** Standing hip height in meters, from art/hero.py. */
-const HIP_HEIGHT = 0.45;
 /** Strides run this much longer than the trackway estimate, so the legs read clearly at speed. */
 const STRIDE_STRETCH = 1.15;
-/** Meters of ground that pass under the hips while one foot is planted: touchdown to toe-off. */
-const CONTACT = 0.57;
 /** How high the hips rise in the float between footfalls. */
 const FLOAT_HEIGHT = 0.025;
 
 /** Meters per full stride (two steps) at a given speed. This is the rule used to read speed from
  *  fossil trackways (Alexander 1976), stride / hip height = 2.3 * (speed² / (g * hip height))^0.3,
  *  with a little added length. */
-export function strideLength(speed: number): number {
-  const froude = Math.max(speed, 0.05) ** 2 / (GRAVITY * HIP_HEIGHT);
-  return STRIDE_STRETCH * 2.3 * HIP_HEIGHT * Math.pow(froude, 0.3);
+export function strideLength(speed: number, hip = CAUDIPTERYX.hip): number {
+  const froude = Math.max(speed, 0.05) ** 2 / (GRAVITY * hip);
+  return STRIDE_STRETCH * 2.3 * hip * Math.pow(froude, 0.3);
 }
 
-type Leg = [number, number, number, number];
+export type Leg = [number, number, number, number];
 
 /** One stride of one leg, eight poses: femur, tibia, metatarsus, toes (degrees). The first four
  *  are the foot on the ground, the last four are the swing. The planted toes cover CONTACT meters
@@ -92,16 +100,16 @@ function runLeg(phase: number, duty: number, out: Leg): Leg {
   return out;
 }
 
-function mixLeg(a: Leg, b: Leg, w: number, out: Leg): Leg {
+export function mixLeg(a: Leg, b: Leg, w: number, out: Leg): Leg {
   for (let k = 0; k < 4; k++) out[k] = a[k] + (b[k] - a[k]) * w;
   return out;
 }
 
 /** How far below the hip the lowest part of the foot hangs, for leg angles in degrees. */
-function legDrop(leg: Leg): number {
+function legDrop(leg: Leg, b: Build): number {
   const [a1, a2, a3, a4] = leg.map((d) => d * DEG);
-  const foot = FEMUR * Math.cos(a1) + TIBIA * Math.cos(a2) + META * Math.cos(a3);
-  const toe = foot + TOE * Math.cos(a4);
+  const foot = b.femur * Math.cos(a1) + b.tibia * Math.cos(a2) + b.meta * Math.cos(a3);
+  const toe = foot + b.toe * Math.cos(a4);
   return Math.max(foot, toe) + 0.012;
 }
 
@@ -159,24 +167,28 @@ export class HeroRig {
   readonly root: THREE.Object3D;
   /** Meters the hips sit above their rest height this frame. The game adds jump height on top. */
   hipLift = 0;
-  private joints = new Map<string, Joint>();
+  protected joints = new Map<string, Joint>();
   private hipsRestY: number;
-  private restDrop = legDrop(REST_LEG as Leg);
-  private toeOffDrop = legDrop(RUN_CYCLE[3]);
-  private touchdownDrop = legDrop(RUN_CYCLE[0]);
+  private restDrop: number;
+  private toeOffDrop: number;
+  private touchdownDrop: number;
   private tmpQ = new THREE.Quaternion();
   private tmpQ2 = new THREE.Quaternion();
-  private legL: Leg = [0, 0, 0, 0];
-  private legR: Leg = [0, 0, 0, 0];
+  protected legL: Leg = [0, 0, 0, 0];
+  protected legR: Leg = [0, 0, 0, 0];
 
   /**
    * `scale`: the legs' size against the parent's (the chick's are the same shape, smaller),
    * so the same poses keep its feet on the ground.
    */
   constructor(
-    private model: SkinnedModel,
+    protected model: SkinnedModel,
     private scale = 1,
+    protected build: Build = CAUDIPTERYX,
   ) {
+    this.restDrop = legDrop(build.rest, build);
+    this.toeOffDrop = legDrop(RUN_CYCLE[3], build);
+    this.touchdownDrop = legDrop(RUN_CYCLE[0], build);
     this.root = model.root;
     this.root.updateMatrixWorld(true);
     const rootInv = new THREE.Quaternion();
@@ -194,7 +206,7 @@ export class HeroRig {
     this.hipsRestY = this.joint('hips').bone.position.y;
   }
 
-  private has(name: string): boolean {
+  protected has(name: string): boolean {
     return this.joints.has(name);
   }
 
@@ -206,7 +218,7 @@ export class HeroRig {
 
   /** Turn a joint away from rest. The rotation is given in hero space (X right, Y up, -Z forward)
    *  and rides along with whatever the parent bones are doing. */
-  private turn(name: string, pitch = 0, yaw = 0, roll = 0) {
+  protected turn(name: string, pitch = 0, yaw = 0, roll = 0) {
     const j = this.joint(name);
     const q = this.tmpQ.identity();
     if (yaw) q.multiply(this.tmpQ2.setFromAxisAngle(Y, yaw));
@@ -217,7 +229,7 @@ export class HeroRig {
   }
 
   private poseLeg(sfx: 'L' | 'R', leg: Leg, hipsPitch: number, splay: number) {
-    const d = leg.map((v, i) => (v - REST_LEG[i]) * DEG);
+    const d = leg.map((v, i) => (v - this.build.rest[i]) * DEG);
     const side = sfx === 'L' ? -1 : 1;
     // each joint turns by the change in its angle relative to the segment above it
     this.turn('thigh' + sfx, d[0] - hipsPitch, 0, side * splay);
@@ -226,7 +238,11 @@ export class HeroRig {
     this.turn('toes' + sfx, d[3] - d[2]);
   }
 
+  /** A last word on the legs, for an animal with poses of its own. */
+  protected legs(_s: HeroState) {}
+
   pose(s: HeroState) {
+    const b = this.build;
     const TAU = Math.PI * 2;
     const sit = s.sit ?? 0;
     const flinch = s.flinch ?? 0;
@@ -236,11 +252,11 @@ export class HeroRig {
     const breath = s.idle === undefined ? 0 : Math.sin(s.idle * 1.9);
 
     // ---- legs
-    const duty = THREE.MathUtils.clamp(CONTACT / strideLength(s.speed), 0.2, 0.46);
+    const duty = THREE.MathUtils.clamp(b.contact / strideLength(s.speed, b.hip), 0.2, 0.46);
     runLeg(s.phase, duty, this.legL);
     runLeg(s.phase + 0.5, duty, this.legR);
-    mixLeg(REST_LEG as Leg, this.legL, run, this.legL);
-    mixLeg(REST_LEG as Leg, this.legR, run, this.legR);
+    mixLeg(b.rest, this.legL, run, this.legL);
+    mixLeg(b.rest, this.legR, run, this.legR);
     if (s.air > 0) {
       mixLeg(this.legL, TUCK, s.air, this.legL);
       mixLeg(this.legR, TUCK_BACK, s.air, this.legR);
@@ -253,9 +269,10 @@ export class HeroRig {
       mixLeg(this.legL, SIT, sit, this.legL);
       mixLeg(this.legR, SIT, sit, this.legR);
     }
+    this.legs(s);
 
     // ---- hips: the lower foot stays on the ground, which gives the run its bounce for free
-    const drop = Math.max(legDrop(this.legL), legDrop(this.legR));
+    const drop = Math.max(legDrop(this.legL, b), legDrop(this.legR, b));
     let lift = (drop - this.restDrop) * this.scale;
     // Between footfalls both feet are off the ground for a moment. The hips then follow a low arc
     // from their height at toe-off to their height at the next touchdown, not the dangling feet.
@@ -265,7 +282,7 @@ export class HeroRig {
       const arc = this.toeOffDrop + (this.touchdownDrop - this.toeOffDrop) * f + FLOAT_HEIGHT * 4 * f * (1 - f);
       lift += Math.max(0, arc - drop) * run * grounded * this.scale;
     }
-    const minLift = (0.15 - this.restDrop) * this.scale; // belly on the ground
+    const minLift = (b.belly - this.restDrop) * this.scale; // belly on the ground
     if (s.slide > 0 || sit > 0) lift = Math.max(lift, minLift);
     lift += breath * 0.0025 * this.scale * (1 - run);
     this.hipLift = lift;

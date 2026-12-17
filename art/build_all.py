@@ -147,3 +147,44 @@ def hero_kit(form, previews=True):
 
 hero_kit(hero.PARENT)
 hero_kit(hero.CHICK, previews=False)
+
+# ---------------------------------------------------------------- level 2's animals
+
+import velociraptor  # noqa: E402
+
+
+def rigged(name, build, views, ao_dist=0.25):
+    """An animal from its own script: one skinned mesh, its skeleton, and pictures to check it by."""
+    if only and not any(o in name for o in only):
+        return
+    t0 = time.time()
+    G.reset_scene()
+    g, bones = build()
+    obj = g.to_object(name, ao_dist=ao_dist, ao_strength=0.9, ao_samples=28)
+    arm = G.make_armature(name + '_rig', bones, obj)
+    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    G.export_glb([arm, obj], os.path.join(OUT, name + '.glb'), skins=True)
+    size = os.path.getsize(os.path.join(OUT, name + '.glb')) / 1024
+    print(f'[kit] {name}: {tris} tris, {len(bones)} bones, {size:.0f} KB, {time.time() - t0:.1f}s')
+    if not no_preview:
+        for tag, eye, target, lens in views:
+            G.render_preview(os.path.join(PREVIEW, f'{name}_{tag}.png'), eye=eye, target=target, lens=lens, size=(1000, 760))
+
+
+rigged('velociraptor', velociraptor.build, [
+    ('side', (3.3, -0.15, 0.75), (0.0, -0.15, 0.48), 50),
+    ('front', (1.15, 1.9, 0.85), (0.0, 0.25, 0.50), 50),
+    ('behind', (0.0, -2.9, 1.35), (0.0, 0.1, 0.45), 50),
+    ('head', (0.62, 1.02, 0.86), (0.0, 0.64, 0.80), 70),
+    ('foot', (0.50, 0.50, 0.22), (0.05, 0.02, 0.08), 60),
+])
+
+import protoceratops  # noqa: E402
+
+rigged('protoceratops', protoceratops.build, [
+    ('side', (3.4, 0.0, 0.8), (0.0, 0.05, 0.42), 50),
+    ('front', (1.5, 2.6, 0.95), (0.0, 0.25, 0.42), 50),
+    ('behind', (0.0, -3.1, 1.45), (0.0, 0.1, 0.45), 50),
+    ('head', (0.95, 1.75, 0.80), (0.0, 0.86, 0.52), 70),
+    ('rear', (1.2, -1.5, 1.2), (0.0, 0.2, 0.5), 50),
+], ao_dist=0.35)

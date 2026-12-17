@@ -116,7 +116,10 @@ async function start() {
     });
     boot.remove();
   } else if (mode === 'close') {
-    view = await buildCloseup(ui, stage, { styles: STYLES, styleIndex: () => styleIndex, pickStyle: setStyle });
+    view =
+      params.get('level') === '2'
+        ? await (await import('./closeup/gobi')).buildGobiCloseup(ui, stage)
+        : await buildCloseup(ui, stage, { styles: STYLES, styleIndex: () => styleIndex, pickStyle: setStyle });
     boot.remove();
   } else {
     view = mode === 'hero' ? await buildHeroLab(params) : await buildLookdev();
