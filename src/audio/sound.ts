@@ -225,6 +225,16 @@ export class Sound {
   private groundNext = -1;
   private lastS = 0;
   private lastV = 0;
+  /**
+   * Over Bluetooth a sound is heard a fifth of a second after it is played. The music keeps quiet
+   * about short delays (a phone's own speaker, which the level was tuned on: nothing below changes
+   * there), but a long one is made up for: `lag` is the delay in seconds, 0 for a short one, and the
+   * music is played for the ground that much further on.
+   */
+  private lag = 0;
+  private aheadAt = 0;
+  /** How far ahead of the runner the chase's music is being played, in meters. Pieces of amber have to be rung this much early. */
+  ahead = 0;
   private amberStep = -1e9;
   private amberCount = 0;
   /** The riser before the leap and the chord held through it, kept so they can be cut off. */
@@ -861,9 +871,20 @@ export class Sound {
    * and how fast it is really moving. Each sixteenth is played as the runner reaches its meter.
    */
   drive(s: number, v: number) {
+    const ctx = this.ctx;
+    if (ctx) {
+      const told = ctx.outputLatency || 0;
+      if (told > 0.08) this.lag = Math.min(0.35, told);
+      else if (told < 0.05) this.lag = 0;
+      // (eased, so that setting off and pulling up don't jerk the music along the trail)
+      const dt = Math.min(0.25, Math.max(0, ctx.currentTime - this.aheadAt));
+      this.aheadAt = ctx.currentTime;
+      const want = this.lag * Math.max(0, v);
+      this.ahead = this.lag || this.ahead > 0.01 ? this.ahead + (want - this.ahead) * (1 - Math.exp(-dt / 0.25)) : 0;
+    }
+    s += this.ahead;
     this.lastS = s;
     this.lastV = v;
-    const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || this.mode !== 'chase') return;
     const pos = (s - this.origin) / METERS_PER_STEP;
     const far = Math.min(1, Math.max(0, (s - this.origin) / this.span));

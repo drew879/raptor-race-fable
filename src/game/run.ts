@@ -696,6 +696,13 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   puff.renderOrder = 4;
   scene.add(puff);
   const collected: boolean[] = AMBER.map(() => false);
+  // Over Bluetooth a piece's bell is rung ahead of the runner (see `ahead` in sound.ts), before it is
+  // known whether the piece is got. 1: rung already. 2: gone by.
+  const rung = new Uint8Array(AMBER.length);
+  /** Whether the last piece on the way was got. While it was, the next one is taken to be on its way. */
+  let onForm = true;
+  /** The only piece at its place on the trail, so the way leads through it. (At the fork, and under the fans, there are several.) */
+  const single = AMBER.map((a, i) => Math.abs((AMBER[i - 1]?.s ?? -9) - a.s) > 0.1 && Math.abs((AMBER[i + 1]?.s ?? -9) - a.s) > 0.1);
   let baseSpeed = Number(localStorage.getItem('rr-speed2')) || DEFAULT_SPEED;
   // (the recorded music is a performance at this level's own tempo: at any other pace the synthesized band plays)
   sound.pace = baseSpeed;
@@ -918,6 +925,8 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     bumped.clear();
     forkSide = EASY_SIDE;
     collected.fill(false);
+    rung.fill(0);
+    onForm = true;
     showAmberNear(START_S, true);
     shadowAt = -1e9;
     for (let i = 0; i < mists.length; i++) mists[i].s = 28 + i * MIST_GAP;
@@ -946,6 +955,8 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     egg.visible = true;
     hud.clean(false);
     sound.setMode('chase');
+    rung.fill(0);
+    onForm = true;
     for (const o of obstacles) o.hit = false;
     for (const row of rows) row.hit = false;
     for (const c of crossings) c.fled = 0;
@@ -1709,23 +1720,42 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         flying.splice(k, 1);
         st.amber++;
         // (swept in by the fans: its row plays as a run of three, left to right)
-        sound.amber(AMBER[i].s, AMBER[i].lift, AMBER[i].lane + 1);
+        if (rung[i] !== 1) sound.amber(AMBER[i].s, AMBER[i].lift, AMBER[i].lane + 1);
         hud.setAmber(st.amber);
       }
       if (i >= shownFrom && i < shownTo) putAmber(i);
+    }
+
+    // bells rung early, for a sound that is heard late: none of this happens on the phone's own speaker
+    if (sound.ahead > 0.3 && !st.fanOn && !st.bump) {
+      for (let i = 0; i < AMBER.length; i++) {
+        const a = AMBER[i];
+        if (collected[i] || rung[i] || fly[i] > 0 || a.s < st.s - 0.6) continue;
+        if (a.s > st.s + sound.ahead + 0.55) break;
+        // (the high ones are only had in the air)
+        const coming = a.lane === st.lane && (a.lift < 0.9 || st.y > 0.04);
+        if (!coming && !(onForm && single[i])) continue;
+        rung[i] = 1;
+        sound.amber(a.s, a.lift);
+      }
     }
 
     // amber
     for (let i = 0; i < AMBER.length; i++) {
       if (collected[i] || fly[i] > 0) continue;
       const a = AMBER[i];
+      if (a.s < st.s - 0.6 && rung[i] !== 2) {
+        rung[i] = 2;
+        if (single[i]) onForm = false;
+      }
       if (a.s < st.s - 1) continue;
       if (a.s > st.s + 1) break;
       if (Math.abs(a.s - st.s) < 0.55 && Math.abs(st.u - laneU(a.lane, a.s)) < 0.42 && Math.abs(st.y + 0.3 - a.lift) < 0.6) {
         collected[i] = true;
         if (i >= shownFrom && i < shownTo) putAmber(i);
         st.amber++;
-        sound.amber(a.s, a.lift);
+        if (rung[i] !== 1) sound.amber(a.s, a.lift);
+        onForm = true;
         hud.setAmber(st.amber);
       }
     }

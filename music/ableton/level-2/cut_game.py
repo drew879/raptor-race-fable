@@ -156,10 +156,21 @@ def patch_lead(wav):
     os.remove(raw)
 
 
+# How loud the squeal is, in dB: set so it measures 2 dB over the lead's notes in one channel. And the tone it is given.
+SQUEAL = -25.5
+AMP = ("firequalizer=zero_phase=on:gain_entry='entry(0,-13);entry(1300,-13);entry(2000,7);entry(2600,8);entry(3150,4);"
+       "entry(4000,1);entry(5000,-4);entry(6300,-18);entry(8000,-26);entry(20000,-30)'")
+
+
 def squeal(lead_wav, out, up):
     """The wail: Drew's pick, "2. Squeal", from the page of real-guitar wails (2026-12-17). The held E
     under the third find, gone round so that it lasts, played faster: bent up a semitone into a pitch
-    `up` semitones over that E, with a wide shake, pushed a little sharp, and one echo."""
+    `up` semitones over that E, with a wide shake, pushed a little sharp, and one echo.
+
+    Played faster, the amp's own tone moves up with the note: what comes out is nearly one pure pitch
+    with a fizz on top, and Drew heard "a different guitar". So AMP puts the lead's tone back (its bite
+    is at 2 to 2.5 kHz and it has next to nothing over 6), and the same bend an octave down, close to
+    how the guitar was really recorded, sits quietly under it."""
     raw = f'{out}.f32'
     run(['-ss', f'{seconds(HELD) - 0.004:.6f}', '-t', '0.60', '-i', lead_wav, '-f', 'f32le', '-ac', '2', '-ar', str(SR), raw])
     x = array.array('f')
@@ -182,7 +193,7 @@ def squeal(lead_wav, out, up):
         return v * v * (3 - 2 * v)
 
     long, grit = 1.1, 7.2
-    p, made = 0.0, []
+    p, made, under = 0.0, [], []
     for i in range(int(long * SR)):
         t = i / SR
         j = int(p)
@@ -193,16 +204,30 @@ def squeal(lead_wav, out, up):
             frame.append(y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0))))
         swell = min(1, t / 0.002) * min(1, max(0.0, (long - t) / 0.16))
         made.append([math.tanh(grit * v) / grit * swell for v in frame])
+        h, g = divmod(p / 2, 1)
+        under.append([(tone[int(h)][c] * (1 - g) + tone[int(h) + 1][c] * g) * swell for c in (0, 1)])
         shake = 0.6 * ease((t - 0.12) / 0.35) * math.sin(2 * math.pi * 6.3 * (t - 0.12))
         p += 2 ** ((up - 1 + ease(t / 0.1) + shake + 0.5 * ease((t - 0.5) / 0.5)) / 12)
-    k = math.exp(-2 * math.pi * 6500 / SR)
-    for _ in range(2):
-        y = [0.0, 0.0]
-        for i, frame in enumerate(made):
-            y = [(1 - k) * frame[c] + k * y[c] for c in (0, 1)]
-            made[i] = y
+    a = array.array('f', (v for frame in made for v in frame))
+    with open(raw, 'wb') as f:
+        a.tofile(f)
+    toned = f'{raw}.toned'
+    r = run(['-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', raw, '-af', AMP, '-f', 'f32le', '-ac', '2', '-ar', str(SR), toned])
+    assert r.returncode == 0, r.stderr[-900:]
+    x = array.array('f')
+    with open(toned, 'rb') as f:
+        x.frombytes(f.read())
+    os.remove(toned)
+    made = [[x[2 * i], x[2 * i + 1]] for i in range(min(len(made), len(x) // 2))]
+    # (the filter puts the pick a few milliseconds late: back to the front with it)
+    peak = max(abs(v) for frame in made[:SR // 2] for v in frame)
+    first = max(0, next(i for i, frame in enumerate(made) if max(map(abs, frame)) > 0.25 * peak) - int(0.004 * SR))
+    made, under = made[first:], under[:len(made) - first]
     n = int(0.7 * SR)
-    level = 10 ** (-18.5 / 20) / math.sqrt(sum(a * a + b * b for a, b in made[:n]) / (2 * n))
+    loud = lambda fr: math.sqrt(sum(a * a + b * b for a, b in fr[:n]) / (2 * n))  # noqa: E731
+    top, low = 1 / loud(made), 10 ** (-9 / 20) / loud(under)
+    made = [[made[i][c] * top + under[i][c] * low for c in (0, 1)] for i in range(len(made))]
+    level = 10 ** (SQUEAL / 20) / loud(made)
     made = [[v * level for v in frame] for frame in made] + [[0.0, 0.0]] * int(0.5 * SR)
     back = int(0.33 * SR)
     a = array.array('f')
