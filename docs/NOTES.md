@@ -66,6 +66,12 @@ Built to answer what the song page couldn't: how the speed and the canyon feel t
 
 **Checked, muted:** the robot takes 321 of 321 with no bumps on both layouts, at 20 and 60 fps, and with a made-up 0.2 s lag; a made-up sloppy player on the harder layout loses 1 piece to lane timing where the old rule lost 9; level 1's sky is the same to the pixel as build 87's, and again after a visit to the night. **Not verified:** how any of it sounds, the timing on his phone or over Bluetooth, and how hard the new middle feels.
 
+**The guitar's missing high notes (same day, build 89):** Drew heard a pause in the lead in the first sprint, on the second piece in the right lane after the first slide, where the amber ran on. The tune has a note there. **Shreddage 3.5 Stratus FREE has nothing above the E at the 12th fret of the high string**: written 89 and up (77 and up after the octave drop) never sounds, in all three tones and in the editing set, and the note before it is heard dying away. 27 of the tune's 297 notes, the pounce's last one among them, and the squeal at beat 71 (the first find).
+- Drew's choice, from a card that listed the 9 where the gap was plain: keep that pause and take its amber out, repair the rest. The wider cause was found after he chose; the repair was carried to all of them.
+- `cut_game.py` now makes each missing note from a clean top E in the same recording, played faster (1 to 5 semitones), and the pounce's from the held E under the third find, gone round and faded. The pause (beat 61) is silent in the file, and `REST` in `make-course.mjs` takes its piece out: 320 pieces now, 81 in the sprint.
+- Checked by measuring the pitch and level of all 297 notes in the finished file, and the robot's clean run on both layouts. Not heard by anyone.
+- **Drew's Live editing set still has the gaps**, since it uses the same guitar. Stems cut from it would need the same repair, or a guitar that goes up to the A.
+
 **Open:** the stalk's pace waits for the Protoceratops.
 
 ### Level 2: the song comes first (started 2026-12-12)

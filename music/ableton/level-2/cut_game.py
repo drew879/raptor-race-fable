@@ -12,9 +12,13 @@ Three files in public/music/gobi, all starting at the top of the song:
 and song.json: how long they are, and where in the song the synth's file starts.
 
 The frozen tracks are round 1's ("Level 2 Song Project"), at the faders in mix.json, with the lead
-at Drew's 110% and hushed in the stalk as the song page has it. Needs ffmpeg and afconvert.
+at Drew's 110% and hushed in the stalk as the song page has it. The lead's highest notes, which
+the sampled guitar doesn't have, are put in from its own top note (see TOP below). Needs ffmpeg and
+afconvert.
 """
+import array
 import json
+import math
 import os
 import subprocess
 import sys
@@ -56,6 +60,97 @@ def mix(inputs, out, channels, start=0.0, length=LENGTH):
     assert r.returncode == 0, r.stderr[-900:]
 
 
+# The sampled Strat (Shreddage 3.5 Stratus FREE) has nothing above the E at the 12th fret of the high
+# string: a higher note is silent, in every tone, and the note before it is heard dying away instead.
+# The tune goes up to the A. So each note over TOP is made from one of the guitar's own top Es, a clean
+# one, played a little faster: these, in turn, by the beat they start on (as written, an octave up).
+TOP = 88
+GOOD = [44.5, 64, 112, 117.5, 128, 121.5, 160, 113.5, 137.5, 162, 129.5]
+LONG = 65.5   # a longer one, for a note too far up for the others to last
+# The pounce's last note is one of them, and should ring for over two seconds. The longest clean held
+# note is the one under the third find (E): up two semitones, its middle gone round again, and let fade.
+POUNCE, HELD = 224, 203
+# Drew heard the dropped note here as a pause and kept it: a rest, with no amber (REST in docs/level-2/make-course.mjs).
+REST = [61]
+
+
+def patch_lead(wav):
+    raw = f'{wav}.f32'
+    run(['-i', wav, '-f', 'f32le', '-ac', '2', '-ar', str(SR), raw])
+    x = array.array('f')
+    with open(raw, 'rb') as f:
+        x.frombytes(f.read())
+    was = x[:]
+    parts = SONG['parts']
+    starts = sorted(n['at'] for k in ('lead', 'dive', 'squeal') for n in parts[k])
+    length = {n['at']: n['len'] for n in parts['lead'] + parts['squeal']}
+    pitch = {n['at']: n['midi'] for n in parts['lead']}
+    after = lambda beat: next((b for b in starts if b > beat + 1e-6), SONG['beats'] + 8)  # noqa: E731
+    EDGE = 0.004   # a pick's first sound comes this much before its beat
+
+    def clip(beat, up, seconds_):
+        """A note from the recording as it was, moved in pitch by playing it faster or slower."""
+        k = 2 ** (up / 12)
+        a = (seconds(beat) - EDGE) * SR
+        n = int(min(seconds_, (seconds(after(beat)) - seconds(beat) - 0.002) / k) * SR)
+        out = []
+        for i in range(n):
+            p = a + i * k
+            j = int(p)
+            f = p - j
+            frame = []
+            for c in (0, 1):
+                y0, y1, y2, y3 = (was[2 * (j + d) + c] for d in (-1, 0, 1, 2))
+                frame.append(y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0))))
+            out.append(frame)
+        return out
+
+    def lay(beat, frames, until):
+        """Put it in place of whatever is there, up to the next note."""
+        a = round((seconds(beat) - EDGE) * SR)
+        z = round((until - EDGE) * SR)
+        fade_in, fade_out = int(0.002 * SR), int(0.012 * SR)
+        for i in range(a, min(z, len(x) // 2)):
+            k = i - a
+            new = min(1, k / fade_in) * max(0.0, min(1, (len(frames) - k) / fade_out)) if k < len(frames) else 0.0
+            old = max(0.0, 1 - k / fade_in) + max(0.0, 1 - (z - i) / fade_in)
+            for c in (0, 1):
+                x[2 * i + c] = old * x[2 * i + c] + (new * frames[k][c] if new else 0.0)
+
+    high = [b for b in starts if pitch.get(b, 0) > TOP and b not in REST and b != POUNCE]
+    for k, beat in enumerate(high):
+        up = pitch[beat] - TOP
+        source = LONG if up > 3 else GOOD[k % len(GOOD)]
+        assert pitch[source] == TOP
+        lay(beat, clip(source, up, seconds(beat + length[beat]) - seconds(beat) + EDGE), seconds(after(beat)))
+    print(f'{len(high)} notes over the guitar\'s top put in, and the pounce\'s')
+    for beat in REST:
+        lay(beat, [], seconds(after(beat)))
+
+    held = clip(HELD, 2, 9)
+    tune = [a + b for a, b in held]
+    end = len(held) - int(0.02 * SR)
+    over = int(0.05 * SR)
+    # go round where the wave lines up best with itself
+    best = max(range(int(0.12 * SR), int(0.26 * SR)), key=lambda s: sum(tune[s + i] * tune[end - over + i] for i in range(0, over, 3)))
+    ring = held[:end]
+    total = int(2.2 * SR)
+    while len(ring) < total:
+        join = len(ring) - over
+        for i in range(over):
+            k = i / over
+            ring[join + i] = [ring[join + i][c] * (1 - k) + held[best + i][c] * k for c in (0, 1)]
+        ring += held[best + over:end]
+    ring = [[v * math.exp(-max(0, i / SR - 0.35) / 0.75) for v in f] for i, f in enumerate(ring[:total])]
+    lay(POUNCE, ring, LENGTH + EDGE)
+
+    with open(raw, 'wb') as f:
+        x.tofile(f)
+    r = run(['-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', raw, '-c:a', 'pcm_s24le', wav])
+    assert r.returncode == 0, r.stderr[-900:]
+    os.remove(raw)
+
+
 def encode(wav, name, rate):
     out = f'{OUT}/{name}.m4a'
     subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', str(rate), '-q', '127', wav, out], check=True)
@@ -74,6 +169,7 @@ def main():
     stalk = seconds(SONG['sections'][1]['at']) - 0.01
     hush = f",volume='if(lt(t,{stalk:.4f}),{HUSH},1)':eval=frame"
     mix([(freeze_file(n), gain(n, LEAD_UP) + hush) for n in ('Lead guitar: 5150 Fuzz', 'Twin guitar: 5150 Fuzz')], f'{work}/lead.wav', 2)
+    patch_lead(f'{work}/lead.wav')
     notes = SONG['parts']['synthLead']
     start = seconds(notes[0]['at']) - 0.25
     length = seconds(notes[-1]['at'] + notes[-1]['len']) + 1.0 - start

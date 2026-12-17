@@ -112,9 +112,23 @@ const HARDER = {
   console.log(`harder middle: ${swipes} swipes, ${quick} of them inside a line, ${rocks.length} rocks in all`);
 }
 
+// ---- rests the song page didn't have
+// In the first sprint, after the first slide, Drew heard the guitar pause on the second piece in the right
+// lane. It was a note the sampled guitar couldn't play, but he liked the pause there: so it is a rest, and
+// has no amber (2026-12-16). The recording is silent there too (REST in music/ableton/level-2/cut_game.py).
+// In beats from the top.
+const REST = [61];
+for (const beat of REST) {
+  const i = SONG.pieces.findIndex((p) => p.n === beat * 4);
+  ok(i >= 0 && course.pieces[i].kind === 'amber', `a piece to take out at beat ${beat}`);
+  SONG.pieces.splice(i, 1);
+  course.pieces.splice(i, 1);
+  course.harder.lanes.splice(i, 1);
+}
+
 const one = (v) => JSON.stringify(v);
 const list = (a) => `[\n${a.map((v) => '  ' + one(v)).join(',\n')}\n ]`;
 fs.writeFileSync(path.join(HERE, 'course.json'), `{\n${Object.entries(course).map(([k, v]) => ` ${one(k)}: ${Array.isArray(v) && typeof v[0] === 'object' ? list(v) : one(v)}`).join(',\n')}\n}\n`);
 const n = (k) => course.pieces.filter((p) => p.kind === k).length;
 console.log(`${course.sections.map((s) => `${s.name} ${course.barM[s.bar]}-${course.barM[s.bar + s.bars]} m`).join(' | ')}`);
-console.log(`${course.seconds} s, ${course.meters} m; ${SONG.amber} pieces, ${n('find')} finds, ${course.jumps.length} jumps, ${course.slides.length} slides, ${course.rocks.length} rocks`);
+console.log(`${course.seconds} s, ${course.meters} m; ${course.pieces.filter((p) => p.kind !== 'find').length} pieces, ${n('find')} finds, ${course.jumps.length} jumps, ${course.slides.length} slides, ${course.rocks.length} rocks`);
