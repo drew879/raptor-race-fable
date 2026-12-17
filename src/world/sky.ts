@@ -80,6 +80,15 @@ export function makeSky(): THREE.Mesh {
           vec3 milk = mix(vec3(0.10, 0.07, 0.22), vec3(0.20, 0.14, 0.17), cloud) * river * (0.35 + 1.1 * cloud) * (1.0 - 0.75 * dark);
           float up = smoothstep(0.02, 0.16, d.y);
           vec3 lit = stars(d, 26.0, 0.30, 0.085) * 1.5 + stars(d, 60.0, 0.16 + 0.34 * river, 0.13) * 0.55;
+          // and now and then one falls
+          float every = floor(uTime / 6.5), since = fract(uTime / 6.5) * 6.5;
+          vec2 pick = vec2(hash21(vec2(every, 1.7)), hash21(vec2(every, 8.3)));
+          vec3 ahead = normalize(vec3(uSunDir.x, 0.0, uSunDir.z)), over = vec3(-ahead.z, 0.0, ahead.x);
+          vec2 sky = vec2(dot(d, over), d.y) - vec2((pick.x - 0.75) * 0.8, 0.42 + 0.3 * pick.y) - vec2(0.55, -0.28) * since;
+          vec2 way = normalize(vec2(0.55, -0.28));
+          float along = dot(sky, way), side = abs(dot(sky, vec2(-way.y, way.x)));
+          float tail = smoothstep(-0.20, 0.0, along) * step(along, 0.0) * smoothstep(0.0022, 0.0, side) * smoothstep(0.0, 0.12, since) * smoothstep(0.8, 0.45, since);
+          lit += vec3(0.9, 0.95, 1.0) * tail * 1.6 * step(0.0, dot(d, ahead));
           col += uNight * (band + milk * up + lit * up);
         }
         col = toDisplay(col);

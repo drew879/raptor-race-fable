@@ -18,7 +18,8 @@ import { COURSE, LANE, on, placeAt, type Piece, type Rock } from './course';
 import type { Desert } from './land';
 
 const BOLT = COURSE.barT[COURSE.sections.find((s) => s.id === 'sprint')!.bar];
-const STANDS = placeAt(BOLT) + 10.5;
+/** Where it stands grazing, along the trail. */
+export const STANDS = placeAt(BOLT) + 10.5;
 const END = COURSE.seconds;
 /** How hard it sets off, in meters a second each second, and for how long. */
 const PUSH = 9.6;

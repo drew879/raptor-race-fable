@@ -196,3 +196,24 @@ rigged('protoceratops', protoceratops.build, [
     ('head', (0.95, 1.75, 0.80), (0.0, 0.86, 0.52), 70),
     ('rear', (1.2, -1.5, 1.2), (0.0, 0.2, 0.5), 50),
 ], ao_dist=0.35)
+
+import gobi  # noqa: E402
+
+kit('gobi', [(n, fn, dict(ao_dist=0.45, ao_strength=0.9, ground_ao=0.18)) for n, fn in gobi.OBSTACLES] +
+    [(n, fn, dict(ao_dist=0.5, ground_ao=0.2, ao_samples=14)) for n, fn in gobi.SCENERY])
+
+
+def sheet(name, fns, eye, target, spacing, cols, size=(1500, 900), lens=50):
+    """A picture of several models in rows, on one floor, for checking them side by side."""
+    if no_preview or (only and not any(o in 'gobi' for o in only)):
+        return
+    G.reset_scene()
+    for i, (n, fn) in enumerate(fns):
+        o = fn().to_object(n, ao_dist=0.45, ground_ao=0.18)
+        o.location = ((i % cols - (cols - 1) / 2) * spacing[0], (i // cols) * spacing[1], 0)
+    G.render_preview(os.path.join(PREVIEW, f'gobi_{name}.png'), eye=eye, target=target, lens=lens, size=size, bg=(0.62, 0.50, 0.40))
+
+
+sheet('around', gobi.OBSTACLES[:8], (0, -7.6, 1.7), (0, 0.6, 0.45), (1.35, 2.0), 4, lens=52)
+sheet('across', gobi.OBSTACLES[8:], (0, -9.5, 4.2), (0, 1.8, 0.3), (5.2, 3.2), 2)
+sheet('scenery', [gobi.SCENERY[0], gobi.SCENERY[1], gobi.SCENERY[2], gobi.SCENERY[4]], (0, -3.6, 1.7), (0, 0.0, 0.15), (1.3, 1.0), 4)

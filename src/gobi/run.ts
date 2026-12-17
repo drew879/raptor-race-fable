@@ -7,8 +7,7 @@
 // stops the song, so a bump costs the next few notes and not the chase.
 //
 // The two animals are the real ones (art/velociraptor.py, art/protoceratops.py). How the
-// Protoceratops behaves is a proposal: see quarry.ts. Still stand-ins: level 1's log, arch and
-// boulder for the desert's own obstacles, and block walls for the canyon.
+// Protoceratops behaves is a proposal: see quarry.ts. The obstacles are the desert's own (art/gobi.py).
 
 import * as THREE from 'three';
 import { addReloadGuard } from '../app/build';
@@ -23,14 +22,17 @@ import { instances, loadKit, loadSkinned, type Placement } from '../world/assets
 import { makeContactShadow, makeGlow, makeGlowField, makeMistField } from '../world/fx';
 import { rng, smoothstep } from '../world/noise';
 import { makeSky } from '../world/sky';
-import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedOf, type Piece, type Rock } from './course';
+import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedOf, startOf, type Piece, type Rock } from './course';
 import { makeGobiHud } from './hud';
 import { CANYON_FROM, Desert } from './land';
 import { Moods } from './moods';
-import { Quarry, type Ending } from './quarry';
+import { Quarry, STANDS, type Ending } from './quarry';
+import { Scenery } from './scenery';
 import type { Song } from './song';
 
 import propsUrl from '../assets/models/props.glb?url';
+import gobiUrl from '../assets/models/gobi.glb?url';
+import cousinUrl from '../assets/models/caudipteryx.glb?url';
 import heroUrl from '../assets/models/velociraptor.glb?url';
 import quarryUrl from '../assets/models/protoceratops.glb?url';
 
@@ -79,7 +81,7 @@ const enum Say { Nothing, Yes, NotYet }
 
 export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: GobiHooks): Promise<GobiView> {
   const { song, sound } = hooks;
-  const [props, heroModel, quarryModel] = await Promise.all([loadKit(propsUrl), loadSkinned(heroUrl), loadSkinned(quarryUrl)]);
+  const [props, desert, heroModel, quarryModel, cousin] = await Promise.all([loadKit(propsUrl), loadKit(gobiUrl), loadSkinned(heroUrl), loadSkinned(quarryUrl), loadSkinned(cousinUrl)]);
   const query = new URLSearchParams(location.search);
   const testing = query.has('nopause');
   const bot = query.has('bot');
@@ -110,70 +112,91 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     p.tilt!.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
     return p;
   };
-  // The forest's models are mossy and dark, and the sun here is behind everything that is in the
-  // way. So the stand-ins are painted over: bleached wood and pale red rock, light enough to stand
-  // out from the ground at dusk and by night.
-  const repaint = (from: string, as: string, color: string) => {
-    const base = new THREE.Color(color);
-    const parts = props.get(from)!.map((part) => {
-      const geometry = part.geometry.clone();
-      const paint = geometry.getAttribute('aPaint');
-      const size = paint.itemSize;
-      const out = new Float32Array(paint.count * 4);
-      for (let i = 0; i < paint.count; i++) {
-        const light = 0.3 * paint.getX(i) + 0.6 * paint.getY(i) + 0.1 * paint.getZ(i);
-        const k = 0.8 + Math.min(0.5, light * 2.2); // (keeping some of the model's own light and dark)
-        out.set([base.r * k, base.g * k, base.b * k, size > 3 ? 0.4 + 0.6 * paint.getW(i) : 1], i * 4);
-      }
-      geometry.setAttribute('aPaint', new THREE.BufferAttribute(out, 4));
-      return { ...part, geometry };
-    });
-    props.set(as, parts);
+  // Nothing comes twice running. A bag of kinds is drawn from in a shuffled order, and the last few
+  // drawn are kept out of the next bag's first picks.
+  const bag = (kinds: string[], gap: number) => {
+    let left: string[] = [];
+    const recent: string[] = [];
+    return () => {
+      if (!left.some((k) => !recent.includes(k))) left = [...kinds];
+      const can = left.filter((k) => !recent.includes(k));
+      const pick = can[Math.floor(rnd() * can.length)];
+      left.splice(left.indexOf(pick), 1);
+      recent.push(pick);
+      if (recent.length > gap) recent.shift();
+      return pick;
+    };
   };
-  repaint('log', 'gobi_log', '#c79a6c');
-  repaint('arch', 'gobi_arch', '#d08256');
-  repaint('boulder', 'gobi_rock', '#e58a5c');
-  repaint('boulder', 'gobi_stone', '#c08a5e');
-  scene.add(instances(props, 'gobi_log', COURSE.jumps.map((j) => level(on(j.m), 0)), true));
-  // A slide lasts six sixteenths: an arch at its mouth and another toward its end. The second stands
-  // a little short of the end, so the camera is out from under it before the next move is due.
-  const arches: Placement[] = [];
-  const roofs = COURSE.slides.map((sl) => ({ from: on(sl.in.m), to: on(sl.out.m) - 1.6 }));
-  for (const r of roofs) for (const s of [r.from + 0.5, r.to]) arches.push(level(s, 0));
-  scene.add(instances(props, 'gobi_arch', arches, true));
-  // Two layouts of the middle: the song page's, and a harder one with the same notes (docs/level-2/make-course.mjs).
-  const placeRocks = (list: Rock[]) => {
-    const at: Placement[] = [];
-    for (const r of list) for (const lane of r.lanes) at.push(turned(level(on(r.m), lane * LANE, -0.05, 1.02, 0), rnd() * 6.28));
-    const group = instances(props, 'gobi_rock', at, true);
+  const place = (list: Map<string, Placement[]>) => {
+    const group = new THREE.Group();
+    for (const [name, at] of list) group.add(instances(desert, name, at, true));
     scene.add(group);
     return group;
+  };
+  const add = (list: Map<string, Placement[]>, name: string, p: Placement) => void (list.get(name) ?? list.set(name, []).get(name)!).push(p);
+  /** Redder down in the canyon, a little lighter or darker each. */
+  const stained = (s: number) => {
+    const red = smoothstep(CANYON_FROM - 10, CANYON_FROM + 20, s);
+    const k = 1.1 + rnd() * 0.24; // (the side we see is always the shaded one)
+    return new THREE.Color(k, k * (1 - 0.16 * red), k * (1 - 0.24 * red));
+  };
+
+  // over: a dead tree, a bed of rock, a giant's back bones, a row of stones
+  const across = new Map<string, Placement[]>();
+  const nextJump = bag(['jump_tree', 'jump_ledge', 'jump_bones', 'jump_stones'], 2);
+  COURSE.jumps.forEach((j, i) => {
+    const name = i === 0 ? 'jump_tree' : nextJump();
+    const p = turned(level(on(j.m), (rnd() - 0.5) * 0.3), (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.1);
+    if (name === 'jump_ledge' || name === 'jump_stones') p.tint = stained(on(j.m));
+    add(across, name, p);
+  });
+  // under: ribs in the open and once more by moonlight, bridges of rock in the canyon, a leaning tree.
+  // A slide lasts six sixteenths: something at its mouth and again toward its end. The last stands a
+  // little short of the end, so the camera is out from under it before the next move is due.
+  const roofs = COURSE.slides.map((sl) => ({ from: on(sl.in.m), to: on(sl.out.m) - 1.6 }));
+  const KINDS = ['slide_ribs', 'slide_tree', 'slide_arch', 'slide_tree', 'slide_arch', 'slide_ribs', 'slide_arch'];
+  roofs.forEach((r, i) => {
+    const name = KINDS[i % KINDS.length];
+    const ribs = name === 'slide_ribs';
+    // (the ribs go on from end to end: the runner goes right through the chest)
+    const spots = ribs ? [r.from + 0.7, (r.from + 0.5 + r.to) / 2, r.to - 0.2] : [r.from + 0.5, r.to];
+    spots.forEach((s, k) => {
+      // (the second is never the first over again)
+      const which = !ribs && k ? `${name}2` : name;
+      const p = ribs ? level(s, 0, 0, 1 + 0.06 * Math.sin(k * 2)) : turned(level(s, 0), (k % 2 ? Math.PI : 0) + (rnd() - 0.5) * 0.08);
+      if (name === 'slide_arch') p.tint = stained(s);
+      add(across, which, p);
+    });
+  });
+  place(across);
+
+  // Round: seven kinds of standing rock. Two layouts of the middle: the song page's, and a harder
+  // one with the same notes (docs/level-2/make-course.mjs).
+  const placeRocks = (list: Rock[]) => {
+    const out = new Map<string, Placement[]>();
+    const next = bag(['go_hoodoo', 'go_spire', 'go_slab', 'go_stack', 'go_split', 'go_pitted', 'go_stump'], 4);
+    let wide = 0;
+    for (const r of list) {
+      const s = on(r.m);
+      const [a, b] = [...r.lanes].sort((x, y) => x - y);
+      if (b !== undefined && b - a === 1 && wide++ % 2 === 0) {
+        // two lanes side by side: every other time one broad rock fills both
+        add(out, 'go_ridge', { ...turned(level(s, ((a + b) / 2) * LANE, -0.04, 1, 0), (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.24), tint: stained(s) });
+        continue;
+      }
+      for (const lane of r.lanes) {
+        // each a little bigger or smaller, turned its own way, and not quite in line with its neighbor
+        const size = 0.92 + rnd() * 0.16;
+        add(out, next(), { ...turned(level(s + (rnd() - 0.5) * 0.3, lane * LANE + (rnd() - 0.5) * 0.05, -0.04, size, 0), rnd() * 6.28), tint: stained(s) });
+      }
+    }
+    return place(out);
   };
   const layouts = {
     easier: { lanes: COURSE.pieces.map((p) => p.lane), rocks: COURSE.rocks, models: placeRocks(COURSE.rocks) },
     harder: { lanes: COURSE.harder.lanes, rocks: COURSE.harder.rocks, models: placeRocks(COURSE.harder.rocks) },
   };
-  // loose stones off the trail: they say how fast the ground is going by, and mean nothing else.
-  // They keep well clear of the lanes and stay low, so none is ever taken for a rock in the way.
-  const stones: Placement[] = [];
-  for (let s = -4; s < END_S + 60; s += 1.5) {
-    const walled = s > CANYON_FROM - 10;
-    if (rnd() < (walled ? 0.45 : 0.1)) continue;
-    const side = rnd() < 0.5 ? -1 : 1;
-    const u = walled ? 1.7 + rnd() * 0.55 : 1.9 + 11 * rnd() ** 2;
-    const size = walled ? 0.22 + rnd() * 0.22 : (0.2 + rnd() * 0.4) * (1 + u * 0.07);
-    stones.push({ ...turned(level(s, side * u, -0.06 * size, size, 0), rnd() * 6.28), tint: walled ? new THREE.Color(0.9, 0.62, 0.52) : undefined });
-  }
-  const loose = instances(props, 'gobi_stone', stones, true);
-  const squat = new THREE.Matrix4().makeScale(1.7, 0.5, 1.5);
-  const each = new THREE.Matrix4();
-  for (const part of loose.children as THREE.InstancedMesh[]) {
-    for (let i = 0; i < part.count; i++) {
-      part.getMatrixAt(i, each);
-      part.setMatrixAt(i, each.multiply(squat));
-    }
-  }
-  scene.add(loose);
+  const scenery = new Scenery(scene, desert, cousin, land, { s: STANDS, u: 0.95 });
 
   // ---------------------------------------------------------------- the amber
   const liftOf = (p: Piece) => (p.kind === 'run' ? 0.3 + JUMP_HEIGHT * (p.up ?? 0) : p.kind === 'land' ? 0.46 : p.kind === 'find' ? 0.42 : 0.3);
@@ -766,6 +789,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     camera.updateMatrixWorld();
 
     moods.set(s, camera.position.y);
+    scenery.update(st.clock, s, camera, sunDir, s > startOf('last') - 30);
     mesas.position.set(camera.position.x - eye0.x, camera.position.y - eye0.y, camera.position.z - eye0.z);
     land.show(s - 8, s + 340);
     const stormy = smoothstep(on(COURSE.barM[20]) - 14, on(COURSE.barM[20]) + 10, s) * (1 - smoothstep(CANYON_FROM - 22, CANYON_FROM, s));
@@ -805,6 +829,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       active = true;
       world.uSunDir.value.copy(sunDir);
       (mesaMat.uniforms.uTint.value as THREE.Color).set(1, 1, 1); // (the forest tints its ridges green)
+      scenery.enter();
       shadowAt = -1e9;
       last = -1;
       hud.waiting(wait);
