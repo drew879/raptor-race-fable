@@ -236,8 +236,9 @@ export async function buildGobiCloseup(ui: HTMLElement, stage: HTMLElement): Pro
       );
       camera.lookAt(cam.target);
       camera.updateMatrixWorld();
-      // a sun off to one side, so the shapes read; lower at sunset than the moon at night
-      world.uSunDir.value.set(-0.62, night ? 0.75 : 0.5, -0.55).normalize();
+      // the light comes round with the camera, over its left shoulder, so whatever side is looked at is lit
+      const from = cam.yaw - 0.95;
+      world.uSunDir.value.set(Math.sin(from), night ? 0.8 : 0.55, Math.cos(from)).normalize();
       moods.set([60, startOf('canyon') + 60, startOf('last') + 100][show.light], camera.position.y);
       land.show(0, 200);
       if (raptor.group.visible) liveRaptor(time, dt);

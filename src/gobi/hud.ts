@@ -16,6 +16,9 @@ export interface GobiHudHooks {
   /** The middle's layout: the harder one, or as it was. */
   harder(): boolean;
   onHarder(yes: boolean): void;
+  /** Whether the Protoceratops is in it. */
+  quarry(): boolean;
+  onQuarry(yes: boolean): void;
   /** How late the phone's sound is, and what has been added by hand, in milliseconds. */
   timing(): { lag: number; told: number; base: number; nudge: number };
   onNudge(ms: number): void;
@@ -73,6 +76,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       <div class="g-sections">${chips}</div>
       <div class="setting"><span>Sound</span><div class="tabs words g-sound"><button>On</button><button>Off</button></div></div>
       <div class="setting"><span>Middle, next start</span><div class="tabs words g-middle"><button>Harder</button><button>As it was</button></div></div>
+      <div class="setting"><span>Protoceratops</span><div class="tabs words g-quarry"><button>On</button><button>Off</button></div></div>
       <p class="g-label g-late"></p>
       <div class="g-sections"><button data-nudge="10">Guitar sounds late</button><button data-nudge="-10">Guitar sounds early</button></div>
       <small class="g-about"></small>
@@ -118,6 +122,14 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
     press(el, () => {
       hooks.onHarder(i === 0);
       markMiddle();
+    }),
+  );
+  const chased = [...q('.g-quarry').children] as HTMLElement[];
+  const markQuarry = () => chased.forEach((el, i) => el.classList.toggle('on', (i === 0) === hooks.quarry()));
+  chased.forEach((el, i) =>
+    press(el, () => {
+      hooks.onQuarry(i === 0);
+      markQuarry();
     }),
   );
   const markNudge = () => {
@@ -166,6 +178,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       if (!on) return;
       markSound();
       markMiddle();
+      markQuarry();
       markNudge();
       q('.g-about').textContent = `Level 2, rough · build ${BUILD} · ${currentFps().toFixed(0)} fps · ${isStandalone() ? 'Home Screen' : 'browser'}${hooks.quality ? ` · ${hooks.quality()}` : ''}\n${lateFrames()}\n${fitLine()}`;
     },

@@ -18,6 +18,8 @@ export interface RaptorState extends HeroState {
   prowl?: number;
   /** 0..1, the leap at the end: feet and claws out in front, wings up and wide, mouth open. */
   pounce?: number;
+  /** 0..1, tail held down, for when the camera is low behind it. */
+  tailLow?: number;
 }
 
 const REACH: Leg = [98, 38, 62, 70]; // both feet thrown forward
@@ -45,7 +47,7 @@ export class RaptorRig extends HeroRig {
 
   override pose(s: RaptorState) {
     super.pose(s);
-    const { prowl = 0, pounce = 0 } = s;
+    const { prowl = 0, pounce = 0, tailLow = 0 } = s;
     const TAU = Math.PI * 2;
     const fan = s.fan ?? 0;
     const flinch = s.flinch ?? 0;
@@ -61,11 +63,11 @@ export class RaptorRig extends HeroRig {
     // ---- the tail. The root bends; the rest is a stiff rod that arrives a moment late
     const want = s.lean * 20 + (s.lookYaw ?? 0) * -8 + Math.sin(t * 0.8) * 7 * still + Math.sin(t * 2.6) * 5 * prowl;
     this.lag += (want - this.lag) * (1 - Math.exp(-dt / 0.16));
-    const wantPitch = s.airTilt * -16 * s.air - s.slide * 6;
+    const wantPitch = s.airTilt * 10 * s.air - s.slide * 6;
     this.lagPitch += (wantPitch - this.lagPitch) * (1 - Math.exp(-dt / 0.1));
     const hipsPitch = run * -7 + s.airTilt * 11 * s.air + s.slide * -3 + sit * 4 + flinch * 10 + pounce * 26 - prowl * 2;
-    // (up is negative for a tail, which points backward)
-    const up = run * 1 + bounce * 2.6 * run + s.air * 5 + s.slide * -5 + sit * 5 + flinch * 16 + fan * 6 + prowl * 3 + pounce * -10;
+    // (up is negative for a tail, which points backward). In a leap it hangs, out of the way of what is coming
+    const up = run * 1 + bounce * 2.6 * run + s.air * -30 * (1 - pounce) - tailLow * 24 + s.slide * -5 + sit * 5 + flinch * 16 + fan * 6 + prowl * 3 + pounce * -10;
     const root = -up * DEG - hipsPitch * 0.92 * DEG;
     this.turn('tail1', root + this.lagPitch * 0.4 * DEG, (swing * -6 * run + this.lag * 0.75) * DEG, 0);
     this.turn('tail2', (-bounce * 1.6 * run + this.lagPitch * 0.3) * DEG, (swing * -4 * run + this.lag * 0.45) * DEG, 0);

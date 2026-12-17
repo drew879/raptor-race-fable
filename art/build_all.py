@@ -161,6 +161,14 @@ def rigged(name, build, views, ao_dist=0.25):
     G.reset_scene()
     g, bones = build()
     obj = g.to_object(name, ao_dist=ao_dist, ao_strength=0.9, ao_samples=28)
+    # thin parts the sun shines through are not darkened by what stands behind them
+    lit = [i for i, m in enumerate(obj.data.materials) if m.name.endswith('_lit')]
+    col = obj.data.color_attributes['Col'].data
+    for poly in obj.data.polygons:
+        if poly.material_index in lit:
+            for li in poly.loop_indices:
+                c = col[li].color
+                col[li].color = (c[0], c[1], c[2], max(c[3], 0.82))
     arm = G.make_armature(name + '_rig', bones, obj)
     tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
     G.export_glb([arm, obj], os.path.join(OUT, name + '.glb'), skins=True)

@@ -52,7 +52,10 @@ export type Role =
   | 'foliage_fern'
   | 'foliage_horsetail'
   | 'feather'
+  | 'feather_warm'
+  | 'feather_lit'
   | 'skin'
+  | 'skin_lit'
   | 'eye'
   | 'egg'
   | 'amber'
@@ -116,6 +119,11 @@ const ROLE_BASE: Record<Role, RoleBase> = {
   foliage_horsetail: { ...leafy, translucency: 0.6, puff: 0.3, dapple: 0.85 },
   feather: { ...solid, defines: { ROLE_FEATHER: 1, USE_DETAIL: 1 }, side: THREE.DoubleSide, rim: 0.55, dapple: 0.2, shadow: 0.35, keepLine: 1 },
   skin: { ...solid, defines: { ROLE_SKIN: 1, USE_DETAIL: 1 }, rim: 0.3, dapple: 0.2, shadow: 0.35, keepLine: 1 },
+  // plumage with no blue in it
+  feather_warm: { ...solid, defines: { ROLE_FEATHER: 1, USE_DETAIL: 1, NO_SHEEN: 1, SOFT_SIDES: 1 }, side: THREE.DoubleSide, rim: 0.7, dapple: 0.2, shadow: 0.35, keepLine: 1 },
+  // feathers and skin thin enough for the sun to shine through from behind: flight feathers, a crest, a frill
+  feather_lit: { ...solid, defines: { ROLE_FEATHER: 1, USE_DETAIL: 1, NO_SHEEN: 1, SOFT_SIDES: 1 }, side: THREE.DoubleSide, rim: 0.8, dapple: 0.2, shadow: 0.35, keepLine: 1, translucency: 0.5 },
+  skin_lit: { ...solid, defines: { ROLE_SKIN: 1, USE_DETAIL: 1 }, rim: 0.5, dapple: 0.2, shadow: 0.35, keepLine: 1, translucency: 0.85 },
   eye: { ...solid, defines: { ROLE_EYE: 1, USE_DETAIL: 1 }, dapple: 0, shadow: 0.2, rim: 0, keepLine: 1 },
   egg: { ...solid, defines: { ROLE_EGG: 1 }, rim: 0.7, dapple: 0.1, shadow: 0.4, ao: 0, keepLine: 1 },
   amber: { ...solid, defines: { ROLE_AMBER: 1 }, dapple: 0, shadow: 0, ao: 0, keepLine: 1 },
@@ -331,7 +339,12 @@ vec3 toDisplay(vec3 c) {
 void main() {
   vec3 E = normalize(vWorld - cameraPosition); // from the eye to the surface
   vec3 N = normalize(vNormal);
+  #ifdef SOFT_SIDES
+  // a loose feather is lit like the coat it stands in, whichever face of it is seen
+  if (dot(N, E) > 0.35) N = -N;
+  #else
   if (!gl_FrontFacing) N = -N;
+  #endif
   vec3 Ng = N;
   N = normalize(mix(N, vec3(0.0, 1.0, 0.0), uPuff));
 
@@ -483,6 +496,26 @@ void main() {
       albedo *= 1.0 + 0.16 * (fract(p) - 0.5) * front * keep;
       float pebble = PLAIN(vec2(vDetail.x * 7.0, p * 1.7)).a;
       albedo *= mix(1.0, 0.8 + 0.4 * pebble, (1.0 - front) * keep);
+    } else if (vDetail.z > 2.5) {
+      // A hide of rounded scales, fitted together like cobbles. They are worked out from where the
+      // surface is on the animal as it was built, so they stay put as it moves and are the same
+      // size everywhere. The second number is how many to a meter.
+      vec3 q = vObj * vDetail.y;
+      vec3 w = fwidth(q);
+      float keep = 1.0 - smoothstep(0.45, 1.1, max(w.x, max(w.y, w.z)));
+      if (keep > 0.0) {
+        vec3 base = floor(q - 0.5);
+        float d1 = 9.0, d2 = 9.0, own = 0.0;
+        for (int k = 0; k < 8; k++) {
+          vec3 cell = base + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+          float h = hash31(cell);
+          vec3 at = cell + 0.5 + (vec3(h, fract(h * 57.31), fract(h * 113.7)) - 0.5) * 0.55;
+          float d = length(q - at);
+          if (d < d1) { d2 = d1; d1 = d; own = fract(h * 37.7); } else if (d < d2) d2 = d;
+        }
+        float groove = 1.0 - smoothstep(0.02, 0.24, d2 - d1);
+        albedo *= 1.0 + keep * (-0.30 * groove + (own - 0.5) * 0.20 + 0.10 * (0.45 - d1));
+      }
     } else {
       // Horn (beak and claws): smooth, with faint growth lines and a soft shine.
       horn = 1.0;
@@ -571,7 +604,7 @@ void main() {
   float fres = pow(1.0 - max(dot(Ng, -E), 0.0), 3.0);
   col += uSunColor * fres * uRim * (0.25 + 0.75 * sh) * smoothstep(-0.4, 0.6, dot(Ng, uSunDir)) * 0.6;
 
-  #ifdef ROLE_FEATHER
+  #if defined(ROLE_FEATHER) && !defined(NO_SHEEN)
   {
     // a faint blue sheen across dark plumage, like a magpie
     float sheen = pow(1.0 - max(dot(Ng, -E), 0.0), 2.0) * (1.0 - smoothstep(0.08, 0.3, lum));

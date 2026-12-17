@@ -19,15 +19,15 @@ import random
 from mathutils import Vector
 
 from lib.geo import Geo, catmull, chain_bind, clamp01, detail, fbm, lerp, mix, scale, smoothstep, srgb
-from hero import HORNY, IRIS, SCUTES, X, Y, Z, curve, loft, spow, tube_rings
+from hero import HORNY, IRIS, SCALES, X, Y, Z, curve, loft, spow, tube_rings
 
-BACK = srgb('#3f5f5f')
-BACK_DARK = srgb('#26403f')
-FLANK = srgb('#7f9a8b')
-FLANK_PALE = srgb('#a9b99f')
-BELLY = srgb('#e8dcb8')
+BACK = srgb('#5b8583')
+BACK_DARK = srgb('#2f5453')
+FLANK = srgb('#98b5a3')
+FLANK_PALE = srgb('#c3d1b4')
+BELLY = srgb('#f5ebca')
 BELLY_SHADE = srgb('#c9b78d')
-WARM = srgb('#c8743a')
+WARM = srgb("#d9813f")
 WARM_DEEP = srgb('#8f4322')
 WARM_PALE = srgb('#e3a765')
 FRILL_EDGE = srgb('#f0dfb4')
@@ -104,7 +104,7 @@ def hide(k, s, p):
     v = math.sin(2 * math.pi * (k * f + s * 0.16)) * 0.5 + 0.5 + n * 0.8
     c = mix(c, BACK_DARK, smoothstep(0.62, 0.80, v) * smoothstep(-0.10, 0.45, s + n * 0.4) * 0.80)
     # cream over the rump, either side of the tail: the part of it the runner sees
-    rump = math.exp(-((k - 4.25) / 0.62) ** 2) * smoothstep(0.62, 0.30, abs(s - 0.10))
+    rump = math.exp(-((k - 4.30) / 0.85) ** 2) * smoothstep(0.78, 0.42, abs(s - 0.12))
     c = mix(c, BELLY, clamp01(rump * 0.95 + n * 0.2 * rump))
     # pale flecks along the flanks
     fleck = smoothstep(0.20, 0.30, fbm((p.x * 24, p.y * 24, p.z * 24), 1.0, 2)) * smoothstep(0.75, 0.2, abs(s - 0.1))
@@ -182,7 +182,7 @@ def lower(x, ang):
 
 
 def pebbles(around, rows):
-    return lambda i, j, p: detail(SCUTES, 0.6 + 0.4 * (j / around), i * rows)
+    return lambda i, j, p: detail(SCALES, 0.0, rows)
 
 
 def head(geo, rnd):
@@ -215,7 +215,7 @@ def head(geo, rnd):
         t = (x - BEAK_FROM) / (X1 - BEAK_FROM)
         return mix(BEAK_PALE, BEAK, clamp01(0.10 + 0.85 * t + 0.3 * smoothstep(0.0, 0.9, sx)))
 
-    loft(geo, rings(xs_s, upper), skull_col, 'skin', detail_fn=pebbles(around, 1.25), cap_start=at(X0 - 0.004, 0, 0.01))
+    loft(geo, rings(xs_s, upper), skull_col, 'skin', detail_fn=pebbles(around, 118.0), cap_start=at(X0 - 0.004, 0, 0.01))
     loft(geo, rings(xs_b, upper), beak_col, 'skin', detail_fn=lambda i, j, p: detail(HORNY, 0.0, i / 8), cap_end=at(X1 + 0.001, 0, -0.046))
 
     for side in (-1, 1):
@@ -227,7 +227,7 @@ def head(geo, rnd):
         across = nrm.cross(along).normalized()
         loop = [p0 + nrm * 0.001 + along * (0.015 * math.cos(b)) + across * (0.0095 * math.sin(b)) for b in (2 * math.pi * i / 12 for i in range(13))]
         geo.tube(loop, lambda t, a: (0.0034, 0.0034), lambda t, a, q: WARM_DEEP, 'skin', around=6, up_hint=nrm, cap_start=False, cap_end=False,
-                 detail_fn=lambda t, a, q: detail(SCUTES, 0.9, t * 8))
+                 detail_fn=lambda t, a, q: detail(SCALES, 0.0, 110.0))
         geo.blade(p0 + nrm * 0.0018 - along * 0.014, along, nrm, 0.028, lambda u: 0.0085 * math.sin(math.pi * clamp01(u)) + 0.0002,
                   lambda u, sd: scale(BACK_DARK, 0.25), 'skin', segs=6, sway=(0.0, 0.0))
         # the point of the cheek
@@ -235,8 +235,8 @@ def head(geo, rnd):
         tip = base + (X * side * 0.78 - UP * 0.52 - FR * 0.34).normalized() * 0.072
         geo.tube([catmull([base - X * side * 0.050 + UP * 0.020, base - X * side * 0.012 + UP * 0.006, base.lerp(tip, 0.45), tip], i / 9) for i in range(10)],
                  lambda t, a: (0.052 * (1 - t) ** 0.85 + 0.0035, 0.044 * (1 - t) ** 0.85 + 0.0035),
-                 lambda t, a, q: mix(face(0.078, -0.045, 0.0, q), BEAK_PALE, smoothstep(0.70, 1.0, t)), 'skin', around=14, up_hint=Z,
-                 detail_fn=lambda t, a, q: detail(SCUTES, 0.6 + 0.4 * a / 6.2832, t * 11))
+                 lambda t, a, q: mix(WARM, BEAK_PALE, smoothstep(0.62, 1.0, t)), 'skin', around=14, up_hint=Z,
+                 detail_fn=lambda t, a, q: detail(SCALES, 0.0, 110.0))
 
     # the lower jaw
     geo.bind = [('jaw', 1.0)]
@@ -251,7 +251,7 @@ def head(geo, rnd):
         return mix(c, mix(BEAK_PALE, BEAK, 0.45), smoothstep(0.302, 0.316, x))
 
     loft(geo, rings(xs_j, lower, False), jaw_col, 'skin',
-         detail_fn=lambda i, j, p: detail(HORNY if xs_j[min(i, 26)] > 0.312 else SCUTES, 0.6 + 0.4 * (j / around), i * 1.2),
+         detail_fn=lambda i, j, p: detail(HORNY, 0.0, i * 0.1) if xs_j[min(i, 26)] > 0.312 else detail(SCALES, 0.0, 118.0),
          cap_start=at(xs_j[0], 0, -0.06), cap_end=at(JAW_END + 0.001, 0, H_MOUTH(JAW_END) - 0.006))
 
     # eyes
@@ -282,11 +282,11 @@ def head(geo, rnd):
             b = 2 * math.pi * j / 24
             loop.append(center + axis * (er * math.cos(reach)) + (fwd * math.cos(b) * 1.12 + up * math.sin(b) * 0.94) * rim)
         geo.tube(loop, lambda t, a: (0.0052, 0.0052), lambda t, a, q: LID, 'skin', around=7, up_hint=axis, cap_start=False, cap_end=False,
-                 detail_fn=lambda t, a, q: detail(SCUTES, 0.8, t * 22))
+                 detail_fn=lambda t, a, q: detail(SCALES, 0.0, 110.0))
         # the thick bone over the eye
-        brow = [center + axis * (er * 0.55) + (fwd * math.cos(b) * 1.5 + up * math.sin(b) * 1.22) * rim for b in (2.75, 2.2, 1.6, 1.0, 0.45)]
-        geo.tube([catmull(brow, i / 11) for i in range(12)], lambda t, a: ((0.0125 * math.sin(math.pi * lerp(0.10, 0.90, t)) + 0.001),) * 2,
-                 lambda t, a, q: mix(WARM, WARM_DEEP, 0.4), 'skin', around=9, up_hint=axis, detail_fn=lambda t, a, q: detail(SCUTES, 0.6 + 0.4 * a / 6.2832, t * 10))
+        brow = [center + axis * (er * 0.55) + (fwd * math.cos(b) * 1.34 + up * math.sin(b) * 1.16) * rim - axis * 0.004 for b in (2.85, 2.25, 1.6, 0.95, 0.35)]
+        geo.tube([catmull(brow, i / 11) for i in range(12)], lambda t, a: ((0.0088 * math.sin(math.pi * lerp(0.08, 0.92, t)) + 0.0008),) * 2,
+                 lambda t, a, q: mix(WARM, WARM_DEEP, 0.18), 'skin', around=9, up_hint=axis, detail_fn=lambda t, a, q: detail(SCALES, 0.0, 110.0))
 
 
 # ---------------------------------------------------------------- the frill
@@ -331,12 +331,13 @@ def frill_color(u, v, p, back):
         c = mix(c, SPOT_RING, smoothstep(1.10, 1.00, r))
         c = mix(c, SPOT, smoothstep(0.74, 0.64, r))
     c = mix(c, WARM_DEEP, smoothstep(0.845, 0.870, v) * smoothstep(0.915, 0.895, v) * 0.8)
-    return mix(c, FRILL_EDGE, smoothstep(0.900, 0.925, v + n * 0.015))
+    c = mix(c, FRILL_EDGE, smoothstep(0.885, 0.910, v + n * 0.015))
+    return c
 
 
 def frill(geo):
     geo.bind = [('head', 1.0)]
-    nu, nv = 72, 20
+    nu, nv = 124, 30
     us = [-1 + 2 * i / (nu - 1) for i in range(nu)]
     rows, meta = [], []
 
@@ -366,8 +367,8 @@ def frill(geo):
         v = i / (nv - 1)
         rows.append([frill_point(u, v) - nrm(u, v) * half(u, v) for u in us])
         meta.append((v, True))
-    geo.add_grid(rows, lambda i, j, p: frill_color(us[j], meta[i][0], p, meta[i][1]), 'skin', flip=False,
-                 detail_fn=lambda i, j, p: detail(SCUTES, 0.6 + 0.4 * (j / nu), i * 1.5))
+    geo.add_grid(rows, lambda i, j, p: frill_color(us[j], meta[i][0], p, meta[i][1]), 'skin_lit', flip=False,
+                 detail_fn=lambda i, j, p: detail(SCALES, 0.0, 105.0))
 
 
 # ---------------------------------------------------------------- limbs
@@ -386,9 +387,9 @@ def limb(geo, spec, side):
     names = [n + sfx for n in spec['names']]
     geo.bind = chain_bind(J, names, 0.20)
     t0, t1, t2, t3, t4 = spec['thick']
-    up_in = J[0] + Vector((-side * 0.05, 0.0, 0.085))
+    up_in = J[0] + Vector((-side * 0.085, 0.0, 0.105))
     hind = spec is HIND
-    path = [(up_in, t0 * 0.35), (J[0] + Vector((-side * 0.015, 0, 0.035)), t0 * 0.88), (J[0].lerp(J[1], 0.25), t0 * (1.08 if hind else 1.02)), (J[0].lerp(J[1], 0.6), lerp(t0, t1, 0.45)),
+    path = [(up_in, t0 * 0.35), (J[0] + Vector((-side * 0.034, 0, 0.040)), t0 * 0.90), (J[0].lerp(J[1], 0.25) + Vector((-side * 0.012, 0, 0)), t0 * (1.08 if hind else 1.02)), (J[0].lerp(J[1], 0.6), lerp(t0, t1, 0.45)),
             (J[1], t1 * 0.94), (J[1].lerp(J[2], 0.28) - Y * (0.010 if hind else -0.006), lerp(t1, t2, 0.35) * 1.05), (J[1].lerp(J[2], 0.68), t2 * 0.94), (J[2], t2 * 1.02),
             (J[2].lerp(J[3], 0.5), t3), (J[3] + Vector((0, 0, 0.004)), t4)]
     pts, rad = [p for p, _ in path], [r for _, r in path]
@@ -398,27 +399,36 @@ def limb(geo, spec, side):
 
     def size(t, ang):
         r = catmull(rad, t)
-        flat = lerp(0.66, 0.96, smoothstep(0.15, 0.6, t))     # the top is a flat slab of muscle against the body
+        flat = lerp(0.46, 0.96, smoothstep(0.02, 0.58, t))     # the top is a flat slab of muscle against the body
         return r * flat, r * lerp(1.36, 1.04, smoothstep(0.10, 0.52, t))
+
+    keys_y = [s_[0] for s_ in SPINE]
+
+    def body_there(p):
+        """The hide's color on the body beside this point, so the leg grows out of it without an edge."""
+        k = next((i + (p.y - keys_y[i]) / (keys_y[i + 1] - keys_y[i]) for i in range(NK) if keys_y[i] <= p.y < keys_y[i + 1]), 5.0)
+        a, b = SPINE[int(k)], SPINE[min(NK, int(k) + 1)]
+        f = k - int(k)
+        return hide(k, clamp01((p.z - lerp(a[1], b[1], f)) / lerp(a[3], b[3], f) * 0.5 + 0.5) * 2 - 1, p)
 
     def col(t, ang, p):
         outer = clamp01(0.55 + 0.6 * side * math.cos(ang))
-        return limb_color(t, outer, p)
+        return mix(body_there(p), limb_color(t, outer, p), smoothstep(0.16, 0.50, t))
 
-    geo.tube(fine, size, col, 'skin', around=around, up_hint=Y, detail_fn=lambda t, ang, p: detail(SCUTES, 0.6 + 0.4 * ang / 6.2832, t * 30))
+    geo.tube(fine, size, col, 'skin', around=around, up_hint=Y, detail_fn=lambda t, ang, p: detail(SCALES, 0.0, 78.0))
 
     # a broad foot: a pad, and blunt toes
     geo.bind = [(names[3], 1.0)]
     foot = J[3]
     pad = foot + Vector((0, 0.010, -0.002))
     geo.tube([pad + Vector((0, -0.045, 0.004)), pad, pad + Vector((0, 0.045, -0.004))], lambda t, ang: (t4 * 1.12 * math.sin(math.pi * lerp(0.22, 0.78, t)), 0.019),
-             lambda t, ang, p: limb_color(0.9, 0.4, p), 'skin', around=12, up_hint=Z, detail_fn=lambda t, ang, p: detail(SCUTES, 0.6 + 0.4 * ang / 6.2832, t * 5))
+             lambda t, ang, p: limb_color(0.9, 0.4, p), 'skin', around=12, up_hint=Z, detail_fn=lambda t, ang, p: detail(SCALES, 0.0, 110.0))
     for yaw, ln in spec['toes']:
         dr = Vector((math.sin(yaw * side), math.cos(yaw), 0)).normalized()
         a = foot + dr * 0.018 + X * (math.sin(yaw * side) * 0.014)
         b = a + dr * ln * 0.75 - Z * 0.004
         geo.tube([a, a.lerp(b, 0.5) + Z * 0.004, b], lambda t, ang: (0.0165, 0.0150 - 0.003 * t), lambda t, ang, p: limb_color(0.95, 0.6, p), 'skin', around=9, up_hint=Z,
-                 detail_fn=lambda t, ang, p: detail(SCUTES, 0.6 + 0.4 * ang / 6.2832, t * 4))
+                 detail_fn=lambda t, ang, p: detail(SCALES, 0.0, 110.0))
         c = b + dr * 0.030 - Z * 0.007
         geo.tube([b - dr * 0.006, b.lerp(c, 0.5) + Z * 0.002, c], lambda t, ang: (0.0138 * (1 - t) ** 0.55 + 0.002, 0.0110 * (1 - t) ** 0.55 + 0.0015),
                  lambda t, ang, p: mix(scale(NAIL, 1.8), NAIL, t), 'skin', around=9, up_hint=Z, detail_fn=lambda t, ang, p: detail(HORNY, 0.0, t))
@@ -457,7 +467,7 @@ def build(seed=21):
 
     rings = tube_rings(path, size, around, Z)
     loft(geo, rings, lambda i, j, p: hide(ks[i], math.sin(2 * math.pi * j / around), p), 'skin',
-         detail_fn=lambda i, j, p: detail(SCUTES, 0.6 + 0.4 * (j / around), i * 0.95), cap_start=path[0] - Y * 0.004)
+         detail_fn=lambda i, j, p: detail(SCALES, 0.0, 68.0), cap_start=path[0] - Y * 0.004)
 
     # larger scales, set in loose rows along the back and flanks
     for row, s0 in enumerate((0.92, 0.66, 0.36, 0.04)):
@@ -477,7 +487,7 @@ def build(seed=21):
                 nd = (nd - (path[i0 + 1] - path[i0]).normalized() * nd.dot((path[i0 + 1] - path[i0]).normalized())).normalized()
                 r = lerp(0.0075, 0.0165, smoothstep(1.5, 5.0, k)) * rnd.uniform(0.75, 1.15)
                 c = mix(hide(ks[i0], s, p), FLANK_PALE if row else BACK_DARK, 0.16)
-                geo.tube([p - nd * r * 0.5, p + nd * r * 0.08, p + nd * r * 0.26], lambda q, a, r=r: (r * (1.0, 0.82, 0.30)[int(round(q * 2))],) * 2,
+                geo.tube([p - nd * r * 0.5, p + nd * r * 0.05, p + nd * r * 0.17], lambda q, a, r=r: (r * (1.0, 0.82, 0.30)[int(round(q * 2))],) * 2,
                          lambda q, a, pp, c=c: scale(c, 0.92 + 0.14 * q), 'skin', around=7, up_hint=Y, cap_start=False,
                          detail_fn=lambda q, a, pp: detail(HORNY, 0.0, q))
     geo.bind = None

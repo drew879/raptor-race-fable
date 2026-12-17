@@ -46,7 +46,7 @@ LID = srgb('#23262c')
 
 # detail kinds the shader knows (see paint.ts)
 VANE, CONTOUR, DOWN, PLUMAGE, DOWNY = 1, 2, 3, 4, 5   # on feathers (the last two are drawn on the skin)
-SCUTES, HORNY = 1, 2            # on skin
+SCUTES, HORNY, SCALES = 1, 2, 3   # on skin (SCALES: the second number is how many to a meter)
 IRIS = 1                        # on eyes
 
 

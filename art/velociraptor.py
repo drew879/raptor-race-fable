@@ -21,7 +21,7 @@ from mathutils import Vector
 
 from lib.geo import (Geo, catmull, chain_bind, clamp01, detail, fbm, frames_along, lerp, mix, rot,
                      scale, smoothstep, srgb)
-from hero import (CONTOUR, HORNY, IRIS, PLUMAGE, SCUTES, VANE, X, Y, Z, banded_feather, claw, curve,
+from hero import (CONTOUR, HORNY, IRIS, SCALES, SCUTES, X, Y, Z, banded_feather, claw, curve,
                   front_of, loft, plume_skin, rows_along, spow, tube_rings, tuft)
 
 CREAM = srgb('#efdcb6')
@@ -30,7 +30,7 @@ CREAM_SHADE = srgb('#cfae7e')
 RUST = srgb('#a9481b')
 RUST_DEEP = srgb('#70290f')
 RUST_BRIGHT = srgb('#cf6a24')
-GOLD = srgb('#f3ac45')
+GOLD = srgb('#e8922c')
 MASK = srgb('#2c1a13')
 SNOUT = srgb('#b3805d')
 SNOUT_PALE = srgb('#dcb691')
@@ -192,7 +192,7 @@ def body_color(k, s, p):
     # up the neck they turn and run along it
     round_ = k * lerp(1.75, 2.55, on_tail) + s * 0.34
     along = s * 1.55 + k * 0.36
-    band = lerp(stripes(round_, n, lerp(0.40, 0.46, on_tail)), stripes(along, n, 0.44), on_neck)
+    band = lerp(stripes(round_, n, lerp(0.40, 0.46, on_tail)), stripes(along, n, 0.46, 0.07), on_neck)
     reach = smoothstep(lerp(-0.30, -0.95, on_tail), lerp(0.20, -0.5, on_tail), s + n * 0.4)
     c = mix(base, rust(n), band * reach)
     # a darker line down the back, so the animal has a top edge against pale sand
@@ -210,15 +210,18 @@ def head_color(x, z, p):
     n = grain(p, 34.0)
     c = mix(CREAM_SHADE, CREAM, clamp01(0.75 + n * 1.3))
     c = mix(c, CREAM_PALE, smoothstep(0.0, -0.020, z) * 0.7)
-    # stripes: level over the brow, dropping toward the back of the neck
-    drop = 0.020 * smoothstep(0.060, -0.010, x)
-    v = (z + drop) / 0.0185
-    band = stripes(v + 0.10, n, 0.43, 0.18) * smoothstep(0.016, 0.028, z + drop * 0.6 + n * 0.006)
-    c = mix(c, rust(n), band)
-    crown = smoothstep(0.036, 0.046, z + n * 0.010) * smoothstep(0.092, 0.070, x)
-    c = mix(c, rust(n), crown * (0.55 + 0.45 * smoothstep(-0.05, 0.10, n)))
-    low = stripes(v + 0.10, n, 0.30, 0.2) * smoothstep(0.045, 0.02, x) * smoothstep(-0.022, -0.006, z)
-    c = mix(c, rust(n), low * 0.85)
+    # Stripes as on the icon: a cream brow over the eye, then rust, cream and rust again up to the
+    # crown, all running back and dropping toward the neck, and two thinner ones behind the cheek.
+    drop = 0.026 * smoothstep(0.060, -0.012, x)
+    h = z + drop + n * 0.0045
+    ahead = smoothstep(0.112, 0.088, x)
+    c = mix(c, CREAM_PALE, smoothstep(0.029, 0.032, h) * smoothstep(0.0405, 0.0375, h) * 0.9)
+    for lo, hi, amount in ((0.0395, 0.0470, 1.0), (0.0535, 0.0640, 1.0), (0.0690, 0.0760, 0.95)):
+        c = mix(c, rust(n), smoothstep(lo - 0.0012, lo + 0.0012, h) * smoothstep(hi + 0.0012, hi - 0.0012, h) * amount * ahead)
+    behind = smoothstep(0.050, 0.030, x)
+    for lo, hi in ((-0.006, 0.0005), (0.0085, 0.0135)):
+        g = z + 0.30 * (0.05 - x) + n * 0.005
+        c = mix(c, rust(n), smoothstep(lo - 0.0012, lo + 0.0012, g) * smoothstep(hi + 0.0012, hi - 0.0012, g) * behind * 0.9)
     # the mask: from ahead of the eye, back past it, thinning to a point
     ex, ez, _ = EYE
     line = ez - 0.002 + 0.10 * (ex - x) * smoothstep(ex, ex - 0.05, x) - 0.34 * max(0.0, x - ex)
@@ -247,7 +250,7 @@ def step_(b):
 
 def pebbled(around, rows):
     """Detail coordinates for pebbly scales all round (see the skin role in paint.ts)."""
-    return lambda i, j, p: detail(SCUTES, 0.6 + 0.4 * (j / around), i * rows)
+    return lambda i, j, p: detail(SCALES, 0.0, rows)
 
 
 def scaly(geo, pts, r0, r1, plates, around=9, up_hint=Y, knuckles=(), cap_start=True, cap_end=True, tint=1.0):
@@ -313,7 +316,7 @@ def leg(geo, rnd, side):
     def rad(t, ang):
         r = catmull(radii, t)
         # flatter side to side, and the calf bulges behind
-        return r * 0.72, r * (1.12 + 0.10 * max(0.0, -math.sin(ang)) * smoothstep(0.45, 0.65, t) * smoothstep(0.95, 0.75, t))
+        return r * lerp(0.56, 0.74, smoothstep(0.05, 0.35, t)), r * (1.12 + 0.10 * max(0.0, -math.sin(ang)) * smoothstep(0.45, 0.65, t) * smoothstep(0.95, 0.75, t))
 
     def thigh_col(i, p):
         n = grain(p)
@@ -400,6 +403,12 @@ def arm_joints(side):
     return out
 
 
+def let_light(geo, start):
+    """The sun shines through the faces made since `start` (see feather_lit in paint.ts)."""
+    for i in range(start, len(geo.mats)):
+        geo.mats[i] = 'feather_lit'
+
+
 WING = [CREAM_SHADE, CREAM, CREAM_PALE, RUST, CREAM, CREAM_PALE, RUST, RUST, CREAM_PALE, RUST_DEEP, QUILL_DARK, QUILL_DARK]
 TAIL = [CREAM_SHADE, CREAM, RUST, CREAM_PALE, CREAM_PALE, RUST, RUST_DEEP, QUILL_DARK]
 
@@ -408,14 +417,17 @@ def arm(geo, rnd, side):
     sfx = 'L' if side < 0 else 'R'
     shoulder, elbow, wrist, tip = arm_joints(side)
     geo.bind = chain_bind([shoulder, elbow, wrist, tip], ['arm' + sfx, 'hand' + sfx, 'fan' + sfx], 0.2)
-    for a, b, r0, r1 in ((shoulder, elbow, 0.030, 0.021), (elbow, wrist, 0.021, 0.0125)):
-        n = 7
+    inside = shoulder + Vector((-side * 0.034, 0.018, 0.012))
+    for a, b, r0, r1 in ((inside, elbow, 0.037, 0.020), (elbow, wrist, 0.021, 0.0125)):
+        n = 10 if a is inside else 7
         pts = [a.lerp(b, i / (n - 1)) for i in range(n)]
-        rings = tube_rings(pts, lambda t, ang, r0=r0, r1=r1: (lerp(r0, r1, t),) * 2, 11, Z)
+        round_off = (lambda t: 0.30 + 0.70 * math.sqrt(clamp01(t / 0.30))) if a is inside else (lambda t: 1.0)
+        rings = tube_rings(pts, lambda t, ang, r0=r0, r1=r1, ro=round_off: (lerp(r0, r1, t) * ro(t) * 0.86, lerp(r0, r1, t) * ro(t) * 1.12), 14, Z)
 
         def col(i, j, p):
             g = grain(p, 22.0)
-            return mix(leg_color(0.4, p), rust(g), stripes(i * 0.33 + 0.2, g, 0.36) * 0.8)
+            c = mix(leg_color(0.4, p), rust(g), stripes(i * 0.33 + 0.2, g, 0.36) * 0.8)
+            return mix(mix(CREAM_SHADE, CREAM, 0.7), c, smoothstep(0.1, 0.5, i / (len(rings) - 1)))
 
         plume_skin(geo, rings, col, rows_along(n, lambda i: 1.0, toward_start=False), 0.014, cap_start=pts[0], cap_end=pts[-1])
 
@@ -428,7 +440,9 @@ def arm(geo, rnd, side):
     def lay(base, dr, length, width, bands, droop, bone, lift=0.0):
         geo.bind = [(bone, 1.0)]
         nrm = (plane - dr * plane.dot(dr)).normalized()
+        mark = len(geo.mats)
         banded_feather(geo, base + nrm * lift, dr, nrm, length, width, bands, rnd, droop=droop, fold=0.07)
+        let_light(geo, mark)
 
     # secondaries along the forearm
     ns = 11
@@ -458,10 +472,10 @@ def arm(geo, rnd, side):
             c = rust(g) if (i + row) % 3 == 0 else mix(CREAM_SHADE, CREAM, 0.8 + g)
             tuft(geo, rnd, base + nrm * up_, dr, nrm, ln * rnd.uniform(0.9, 1.1), wd, c, lift=0.05, droop=0.4, jitter=0.05)
     # and feathers over the shoulder, joining the wing to the body
-    for i in range(16):
-        f = rnd.random()
+    for i in range(34):
+        f = lerp(0.34, 1.0, rnd.random())
         geo.bind = [('arm' + sfx, 1.0)]
-        p = shoulder.lerp(elbow, f) + plane * 0.018 + X * (side * rnd.uniform(0.0, 0.016))
+        p = inside.lerp(elbow, f) + plane * lerp(0.024, 0.017, f) + X * (side * rnd.uniform(0.0, 0.020)) + Z * rnd.uniform(-0.012, 0.010)
         g = rnd.uniform(-0.25, 0.25)
         tuft(geo, rnd, p, (trail_f + (elbow - shoulder).normalized() * 0.6).normalized(), plane, rnd.uniform(0.05, 0.07), 0.0135,
              rust(g) if rnd.random() < 0.4 else mix(CREAM_SHADE, CREAM, 0.75 + g), lift=0.10)
@@ -522,7 +536,7 @@ def head(geo, rnd):
         return snout_color(x, upper(x, ang)[1], p, sx)
 
     plume_skin(geo, rings(xs_f, upper), skull_col, rows_along(len(xs_f), lambda i: 0.5), 0.0078, cap_start=skull_at(X0 - 0.002, 0, 0.004))
-    loft(geo, rings(xs_s, upper), snout_col, 'skin', detail_fn=pebbled(around, 1.9), cap_end=skull_at(X1 + 0.0006, 0, 0.004))
+    loft(geo, rings(xs_s, upper), snout_col, 'skin', detail_fn=pebbled(around, 205.0), cap_end=skull_at(X1 + 0.0006, 0, 0.004))
 
     # nostrils: a dark oval with a raised rim near the tip
     for side in (-1, 1):
@@ -572,7 +586,7 @@ def head(geo, rnd):
 
     plume_skin(geo, rings(xs_r, lower, False), jaw_col(xs_r, False), rows_along(len(xs_r), lambda i: 0.5), 0.0078,
                cap_start=skull_at(xs_r[0], 0, H_MOUTH(xs_r[0]) - 0.010))
-    loft(geo, rings(xs_h, lower, False), jaw_col(xs_h, True), 'skin', detail_fn=pebbled(around, 1.9),
+    loft(geo, rings(xs_h, lower, False), jaw_col(xs_h, True), 'skin', detail_fn=pebbled(around, 205.0),
          cap_end=skull_at(JAW_END + 0.0008, 0, H_MOUTH(JAW_END) - 0.0018))
     # a tongue, for when the mouth is open
     geo.tube([skull_at(x, 0, H_MOUTH(x) - 0.0030) for x in (0.080, 0.120, 0.160, 0.195)], lambda t, a: (0.0095 * (1 - t * 0.55), 0.0030),
@@ -617,13 +631,13 @@ def head(geo, rnd):
             brow.append(center + axis * (er * 0.60) + (fwd * math.cos(b) * 1.36 + up * math.sin(b) * 1.04) * rim + up * lerp(0.0020, -0.0010, t))
         geo.tube([catmull(brow, i / 11) for i in range(12)], lambda t, a: ((0.0046 * math.sin(math.pi * lerp(0.10, 0.90, t)) + 0.0006),) * 2,
                  lambda t, a, p: mix(SNOUT_PALE, SNOUT, 0.35 + 0.65 * max(0.0, -math.sin(a))), 'skin', around=8, up_hint=axis,
-                 detail_fn=lambda t, a, p: detail(SCUTES, 0.6 + 0.4 * a / 6.2832, t * 9))
+                 detail_fn=lambda t, a, p: detail(SCALES, 0.0, 205.0))
 
     # ---- the crest: feathers that stand up along the crown and down the back of the neck
     rows = 20
     for i in range(rows):
-        x = lerp(0.074, -0.006, i / (rows - 1))
-        grow = smoothstep(0.078, 0.014, x)
+        x = lerp(0.080, -0.006, i / (rows - 1))
+        grow = smoothstep(0.086, 0.020, x)
         per = 11
         for j in range(per):
             off = lerp(-1.0, 1.0, (j + 0.5 * (i % 2)) / (per - 0.5)) + rnd.uniform(-0.05, 0.05)
@@ -634,7 +648,9 @@ def head(geo, rnd):
             back = (-F - nrm * (-F).dot(nrm)).normalized()
             mid = 1.0 - min(1.0, abs(off)) ** 1.5
             c = head_color(x, pz, p)
-            crest_feather(geo, rnd, p - nrm * 0.0015, back, nrm, lerp(0.010, 0.052, grow * (0.30 + 0.70 * mid)), lerp(0.0030, 0.0066, grow), c,
+            g = grain(p, 34.0)
+            c = mix(c, mix(CREAM_SHADE, CREAM, 0.5) if int((off + 1.0) * 4.2) % 3 == 1 else mix(RUST, RUST_DEEP, clamp01(0.3 + g * 2)), smoothstep(0.0, 0.25, grow) * 0.95)
+            crest_feather(geo, rnd, p - nrm * 0.0015, back, nrm, lerp(0.013, 0.078, grow * (0.30 + 0.70 * mid)), lerp(0.0030, 0.0070, grow), c,
                           lift=lerp(0.10, 0.56, grow * mid))
     geo.bind = None
 
@@ -642,12 +658,12 @@ def head(geo, rnd):
 def crest_feather(geo, rnd, p, back, nrm, length, width, base_col, lift):
     """A loose, pointed feather with a bright tip that catches the light."""
     d = (back + nrm * lift + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.07).normalized()
-    tip = mix(base_col, GOLD, 0.55)
+    tip = mix(base_col, GOLD, 0.60)
     outer = geo.bind
     if callable(outer):
         geo.bind = outer(Vector(p))
     geo.blade(p, d, nrm, length * rnd.uniform(0.85, 1.15), lambda u: width * (0.5 + 0.5 * smoothstep(0, 0.35, u)) * (1 - smoothstep(0.45, 1.0, u) * 0.94),
-              lambda u, sd: mix(base_col, tip, smoothstep(0.35, 1.0, u)), 'feather', segs=4, droop=0.25, fold=-0.08, sway=(0.0, 0.4),
+              lambda u, sd: mix(base_col, tip, smoothstep(0.55, 1.0, u)), 'feather_lit', segs=4, droop=0.25, fold=-0.08, sway=(0.0, 0.4),
               phase=rnd.random(), shade_normal=(nrm * 0.55 + d * 0.15 + F * 0.12), kind=CONTOUR)
     geo.bind = outer
 
@@ -704,7 +720,7 @@ def build(seed=11):
                 continue
             top_edge = smoothstep(0.50, 0.95, sn)
             low_edge = smoothstep(-0.55, -0.95, sn)
-            chance = 0.10 + 0.55 * top_edge + 0.40 * low_edge * (1 - tail) + 0.35 * neck * top_edge
+            chance = 0.10 + lerp(0.22, 0.55, neck) * top_edge + 0.40 * low_edge * (1 - tail) + 0.35 * neck * top_edge
             if rnd.random() > chance:
                 continue
             nd = (right * math.cos(ang) * ry + up * math.sin(ang) * rx).normalized()
@@ -716,7 +732,7 @@ def build(seed=11):
                 crest_feather(geo, rnd, p - nd * 0.001, -tan, nd, lerp(0.034, 0.050, neck), 0.0085, c, lift=0.34 + 0.16 * neck)
             else:
                 tuft(geo, rnd, p - nd * 0.001, -tan, nd, lerp(lerp(0.042, 0.030, tail), 0.026, neck) * rnd.uniform(0.85, 1.15),
-                     lerp(0.0125, 0.0080, max(neck, tail)), scale(c, 0.96), lift=0.15 + 0.08 * top_edge, tip_gain=1.1)
+                     lerp(0.0125, 0.0080, max(neck, tail)), scale(c, 0.96), lift=0.07, tip_gain=1.1)
 
     # ---- the tail's frond: feathers along both sides, longest toward the tip
     per_side = 27
@@ -736,7 +752,9 @@ def build(seed=11):
             nrm = (up + X * (side * 0.10)).normalized()
             geo.bind = spine_bind(base)
             length = lerp(0.060, 0.168, smoothstep(0.0, 0.75, f)) * (1.0 - 0.12 * smoothstep(0.9, 1.0, f))
+            mark = len(geo.mats)
             banded_feather(geo, base + X * (side * rx * 0.6) + up * 0.002, dr, nrm, length, lerp(0.0105, 0.0150, f), TAIL, rnd, droop=0.14, fold=0.05)
+            let_light(geo, mark)
     geo.bind = None
 
     sickles = {}
@@ -770,6 +788,7 @@ def build(seed=11):
         bones['hand' + sfx] = ('arm' + sfx, elbow, wrist)
         bones['fan' + sfx] = ('hand' + sfx, wrist, tip)
 
+    geo.mats = ['feather_warm' if m == 'feather' else m for m in geo.mats]     # no blue sheen on this one (paint.ts)
     min_z = min(v.z for v in geo.verts)
     for v in geo.verts:
         v.z -= min_z

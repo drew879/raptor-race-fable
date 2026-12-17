@@ -6,14 +6,16 @@
 // its run: level 1 ties its music to the ground, and here the ground follows the song. Nothing
 // stops the song, so a bump costs the next few notes and not the chase.
 //
-// Stand-ins, all to be replaced: the Caudipteryx for the Velociraptor, level 1's log, arch and
-// boulder for the desert's own obstacles, block walls for the canyon. There is no Protoceratops yet.
+// The two animals are the real ones (art/velociraptor.py, art/protoceratops.py). How the
+// Protoceratops behaves is a proposal: see quarry.ts. Still stand-ins: level 1's log, arch and
+// boulder for the desert's own obstacles, and block walls for the canyon.
 
 import * as THREE from 'three';
 import { addReloadGuard } from '../app/build';
 import type { Sound } from '../audio/sound';
 import { listenForMoves, type Move } from '../game/input';
-import { blinkAt, HeroRig, strideLength, type HeroState } from '../hero/rig';
+import { RaptorRig, raptorStride, type RaptorState } from '../hero/raptor';
+import { blinkAt } from '../hero/rig';
 import type { Lookdev } from '../lookdev/scene';
 import { paintMaterial, world } from '../render/paint';
 import { SunShadow } from '../render/shadow';
@@ -25,10 +27,12 @@ import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedO
 import { makeGobiHud } from './hud';
 import { CANYON_FROM, Desert } from './land';
 import { Moods } from './moods';
+import { Quarry, type Ending } from './quarry';
 import type { Song } from './song';
 
 import propsUrl from '../assets/models/props.glb?url';
-import heroUrl from '../assets/models/caudipteryx.glb?url';
+import heroUrl from '../assets/models/velociraptor.glb?url';
+import quarryUrl from '../assets/models/protoceratops.glb?url';
 
 // The rules, as on the song page Drew played clean and called right.
 const SLIDE_S = 0.62;
@@ -75,7 +79,7 @@ const enum Say { Nothing, Yes, NotYet }
 
 export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: GobiHooks): Promise<GobiView> {
   const { song, sound } = hooks;
-  const [props, heroModel] = await Promise.all([loadKit(propsUrl), loadSkinned(heroUrl)]);
+  const [props, heroModel, quarryModel] = await Promise.all([loadKit(propsUrl), loadSkinned(heroUrl), loadSkinned(quarryUrl)]);
   const query = new URLSearchParams(location.search);
   const testing = query.has('nopause');
   const bot = query.has('bot');
@@ -227,11 +231,13 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   }
 
   // ---------------------------------------------------------------- the runner, and the air round it
-  const rig = new HeroRig(heroModel);
+  const rig = new RaptorRig(heroModel);
+  const quarry = new Quarry(quarryModel, land);
+  quarry.addTo(scene);
   const hero = new THREE.Group();
   hero.add(rig.root);
   scene.add(hero);
-  const heroShadow = makeContactShadow(0.95, 1.35, 0.46);
+  const heroShadow = makeContactShadow(0.95, 1.7, 0.46);
   scene.add(heroShadow);
   const spark = makeGlow('#ffcf6a', 1.5, 0); // swells as a piece is taken
   spark.renderOrder = 4;
@@ -318,24 +324,31 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     camU: 0,
     duck: 0,
     clock: 0,
+    /** Creeping, 0 to 1. */
+    prowl: 1,
+    /** The last leap, 0 to 1, and how it came out. */
+    pounce: 0,
+    ending: 'running' as Ending,
+    endT: 0,
   });
   let st = fresh();
   let active = false;
-  const heroState: HeroState = { phase: 0, speed: 0, run: 1, air: 0, airTilt: 0, slide: 0, lean: 0 };
+  const heroState: RaptorState = { phase: 0, speed: 0, run: 1, air: 0, airTilt: 0, slide: 0, lean: 0 };
 
   // what is set on the pause sheet, kept between visits
   const KEPT = 'rr-gobi-test';
-  const keep = { harder: true };
+  const keep = { harder: true, quarry: true };
   try {
-    const was = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as { harder?: boolean; nudge?: number };
+    const was = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as { harder?: boolean; nudge?: number; quarry?: boolean };
     keep.harder = was.harder ?? true;
+    keep.quarry = was.quarry ?? true;
     song.nudge = Number(was.nudge) || 0;
   } catch {
     /* nothing kept */
   }
   const remember = () => {
     try {
-      localStorage.setItem(KEPT, JSON.stringify({ harder: keep.harder, nudge: song.nudge }));
+      localStorage.setItem(KEPT, JSON.stringify({ harder: keep.harder, quarry: keep.quarry, nudge: song.nudge }));
     } catch {
       /* private browsing */
     }
@@ -354,6 +367,11 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     harder: () => keep.harder,
     onHarder: (yes) => {
       keep.harder = yes; // (from the next start on)
+      remember();
+    },
+    quarry: () => keep.quarry,
+    onQuarry: (yes) => {
+      keep.quarry = yes;
       remember();
     },
     timing: () => song.timing,
@@ -390,6 +408,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     said.fill(Say.Nothing);
     st.s = placeAt(t0) - REACH;
     st.speed = speedOf(startBar);
+    quarry.reset();
     taken.fill(0);
     firstNear = 0;
     shadowAt = -1e9;
@@ -641,17 +660,32 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     st.s = placeAt(t) - REACH;
     const real = dt > 0 ? (st.s - before) / dt : 0;
     st.speed += (THREE.MathUtils.clamp(real, 0, 16) - st.speed) * Math.min(1, dt * 9);
-    st.phase += (st.s - before) / strideLength(Math.max(st.speed, 1));
+    st.phase += (st.s - before) / raptorStride(Math.max(st.speed, 1));
     const ease = (tau: number) => 1 - Math.exp(-dt / tau);
     st.u += (st.lane * LANE - st.u) * ease(0.055);
     const toGo = (st.lane * LANE - st.u) / LANE;
     const headingTo = THREE.MathUtils.clamp(toGo * 0.8, -0.55, 0.55);
     st.heading += (headingTo - st.heading) * ease(Math.abs(headingTo) > Math.abs(st.heading) ? 0.035 : 0.22);
     const h = heightAt(t);
-    // the pounce: down low with everything spread, and held
+    // the pounce: the last jump of the song, feet first. It lands on the last beat, or it doesn't
     const pounced = t >= COURSE.seconds;
+    const last_ = COURSE.jumps[COURSE.jumps.length - 1].off;
+    if (pounced && st.ending === 'running') {
+      const got = st.stats.reduce((a, x) => a + x.got, 0);
+      const of = st.stats.reduce((a, x) => a + x.of, 0);
+      st.ending = keep.quarry && got >= 0.9 * of && landing() > last_ ? 'caught' : 'away';
+      if (st.ending === 'caught') {
+        st.puff = 0.34;
+        st.shake = 0.3;
+        puff.position.copy(land.place(st.s + 0.5, st.u, 0.3));
+      }
+    }
+    if (pounced) st.endT += dt;
+    const leaping = t > last_ && h > 0.02;
+    st.pounce += ((leaping ? 1 : st.ending === 'caught' ? 0.22 : 0) - st.pounce) * ease(leaping ? 0.09 : 0.16);
+    st.prowl += ((t < COURSE.barT[COURSE.sections[1].bar] - 0.1 ? 1 : 0) - st.prowl) * ease(0.14);
     st.air += ((h > 0.03 ? 1 : 0) - st.air) * ease(0.05);
-    st.slide += (((slidingAt(t) && h <= 0) || pounced ? 1 : 0) - st.slide) * ease(0.05);
+    st.slide += (((slidingAt(t) && h <= 0) || (pounced && st.ending === 'away') ? 1 : 0) - st.slide) * ease(0.05);
     st.fan += ((pounced || t > COURSE.jumps[COURSE.jumps.length - 1].off ? 1 : 0) - st.fan) * ease(0.1);
     st.flinch *= Math.exp(-dt / 0.14);
     st.shake = Math.max(0, st.shake - dt);
@@ -667,8 +701,12 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   const look = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   function draw(dt: number, renderer: THREE.WebGLRenderer) {
-    const y = heightAt(song.at) * JUMP_HEIGHT;
+    // the last leap is a bigger one, and ends on the Protoceratops's back
+    const onTop = st.ending === 'caught' ? smoothstep(0, 0.12, st.endT) * 0.37 : 0;
+    const y = heightAt(song.at) * (JUMP_HEIGHT + 0.55 * st.pounce) + onTop;
     const { s, u } = st;
+    quarry.shown = keep.quarry;
+    quarry.update(dt, song.at, st.clock, pieces, layouts.harder.models.visible ? COURSE.harder.rocks : COURSE.rocks, st.ending, st);
     hero.position.copy(land.place(s, u, y + 0.005));
     hero.quaternion.copy(land.basis(s, 0.8)).multiply(turn.setFromAxisAngle(up, -st.heading));
     const k = (song.at - st.jumpAt) / st.jumpLen;
@@ -684,6 +722,10 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       lean: THREE.MathUtils.clamp((st.lane * LANE - u) / LANE, -1, 1),
       lookYaw: -st.heading * 0.75,
       idle: st.clock,
+      // (on its back, it crouches with its wings spread over it, as a hawk does)
+      prowl: Math.max(st.prowl * (1 - st.air), st.ending === 'caught' ? smoothstep(0.05, 0.4, st.endT) * 0.75 : 0),
+      pounce: st.pounce,
+      tailLow: st.duck,
       blink: Math.max(st.flinch, st.speed < 2 ? blinkAt(st.clock) : 0),
     });
     rig.pose(heroState);
@@ -710,13 +752,16 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       duck = Math.max(duck, 1 - smoothstep(1, 3.6, out));
     }
     st.duck += (duck - st.duck) * (1 - Math.exp(-dt / 0.047));
-    land.place(camS, st.camU, 1.45 + y * 0.22 - 1.05 * st.duck, camera.position);
+    // (after the pounce it comes down and round to the side, to see the two of them)
+    const round = st.ending === 'caught' ? smoothstep(0.1, 1.7, st.endT) : 0;
+    land.place(camS + 0.5 * round, st.camU + 1.75 * round, 1.45 + (y - onTop) * 0.42 - 1.05 * st.duck - 0.45 * round, camera.position);
     if (st.shake > 0) {
       const j = (st.shake / 0.3) * 0.045;
       camera.position.x += Math.sin(st.clock * 47) * j;
       camera.position.y += Math.cos(st.clock * 53) * j;
     }
-    land.place(s + 13, u * 0.3, 0.5 - 0.2 * st.duck, look);
+    const onto = st.ending === 'caught' ? smoothstep(0, 0.75, st.endT) : 0;
+    land.place(s + 13 - 12.6 * onto, u * (0.3 + 0.7 * onto), 0.5 - 0.2 * st.duck, look);
     camera.lookAt(look);
     camera.updateMatrixWorld();
 
@@ -788,6 +833,6 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       draw(st.paused ? 0 : dt, renderer);
     },
   };
-  Object.assign(window, { rrGobi: { get st() { return st; }, song, view, act, play, pause, get events() { return events; }, pieces, land, moods, camera, taken } });
+  Object.assign(window, { rrGobi: { get st() { return st; }, song, view, act, play, pause, get events() { return events; }, pieces, land, moods, camera, taken, quarry } });
   return view;
 }
