@@ -3,12 +3,15 @@
 
     python3 music/ableton/level-2/cut_game.py
 
-Three files in public/music/gobi, all starting at the top of the song:
+Three files in public/music/gobi, starting at the top of the song:
   band.m4a   everything that plays whatever the player does: rhythm guitar, bass, drums, the acid
              line, the pulse, the drone, the wind and the risers (stereo)
   lead.m4a   the lead guitar with its twin, dives and squeals (stereo). The game lets it through
              note by note, as the amber is collected.
   synth.m4a  the canyon's synth lead, four bars of it (mono). Let through the same way.
+  wail-b.m4a, wail-e.m4a
+             the guitar's wail on a hidden find, on B for the first and E for the other two. Apart from
+             the lead, so a find that is passed by makes no sound.
 and song.json: how long they are, and where in the song the synth's file starts.
 
 The frozen tracks are round 1's ("Level 2 Song Project"), at the faders in mix.json, with the lead
@@ -72,6 +75,8 @@ LONG = 65.5   # a longer one, for a note too far up for the others to last
 POUNCE, HELD = 224, 203
 # Drew heard the dropped note here as a pause and kept it: a rest, with no amber (REST in docs/level-2/make-course.mjs).
 REST = [61]
+# The plain notes that stood in for the wail at the finds go too: the wail has that place to itself.
+FINDS = [71, 155, 203]
 
 
 def patch_lead(wav):
@@ -124,7 +129,7 @@ def patch_lead(wav):
         assert pitch[source] == TOP
         lay(beat, clip(source, up, seconds(beat + length[beat]) - seconds(beat) + EDGE), seconds(after(beat)))
     print(f'{len(high)} notes over the guitar\'s top put in, and the pounce\'s')
-    for beat in REST:
+    for beat in REST + FINDS:
         lay(beat, [], seconds(after(beat)))
 
     held = clip(HELD, 2, 9)
@@ -151,6 +156,65 @@ def patch_lead(wav):
     os.remove(raw)
 
 
+def squeal(lead_wav, out, up):
+    """The wail: Drew's pick, "2. Squeal", from the page of real-guitar wails (2026-12-17). The held E
+    under the third find, gone round so that it lasts, played faster: bent up a semitone into a pitch
+    `up` semitones over that E, with a wide shake, pushed a little sharp, and one echo."""
+    raw = f'{out}.f32'
+    run(['-ss', f'{seconds(HELD) - 0.004:.6f}', '-t', '0.60', '-i', lead_wav, '-f', 'f32le', '-ac', '2', '-ar', str(SR), raw])
+    x = array.array('f')
+    with open(raw, 'rb') as f:
+        x.frombytes(f.read())
+    held = [(x[2 * i], x[2 * i + 1]) for i in range(len(x) // 2)]
+    tune = [a + b for a, b in held]
+    end, over = len(held) - int(0.01 * SR), int(0.06 * SR)
+    best = max(range(int(0.12 * SR), int(0.24 * SR)), key=lambda s: sum(tune[s + i] * tune[end - over + i] for i in range(0, over, 2)))
+    tone = held[:end]
+    while len(tone) < 5 * SR:
+        join = len(tone) - over
+        for i in range(over):
+            k = i / over
+            tone[join + i] = tuple(tone[join + i][c] * (1 - k) + held[best + i][c] * k for c in (0, 1))
+        tone += held[best + over:end]
+
+    def ease(v):
+        v = max(0.0, min(1.0, v))
+        return v * v * (3 - 2 * v)
+
+    long, grit = 1.1, 7.2
+    p, made = 0.0, []
+    for i in range(int(long * SR)):
+        t = i / SR
+        j = int(p)
+        f = p - j
+        frame = []
+        for c in (0, 1):
+            y0, y1, y2, y3 = (tone[max(0, j + d)][c] for d in (-1, 0, 1, 2))
+            frame.append(y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0))))
+        swell = min(1, t / 0.002) * min(1, max(0.0, (long - t) / 0.16))
+        made.append([math.tanh(grit * v) / grit * swell for v in frame])
+        shake = 0.6 * ease((t - 0.12) / 0.35) * math.sin(2 * math.pi * 6.3 * (t - 0.12))
+        p += 2 ** ((up - 1 + ease(t / 0.1) + shake + 0.5 * ease((t - 0.5) / 0.5)) / 12)
+    k = math.exp(-2 * math.pi * 6500 / SR)
+    for _ in range(2):
+        y = [0.0, 0.0]
+        for i, frame in enumerate(made):
+            y = [(1 - k) * frame[c] + k * y[c] for c in (0, 1)]
+            made[i] = y
+    n = int(0.7 * SR)
+    level = 10 ** (-18.5 / 20) / math.sqrt(sum(a * a + b * b for a, b in made[:n]) / (2 * n))
+    made = [[v * level for v in frame] for frame in made] + [[0.0, 0.0]] * int(0.5 * SR)
+    back = int(0.33 * SR)
+    a = array.array('f')
+    for i, frame in enumerate(made):
+        a.extend(frame[c] + (0.2 * made[i - back][c] if i >= back else 0.0) for c in (0, 1))
+    with open(raw, 'wb') as f:
+        a.tofile(f)
+    r = run(['-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', raw, '-c:a', 'pcm_s24le', out])
+    assert r.returncode == 0, r.stderr[-900:]
+    os.remove(raw)
+
+
 def encode(wav, name, rate):
     out = f'{OUT}/{name}.m4a'
     subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', str(rate), '-q', '127', wav, out], check=True)
@@ -169,6 +233,8 @@ def main():
     stalk = seconds(SONG['sections'][1]['at']) - 0.01
     hush = f",volume='if(lt(t,{stalk:.4f}),{HUSH},1)':eval=frame"
     mix([(freeze_file(n), gain(n, LEAD_UP) + hush) for n in ('Lead guitar: 5150 Fuzz', 'Twin guitar: 5150 Fuzz')], f'{work}/lead.wav', 2)
+    squeal(f'{work}/lead.wav', f'{work}/wail-b.wav', 7)
+    squeal(f'{work}/lead.wav', f'{work}/wail-e.wav', 12)
     patch_lead(f'{work}/lead.wav')
     notes = SONG['parts']['synthLead']
     start = seconds(notes[0]['at']) - 0.25
@@ -177,6 +243,8 @@ def main():
     encode(f'{work}/band.wav', 'band', 160000)
     encode(f'{work}/lead.wav', 'lead', 144000)
     encode(f'{work}/synth.wav', 'synth', 80000)
+    encode(f'{work}/wail-b.wav', 'wail-b', 144000)
+    encode(f'{work}/wail-e.wav', 'wail-e', 144000)
     json.dump({'script': SONG['script'], 'seconds': LENGTH, 'synthAt': round(start, 4), 'synthSeconds': round(length, 4)}, open(f'{OUT}/song.json', 'w'))
     for f in os.listdir(work):
         os.remove(f'{work}/{f}')

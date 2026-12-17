@@ -57,7 +57,7 @@ Built to answer what the song page couldn't: how the speed and the canyon feel t
 **What changed:**
 - `song.ts`: `at` is now what is being *heard*. `lag` is the phone's reported `outputLatency` (plus a hand-set nudge), and the picture is held back by it. `run.ts` asks for the tune `lag` + 50 ms ahead (`ask`) and judges when it is heard (`judge`). The runner is drawn 0.5 m (`REACH`) short of where the song is, so the chest meets the amber.
 - A piece counts if the runner was in its lane up to 0.13 s before, or gets there up to 0.13 s after. Pieces lost to a bump shrink away.
-- `wail.ts`: the song page's own Squeal through its fuzz amp, made once when the song loads. Synthesized, not his Ableton guitar.
+- `wail.ts`: the song page's own Squeal through its fuzz amp, made once when the song loads. Synthesized, not his Ableton guitar. (Replaced the next day, below.)
 - Harder middle: `HARDER` in `make-course.mjs`. Same notes, jumps, slides and finds; 40 lane changes in the sprint and canyon instead of 21, 14 of them on the beat inside a line; 35 rocks in the level instead of 17. The default, with a switch on the pause sheet ("Middle, next start").
 - Storm: haze doubled, glows bigger and drawn through the ground, obstacles show from about 10 m. The dust lifts just before the canyon.
 - Canyon: the trail goes down a ramp, about 6 m under the desert. The walls are the sides of that cut, with a ledge of sand at the desert's level and separate blocks of rock above it. Half-width 2.5 m (was 2.75), 3.1 m in the last run (was 3.5).
@@ -71,6 +71,12 @@ Built to answer what the song page couldn't: how the speed and the canyon feel t
 - `cut_game.py` now makes each missing note from a clean top E in the same recording, played faster (1 to 5 semitones), and the pounce's from the held E under the third find, gone round and faded. The pause (beat 61) is silent in the file, and `REST` in `make-course.mjs` takes its piece out: 320 pieces now, 81 in the sprint.
 - Checked by measuring the pitch and level of all 297 notes in the finished file, and the robot's clean run on both layouts. Not heard by anyone.
 - **Drew's Live editing set still has the gaps**, since it uses the same guitar. Stems cut from it would need the same repair, or a guitar that goes up to the A.
+
+**Drew on builds 88 and 89 (2026-12-17), on Bluetooth headphones:** guitar in time; no amber missed; the harder middle, the canyon and the night sky "right"; the repaired notes "fine for now". The wail: "I'd rather it be the real guitar". The storm's amber was "glowing insanely bright now, and even glowing right through obstacles". And "a LOT of notes are getting dropped now... especially bad in the middle section... choppy and broken up".
+- **Dropped notes, a fault of build 88:** Bluetooth's lag is about 0.2 s, so the tune is asked for that long before a piece is reached, often before its swipe or jump, and `ask` shut the tune whenever the runner wasn't there yet. Simulated with a player who collects all 320: 57 silent and 32 clipped at 0.2 s, 0 and 7 at the speaker's 0.03 s. **Any change to the timing has to be tried at 0.2 s as well as 0.03, by measuring how much of each collected note is let through.** The robot's score says nothing about it.
+- Now the player is trusted (`st.form`): after a piece is got, the next is let through in advance, and the tune is shut only once a piece has been missed by 0.04 s (`SHUT`). All 320 play whole at 0.03, 0.2 and 0.3 s. The price: a miss is heard late by the phone's lag. Drew was told, and said yes.
+- **The storm's glow:** softer, narrower over jumps, and hidden by what stands in front (`makeGlowField` has a `toward` that stops the ground slicing it without drawing it over everything).
+- **The wail is the real guitar:** Drew picked "2. Squeal" from a page of three made from the Ableton guitar's held E, each playable in the song (private, https://claude.ai/artifact/3Yz2Y6bjqiWENqy5imNAn6). `cut_game.py` makes it (`wail-b.m4a`, `wail-e.m4a`), the plain notes at the finds are gone, and `wail.ts` with them. A better one would be played in Live, with the bend ahead of the amp.
 
 **Open:** the stalk's pace waits for the Protoceratops.
 

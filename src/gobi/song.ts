@@ -16,8 +16,6 @@
 // `lag` is that, and the picture is held back by it, so a note is heard as its amber is reached.
 // Whoever opens the gates has to do it at least `lag` ahead of `at`.
 
-import { renderWail } from './wail';
-
 interface Sheet {
   seconds: number;
   synthAt: number;
@@ -26,8 +24,8 @@ interface Sheet {
 type Tune = 'lead' | 'synth';
 
 const FILES = ['band', 'lead', 'synth'] as const;
-/** The pitches of the three finds' wails, in the order they come (the song page's). */
-const WAILS = [95, 100, 100];
+/** The three finds' wails, in the order they come: the guitar's squeal, on B and then on E. */
+const WAILS = ['wail-b', 'wail-e', 'wail-e'] as const;
 
 export class Song {
   /** Seconds from the top of the song. */
@@ -48,8 +46,8 @@ export class Song {
   lag = 0;
   /** Added to the lag by hand, in seconds (the pause sheet's Sound timing). */
   nudge = 0;
-  /** The hidden finds' wails, by pitch. */
-  private wails = new Map<number, AudioBuffer>();
+  /** The hidden finds' wails. */
+  private wails = new Map<string, AudioBuffer>();
   private wailing: AudioBufferSourceNode | null = null;
   private rolling = false;
   private playing = false;
@@ -130,14 +128,15 @@ export class Song {
         if (!this.ctx) this.build();
         const ctx = this.ctx!;
         // (the old callback form too: some iPhones only have that one)
-        const [band, lead, synth] = await Promise.all((files as ArrayBuffer[]).map((d) => new Promise<AudioBuffer>((resolve, reject) => void ctx.decodeAudioData(d, resolve, reject)?.catch?.(reject))));
+        const unpack = (d: ArrayBuffer) => new Promise<AudioBuffer>((resolve, reject) => void ctx.decodeAudioData(d, resolve, reject)?.catch?.(reject));
+        const [band, lead, synth] = await Promise.all((files as ArrayBuffer[]).map(unpack));
         // The encoder puts a twentieth of a second of nothing at the front, which a decoder is meant
         // to take off again. One that leaves it on gives a longer sound: skip it then.
         this.skip = band.duration - (sheet as Sheet).seconds > 0.03 ? 2112 / 44100 : 0;
         this.sheet = sheet as Sheet;
         this.buffers = { band, lead, synth };
         // (no wail is not worth losing the song over)
-        for (const midi of WAILS) void renderWail(ctx.sampleRate, midi).then((b) => this.wails.set(midi, b), () => undefined);
+        for (const name of new Set(WAILS)) void get(`${name}.m4a`).then((r) => r.arrayBuffer()).then(unpack).then((b) => this.wails.set(name, b), () => undefined);
       } catch {
         this.loading = null; // try again next time the level is opened
       }
@@ -255,6 +254,13 @@ export class Song {
     this.gates[which].gain.setTargetAtTime(open ? 1 : 0, when, open ? 0.002 : 0.007);
   }
 
+  /** Forget what has been asked of the tune but not played yet. It stays as it is, open or shut, until asked again. */
+  forget() {
+    const ctx = this.ctx;
+    if (!ctx || !this.rolling) return;
+    for (const gate of Object.values(this.gates)) gate.gain.cancelScheduledValues(ctx.currentTime);
+  }
+
   /** Shut the tune now, and forget what was asked of it from here on (a bump). */
   hush() {
     const ctx = this.ctx;
@@ -274,7 +280,7 @@ export class Song {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(this.bus);
-    src.start(Math.max(ctx.currentTime, this.top + t));
+    src.start(Math.max(ctx.currentTime, this.top + t - 0.004), this.skip);
     src.onended = () => src.disconnect();
     this.wailing = src;
     this.sources.push(src);

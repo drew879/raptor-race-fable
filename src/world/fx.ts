@@ -389,7 +389,11 @@ export function makeContactShadow(width: number, length: number, strength = 0.5)
 }
 
 /** Many soft glows drawn in one call (one per amber piece). Scale an instance to zero to hide it. */
-export function makeGlowField(count: number, color: THREE.ColorRepresentation, strength = 1): THREE.InstancedMesh {
+/**
+ * `toward` (meters) draws each glow as if it were that much nearer the eye, so the ground it hangs
+ * over doesn't slice it in a line, while anything standing further in front still hides it.
+ */
+export function makeGlowField(count: number, color: THREE.ColorRepresentation, strength = 1, toward = 0): THREE.InstancedMesh {
   const mat = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color(color) }, uStrength: { value: strength } },
     vertexShader: /* glsl */ `
@@ -401,6 +405,8 @@ export function makeGlowField(count: number, color: THREE.ColorRepresentation, s
         vec4 mv = viewMatrix * center;
         mv.xy += position.xy * size;
         gl_Position = projectionMatrix * mv;
+        ${toward ? `vec4 nearer = projectionMatrix * vec4(mv.xy, mv.z + ${toward.toFixed(2)}, 1.0);
+        gl_Position.z = nearer.z / nearer.w * gl_Position.w;` : ''}
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor; uniform float uStrength; varying vec2 vUv;

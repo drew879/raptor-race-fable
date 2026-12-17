@@ -41,6 +41,8 @@ const AHEAD = 0.05;
 // after: anything the runner is seen to touch. A piece caught late opens the tune late, that once.
 const JUST_LEFT = 0.13;
 const LATE = 0.13;
+/** A piece not had this long after it was reached shuts the tune (and opens it again if it is caught after all). */
+const SHUT = 0.04;
 /** A slide may start this late at the first arch. */
 const LATE_SLIDE = 0.06;
 /** Seconds of notes a bump costs. */
@@ -180,7 +182,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     mat.uniforms.uGemHeart.value.set(...heart);
     mat.uniforms.uGemEdge.value.set(...edge);
     const mesh = new THREE.InstancedMesh(gem, mat, NEAR);
-    const halo = makeGlowField(NEAR, glow, 0.42);
+    const halo = makeGlowField(NEAR, glow, 0.42, 0.45);
     mesh.frustumCulled = halo.frustumCulled = false;
     halo.renderOrder = 3;
     scene.add(mesh, halo);
@@ -208,18 +210,18 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       const k = p.kind === 'find' ? strands.find : p.synth ? strands.synth : strands.amber;
       if (k.n >= NEAR) continue;
       k.mesh.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size * left)));
-      // in the storm the glow swells, since it is all there is to steer by, and dies away with distance
+      // In the storm the glow is a little wider, and dies away with distance. Over a jump the pieces
+      // stand so close that their glows add up, so there it is narrower instead.
       const far = on(p.m) - s;
-      const glow = 1 + stormy * ((p.kind === 'run' ? 0.15 : 1.15) * (1 - smoothstep(16, 46, far)) - smoothstep(34, 60, far));
+      const glow = 1 + stormy * ((p.kind === 'run' ? -0.3 : 0.45) * (1 - smoothstep(16, 46, far)) - smoothstep(34, 60, far));
       k.halo.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size * 4.3 * left * glow)));
       k.n++;
     }
     for (const k of Object.values(strands)) {
       k.mesh.count = k.halo.count = k.n;
       k.mesh.visible = k.halo.visible = k.n > 0;
-      const halo = k.halo.material as THREE.ShaderMaterial;
-      halo.uniforms.uStrength.value = 0.42 + 0.22 * stormy;
-      halo.depthTest = stormy < 0.05; // (the big glows would be cut off in a line where they meet the ground)
+      // (the dust is already pale, and a glow is added to it: less goes a long way)
+      (k.halo.material as THREE.ShaderMaterial).uniforms.uStrength.value = 0.42 - 0.14 * stormy;
       k.mesh.instanceMatrix.needsUpdate = k.halo.instanceMatrix.needsUpdate = true;
     }
   }
@@ -276,6 +278,10 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     ask: 0,
     /** Reached and not got, but still near enough to be: places in `events`. */
     open: [] as number[],
+    /** Whether the last piece reached was got. While it was, the next is taken to be on its way. */
+    form: true,
+    /** The find whose wail has been asked for. */
+    wailed: -1,
     /** The section it was started from, and the moment scoring begins. */
     from: 0,
     scoreFrom: 0,
@@ -365,6 +371,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     hud.setPaused(yes);
     if (yes) song.pause();
     else {
+      st.wailed = -1;
       askAgain(st.next); // (what had been asked for went with the sound)
       song.resume();
     }
@@ -446,21 +453,32 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
 
   /** Forget what was said of the events from place `n` on, and ask again. */
   function askAgain(n: number) {
+    song.forget();
     for (let i = n; i < st.ask; i++) said[i] = Say.Nothing;
     st.ask = Math.min(st.ask, n);
   }
 
-  /** Ask for the tune a little ahead: let through if things stand well, shut if not. */
+  /**
+   * Ask for the tune a little ahead. Over Bluetooth that is a fifth of a second and more, before the
+   * swipe or the jump for a piece has been made. So a player who has been getting them is trusted to
+   * get this one too, and the tune is only shut once a piece is really missed: that miss is heard
+   * late by the phone's lag, where the other way round every swipe cost a note that had been earned.
+   */
   function ask(t: number) {
     for (; st.ask < events.length && events[st.ask].t <= t; st.ask++) {
       const e = events[st.ask];
       if (e.type === 'piece') {
-        const yes = has(e.p, e.t, 0);
+        const sure = has(e.p, e.t, 0);
+        const yes = sure || (st.form && e.t >= st.stunTo);
         said[st.ask] = yes ? Say.Yes : Say.NotYet;
         song.tune(voice(e.p), yes, e.t);
-        if (yes && e.p.kind === 'find') song.wail(FINDS.indexOf(e.i), e.t);
+        // A wail is only let off on trust where the lag is long (Bluetooth), and would otherwise be late.
+        if ((sure || (yes && song.lag > 0.1)) && e.p.kind === 'find' && st.wailed !== e.i) {
+          song.wail(FINDS.indexOf(e.i), e.t);
+          st.wailed = e.i;
+        }
       } else if (e.type === 'in') {
-        const yes = slidingAt(e.t) && heightAt(e.t) < 0.3;
+        const yes = (slidingAt(e.t) && heightAt(e.t) < 0.3) || (st.form && e.t >= st.stunTo);
         said[st.ask] = yes ? Say.Yes : Say.NotYet;
         song.tune('lead', yes, e.t); // (the guitar's dive over a slide)
       }
@@ -477,6 +495,8 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       const e = events[n];
       if (e.type === 'piece') taken[e.i] = 3;
     }
+    st.form = false;
+    st.wailed = -1; // (hushed with the rest)
     askAgain(st.next);
     st.flinch = 1;
     st.shake = 0.3;
@@ -491,6 +511,12 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   function take(e: Event & { type: 'piece' }) {
     taken[e.i] = 1;
     st.spark = 1;
+    if (e.p.kind === 'find' && st.wailed !== e.i) song.wail(FINDS.indexOf(e.i), song.at);
+    if (!st.form) {
+      // back on it: what was asked for while it was off is asked for again
+      st.form = true;
+      askAgain(st.next);
+    }
     if (e.p.kind === 'find') {
       st.found[FINDS.indexOf(e.i)] = true;
       hud.setFinds(st.found);
@@ -514,10 +540,22 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
           if (taken[e.i] === 0) taken[e.i] = 2;
           return false;
         }
-        if (!has(e.p, t)) return true;
+        if (!has(e.p, t)) {
+          if (t > e.t + SHUT && said[n] === Say.Yes) {
+            // really missed, as far as can be told
+            said[n] = Say.NotYet;
+            st.form = false;
+            askAgain(st.next);
+            song.tune(voice(e.p), false, t);
+            if (st.wailed === e.i) {
+              song.unwail();
+              st.wailed = -1;
+            }
+          }
+          return true;
+        }
         take(e);
-        song.tune(voice(e.p), true, t);
-        if (e.p.kind === 'find') song.wail(FINDS.indexOf(e.i), t);
+        if (said[n] !== Say.Yes) song.tune(voice(e.p), true, t);
         return false;
       }
       if (slidingAt(t) && heightAt(t) < 0.3) {
@@ -536,16 +574,10 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
         const stats = statsOf(e);
         if (stats && e.p.kind !== 'find') stats.of++;
         // (asked for a moment ago; since then the runner may have moved off, or run into something)
-        const yes = has(e.p, e.t);
-        if (yes) take(e);
-        else st.open.push(n);
-        if (yes !== (said[n] === Say.Yes)) {
-          song.tune(voice(e.p), yes, t);
-          if (e.p.kind === 'find') {
-            if (yes) song.wail(FINDS.indexOf(e.i), t);
-            else song.unwail();
-          }
-        }
+        if (has(e.p, e.t)) {
+          take(e);
+          if (said[n] !== Say.Yes) song.tune(voice(e.p), true, t);
+        } else st.open.push(n);
       } else if (e.type === 'log') {
         if (heightAt(e.t) < 0.3) bump(e.t, statsOf(e));
       } else if (e.type === 'rock') {
