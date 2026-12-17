@@ -361,8 +361,8 @@ def rock_arch(seed=21):
         t = i / (n - 1)
         x = lerp(-2.25, 2.25, t)
         e = abs(x) / 2.25
-        low = 0.63 + 0.05 * math.sin(x * 2.1 + w) - 1.0 * smoothstep(0.66, 0.94, e)           # the underside, down to the ground at each foot
-        high = 1.17 + 0.13 * math.sin(x * 1.7 + 1 + w) + 0.06 * math.sin(x * 4.1 + w) + (0.10 * x if seed != 21 else 0) - 0.50 * smoothstep(0.82, 1.0, e)
+        low = 0.675 + 0.05 * math.sin(x * 2.1 + w) - 1.0 * smoothstep(0.66, 0.94, e)           # the underside, down to the ground at each foot
+        high = 1.21 + 0.13 * math.sin(x * 1.7 + 1 + w) + 0.06 * math.sin(x * 4.1 + w) + (0.10 * x if seed != 21 else 0) - 0.50 * smoothstep(0.82, 1.0, e)
         depth = 0.34 + 0.22 * smoothstep(0.6, 1, e)
         ring = []
         for j in range(around):
@@ -406,7 +406,7 @@ def leaning_tree(seed=23):
     g = Geo()
     q = random.Random(seed)
     tilt = q.choice((-1, 1)) * q.uniform(0.10, 0.17)
-    trunk = [Vector((x, q.uniform(-0.06, 0.06), 0.905 + tilt * x * 0.42 + 0.03 * math.sin(x * 2 + seed))) for x in (-2.5, -1.2, 0.0, 1.2, 2.5)]
+    trunk = [Vector((x, q.uniform(-0.06, 0.06), 0.95 + tilt * x * 0.42 + 0.03 * math.sin(x * 2 + seed))) for x in (-2.5, -1.2, 0.0, 1.2, 2.5)]
     driftwood(g, trunk if tilt > 0 else trunk[::-1], 0.272, 0.205, seed, around=14, n=30)
     for k in range(5 + seed % 2):
         x = q.uniform(-2.0, 2.0)
@@ -426,13 +426,13 @@ def shrub(seed=31, size=1.0, dry=0.3):
     """A joint-fir: a low bush of thin green stems with hardly a leaf. Their kind is as old as this."""
     g = Geo()
     rnd = random.Random(seed)
-    for i in range(int(46 * size) + 8):
+    for i in range(int(26 * size) + 6):
         a, out = rnd.uniform(0, 6.283), rnd.random() ** 0.7
         d = Vector((math.cos(a) * out * 0.95, math.sin(a) * out * 0.95, 1.0)).normalized()
         ln = size * rnd.uniform(0.26, 0.48) * (1.1 - 0.35 * out)
         c0, c1 = (mix(SAGE, WOOD_DARK, 0.4), mix(SAGE_PALE, STRAW, rnd.random())) if rnd.random() > dry else (WOOD_DARK, STRAW)
         b = Vector((math.cos(a) * 0.07 * size * out, math.sin(a) * 0.07 * size * out, -0.02))
-        g.blade(b, d, Vector((-math.sin(a), math.cos(a), 0.2)), ln, lambda t: 0.0085 * size * (1 - 0.72 * t), lambda t, s, c0=c0, c1=c1: mix(c0, c1, t), 'foliage_horsetail', segs=3,
+        g.blade(b, d, Vector((-math.sin(a), math.cos(a), 0.2)), ln, lambda t: 0.0125 * size * (1 - 0.72 * t), lambda t, s, c0=c0, c1=c1: mix(c0, c1, t), 'foliage_horsetail', segs=2,
                 droop=rnd.uniform(-0.2, 0.5), sway=(0.0, 0.5), phase=rnd.random())
     return g
 
@@ -444,7 +444,7 @@ def scree(seed=32):
     for k in range(6):
         r = rnd.uniform(0.07, 0.22)
         a, d = rnd.uniform(0, 6.283), rnd.uniform(0.0, 0.42)
-        worn(g, seed + k, r * rnd.uniform(0.8, 1.4), lambda t, r=r: (r * math.sqrt(max(0.06, 1 - t * t * 0.85)), r * 0.85 * math.sqrt(max(0.06, 1 - t * t * 0.85))), rows=6, around=12, cuts=6, at=(math.cos(a) * d, math.sin(a) * d), rough=0.3, ledge=0.0,
+        worn(g, seed + k, r * rnd.uniform(0.8, 1.4), lambda t, r=r: (r * math.sqrt(max(0.06, 1 - t * t * 0.85)), r * 0.85 * math.sqrt(max(0.06, 1 - t * t * 0.85))), rows=4, around=9, cuts=5, at=(math.cos(a) * d, math.sin(a) * d), rough=0.3, ledge=0.0,
              per=0.4, base=-0.04)
     return g
 

@@ -14,11 +14,59 @@ import { CANYON_FROM, type Desert } from './land';
 const SKELETON = { s: 70, u: 6.4 };
 const NEST = { s: startOf('sprint') + 92, u: -3.4 };
 
-/** Colors that turn level 1's blue-black runner into a rust-brown cousin from the Gobi. */
-const COUSIN: Partial<Record<Role, [number, number, number]>> = { feather: [5.2, 1.9, 0.72], skin: [2.0, 1.3, 0.9] };
+/** Level 1's blue-black runner, repainted as a brown and cream cousin from the Gobi: from its darkest feathers to its palest. */
+const COUSIN = ['#4a2a1c', '#8d5231', '#c98d52', '#f3e0b6'].map((h) => new THREE.Color(h));
+function repaint(geometry: THREE.BufferGeometry) {
+  const paint = geometry.getAttribute('aPaint') as THREE.BufferAttribute;
+  const c = new THREE.Color();
+  const out = new Float32Array(paint.count * 4);
+  for (let i = 0; i < paint.count; i++) {
+    const [r, g, b] = [paint.getX(i), paint.getY(i), paint.getZ(i)];
+    const k = Math.min(2.999, Math.sqrt(0.3 * r + 0.6 * g + 0.1 * b) * 3.3);
+    c.copy(COUSIN[Math.floor(k)]).lerp(COUSIN[Math.floor(k) + 1], k % 1);
+    out.set([c.r, c.g, c.b, paint.itemSize > 3 ? paint.getW(i) : 1], i * 4);
+  }
+  geometry.setAttribute('aPaint', new THREE.BufferAttribute(out, 4));
+}
+
+/**
+ * Things set out along the trail, kept in lengths of it, so that only the lengths in sight are drawn.
+ * (Every copy of a model is otherwise drawn all the time, however far off it is.)
+ */
+export class Strips {
+  private lengths = new Map<number, { group: THREE.Group; from: number; to: number; list: Map<string, Placement[]> }>();
+
+  constructor(
+    private long: number,
+    private ahead: number,
+  ) {}
+
+  add(name: string, s: number, p: Placement) {
+    const k = Math.floor(s / this.long);
+    let part = this.lengths.get(k);
+    if (!part) this.lengths.set(k, (part = { group: new THREE.Group(), from: k * this.long, to: (k + 1) * this.long, list: new Map() }));
+    const list = part.list.get(name);
+    if (list) list.push(p);
+    else part.list.set(name, [p]);
+  }
+
+  build(scene: THREE.Object3D, kit: Kit, shadow: boolean) {
+    for (const part of this.lengths.values()) {
+      for (const [name, list] of part.list) part.group.add(instances(kit, name, list, shadow));
+      scene.add(part.group);
+    }
+  }
+
+  show(s: number) {
+    for (const part of this.lengths.values()) part.group.visible = part.to > s - 10 && part.from < s + this.ahead;
+  }
+}
 
 export class Scenery {
-  private sitter: { rig: HeroRig; group: THREE.Group; mats: [THREE.ShaderMaterial, Role][] };
+  private small = new Strips(30, 105);
+  private stones = new Strips(40, 130);
+  private big = new Strips(60, 260);
+  private sitter: { rig: HeroRig; group: THREE.Group };
   private flock: { group: THREE.Group; wings: THREE.Mesh[]; at: number }[] = [];
   private state: HeroState = { phase: 0, speed: 0, run: 0, air: 0, airTilt: 0, slide: 0, lean: 0, sit: 1 };
   private tmp = new THREE.Vector3();
@@ -32,10 +80,8 @@ export class Scenery {
       tilt: land.basis(s, 0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)),
       tint,
     });
-    const put = (name: string, list: Placement[], shadow = true) => list.length && scene.add(instances(props, name, list, shadow));
 
     // bushes, in loose patches out on the dunes, and a few where sand has gathered in the canyon
-    const bushes: Record<'shrub_a' | 'shrub_b', Placement[]> = { shrub_a: [], shrub_b: [] };
     for (let s = -6; s < END_S + 70; s += 1.1) {
       const walled = s > CANYON_FROM - 8;
       const patch = vnoise(s * 0.055, 3.3);
@@ -43,13 +89,10 @@ export class Scenery {
       const side = rnd() < 0.5 ? -1 : 1;
       const u = walled ? 1.95 + rnd() * 0.35 : 2.1 + 12 * rnd() ** 1.7;
       const tone = 0.8 + rnd() * 0.45;
-      bushes[rnd() < 0.6 ? 'shrub_a' : 'shrub_b'].push(at(s, side * u, (walled ? 0.6 : 0.8) + rnd() * 0.7 + u * 0.03, rnd() * 6.28, 0, new THREE.Color(tone, tone, tone * 0.95)));
+      this.small.add(rnd() < 0.6 ? 'shrub_a' : 'shrub_b', s, at(s, side * u, (walled ? 0.6 : 0.8) + rnd() * 0.7 + u * 0.03, rnd() * 6.28, 0, new THREE.Color(tone, tone, tone * 0.95)));
     }
-    put('shrub_a', bushes.shrub_a, false);
-    put('shrub_b', bushes.shrub_b, false);
 
     // broken stone: scattered in the open, gathered under the walls
-    const stone: Placement[] = [];
     for (let s = -4; s < END_S + 70; s += 2.1) {
       const walled = s > CANYON_FROM - 8;
       if (rnd() > (walled ? 0.62 : 0.5)) continue;
@@ -57,21 +100,20 @@ export class Scenery {
       const u = walled ? 2.0 + rnd() * 0.5 : 2.0 + 12 * rnd() ** 1.8;
       const size = walled ? 0.45 + rnd() * 0.5 : 0.5 + rnd() * 0.8 + u * 0.05;
       const tone = 0.85 + rnd() * 0.3;
-      stone.push(at(s, side * u, size, rnd() * 6.28, 0.06, new THREE.Color(tone, tone * (walled ? 0.85 : 1), tone * (walled ? 0.78 : 1))));
+      this.stones.add('scree', s, at(s, side * u, size, rnd() * 6.28, 0.06, new THREE.Color(tone, tone * (walled ? 0.85 : 1), tone * (walled ? 0.78 : 1))));
     }
-    put('scree', stone);
-
-    put('skeleton', [at(SKELETON.s, SKELETON.u, 1.25, 0.42, 0.12)]);
-    put('nest', [at(NEST.s, NEST.u, 1.15, 0.3, 0.0)]);
+    this.big.add('skeleton', SKELETON.s, at(SKELETON.s, SKELETON.u, 1.25, 0.42, 0.12));
+    this.big.add('nest', NEST.s, at(NEST.s, NEST.u, 1.15, 0.3, 0.0));
+    this.small.build(scene, props, false);
+    this.stones.build(scene, props, true);
+    this.big.build(scene, props, true);
 
     // the cousin on its nest: level 1's runner, sitting, in other colors and a size up
-    const mats: [THREE.ShaderMaterial, Role][] = [];
     for (const mesh of cousin.meshes) {
       const role = (mesh.material as THREE.ShaderMaterial).userData.role as Role;
       if (role === 'eye') continue;
-      const mat = paintMaterial(role);
-      mesh.material = mat;
-      mats.push([mat, role]);
+      repaint(mesh.geometry);
+      if (role === 'feather') mesh.material = paintMaterial('feather_warm');
     }
     const group = new THREE.Group();
     const rig = new HeroRig(cousin);
@@ -80,7 +122,7 @@ export class Scenery {
     group.quaternion.copy(land.basis(NEST.s, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.9));
     group.scale.setScalar(1.3);
     scene.add(group);
-    this.sitter = { rig, group, mats };
+    this.sitter = { rig, group };
 
     // the tracks: four feet, the front ones smaller, wandering up to where it stands
     const prints: THREE.Matrix4[] = [];
@@ -104,12 +146,8 @@ export class Scenery {
     }
   }
 
-  /** Put the colors back on: a change of style clears them. */
-  enter() {
-    for (const [mat, role] of this.sitter.mats) (mat.uniforms.uTint.value as THREE.Color).setRGB(...(COUSIN[role] ?? [1, 1, 1]));
-  }
-
   update(clock: number, s: number, camera: THREE.Camera, sun: THREE.Vector3, night: boolean) {
+    for (const strip of [this.small, this.stones, this.big]) strip.show(s);
     const near = Math.abs(NEST.s - s) < 130;
     this.sitter.group.visible = near && s < NEST.s + 6;
     if (this.sitter.group.visible) {

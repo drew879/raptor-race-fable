@@ -27,7 +27,7 @@ import { makeGobiHud } from './hud';
 import { CANYON_FROM, Desert } from './land';
 import { Moods } from './moods';
 import { Quarry, STANDS, type Ending } from './quarry';
-import { Scenery } from './scenery';
+import { Scenery, Strips } from './scenery';
 import type { Song } from './song';
 
 import propsUrl from '../assets/models/props.glb?url';
@@ -127,13 +127,14 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       return pick;
     };
   };
-  const place = (list: Map<string, Placement[]>) => {
+  const place = (list: Strips) => {
     const group = new THREE.Group();
-    for (const [name, at] of list) group.add(instances(desert, name, at, true));
+    list.build(group, desert, true);
     scene.add(group);
+    strips.push(list);
     return group;
   };
-  const add = (list: Map<string, Placement[]>, name: string, p: Placement) => void (list.get(name) ?? list.set(name, []).get(name)!).push(p);
+  const strips: Strips[] = [];
   /** Redder down in the canyon, a little lighter or darker each. */
   const stained = (s: number) => {
     const red = smoothstep(CANYON_FROM - 10, CANYON_FROM + 20, s);
@@ -142,13 +143,13 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   };
 
   // over: a dead tree, a bed of rock, a giant's back bones, a row of stones
-  const across = new Map<string, Placement[]>();
+  const across = new Strips(50, 230);
   const nextJump = bag(['jump_tree', 'jump_ledge', 'jump_bones', 'jump_stones'], 2);
   COURSE.jumps.forEach((j, i) => {
     const name = i === 0 ? 'jump_tree' : nextJump();
     const p = turned(level(on(j.m), (rnd() - 0.5) * 0.3), (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.1);
     if (name === 'jump_ledge' || name === 'jump_stones') p.tint = stained(on(j.m));
-    add(across, name, p);
+    across.add(name, on(j.m), p);
   });
   // under: ribs in the open and once more by moonlight, bridges of rock in the canyon, a leaning tree.
   // A slide lasts six sixteenths: something at its mouth and again toward its end. The last stands a
@@ -165,7 +166,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       const which = !ribs && k ? `${name}2` : name;
       const p = ribs ? level(s, 0, 0, 1 + 0.06 * Math.sin(k * 2)) : turned(level(s, 0), (k % 2 ? Math.PI : 0) + (rnd() - 0.5) * 0.08);
       if (name === 'slide_arch') p.tint = stained(s);
-      add(across, which, p);
+      across.add(which, s, p);
     });
   });
   place(across);
@@ -173,7 +174,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   // Round: seven kinds of standing rock. Two layouts of the middle: the song page's, and a harder
   // one with the same notes (docs/level-2/make-course.mjs).
   const placeRocks = (list: Rock[]) => {
-    const out = new Map<string, Placement[]>();
+    const out = new Strips(50, 230);
     const next = bag(['go_hoodoo', 'go_spire', 'go_slab', 'go_stack', 'go_split', 'go_pitted', 'go_stump'], 4);
     let wide = 0;
     for (const r of list) {
@@ -181,13 +182,13 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       const [a, b] = [...r.lanes].sort((x, y) => x - y);
       if (b !== undefined && b - a === 1 && wide++ % 2 === 0) {
         // two lanes side by side: every other time one broad rock fills both
-        add(out, 'go_ridge', { ...turned(level(s, ((a + b) / 2) * LANE, -0.04, 1, 0), (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.24), tint: stained(s) });
+        out.add('go_ridge', s, { ...turned(level(s, ((a + b) / 2) * LANE, -0.04, 1, 0), (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.24), tint: stained(s) });
         continue;
       }
       for (const lane of r.lanes) {
         // each a little bigger or smaller, turned its own way, and not quite in line with its neighbor
         const size = 0.92 + rnd() * 0.16;
-        add(out, next(), { ...turned(level(s + (rnd() - 0.5) * 0.3, lane * LANE + (rnd() - 0.5) * 0.05, -0.04, size, 0), rnd() * 6.28), tint: stained(s) });
+        out.add(next(), s, { ...turned(level(s + (rnd() - 0.5) * 0.3, lane * LANE + (rnd() - 0.5) * 0.05, -0.04, size, 0), rnd() * 6.28), tint: stained(s) });
       }
     }
     return place(out);
@@ -789,6 +790,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     camera.updateMatrixWorld();
 
     moods.set(s, camera.position.y);
+    for (const strip of strips) strip.show(s);
     scenery.update(st.clock, s, camera, sunDir, s > startOf('last') - 30);
     mesas.position.set(camera.position.x - eye0.x, camera.position.y - eye0.y, camera.position.z - eye0.z);
     land.show(s - 8, s + 340);
@@ -829,7 +831,6 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       active = true;
       world.uSunDir.value.copy(sunDir);
       (mesaMat.uniforms.uTint.value as THREE.Color).set(1, 1, 1); // (the forest tints its ridges green)
-      scenery.enter();
       shadowAt = -1e9;
       last = -1;
       hud.waiting(wait);

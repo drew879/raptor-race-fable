@@ -181,10 +181,11 @@ export class Desert {
   /** Draw only the ground, and the walls, near the runner. */
   show(from: number, to: number) {
     if (this.walls) {
-      const w = this.walls.userData as { from: number; ds: number; rows: number; each: number };
-      const a = THREE.MathUtils.clamp(Math.floor((from - w.from) / w.ds), 0, w.rows - 1);
-      const b = THREE.MathUtils.clamp(Math.ceil((to - w.from) / w.ds), 0, w.rows - 1);
-      this.walls.geometry.setDrawRange(a * w.each, (b - a) * w.each);
+      const w = this.walls.userData as { from: number; ds: number; starts: number[] };
+      const last = w.starts.length - 1;
+      const a = THREE.MathUtils.clamp(Math.floor((from - w.from) / w.ds), 0, last);
+      const b = THREE.MathUtils.clamp(Math.ceil((to - w.from) / w.ds), 0, last);
+      this.walls.geometry.setDrawRange(w.starts[a], w.starts[b] - w.starts[a]);
       this.walls.visible = b > a;
     }
     if (!this.ground) return;
@@ -200,106 +201,126 @@ export class Desert {
   }
 
   /**
-   * How far back from its line the cliff stands, s along the trail and y over the sand under it.
-   * `level`: the same height in the world, since the beds lie level and the trail runs downhill.
+   * How far back from its line the face of one bed of rock stands, s along the trail, y over the sand.
+   * The beds lie level in the world, however the trail runs down past them.
    */
-  private cliff(s: number, y: number, level: number, side: number, rim: number): number {
-    const at = level / 0.92 + 40;
-    const bed = Math.floor(at);
-    const f = at - bed;
+  private cliff(s: number, y: number, bed: number, side: number, rim: number): number {
     const hard = hash2(bed, 17);
-    // hard beds stand out and soft ones are eaten back, and no bed is the same all the way along
-    let out = 0.42 * (1 - hard) * (0.5 + 0.9 * vnoise(s * 0.11, bed * 2.3 + side * 9));
-    out += 0.16 * smoothstep(0.16, 0.0, f) + 0.10 * smoothstep(0.9, 1, f); // the seams
-    // blocks have dropped out here and there
-    out += 0.34 * smoothstep(0.62, 0.70, hash2(Math.floor(s / 1.9 + bed * 0.37), bed * 5 + (side > 0 ? 3 : 71)));
+    // hard beds stand out and soft ones are eaten back, and none is the same all the way along
+    let out = 0.50 * (1 - hard) * (0.45 + 1.0 * vnoise(s * 0.13, bed * 2.3 + side * 9));
+    // a bed breaks into blocks, each a little in or out, and here and there one has dropped away
+    const long = 1.6 + 3.2 * hash2(bed, 41);
+    const block = Math.floor(s / long + hash2(bed, 5) * 3);
+    out += 0.20 * hash2(block, bed * 5 + (side > 0 ? 3 : 71));
+    out += 0.55 * smoothstep(0.84, 0.86, hash2(block, bed * 11 + (side > 0 ? 19 : 47)));
     // buttresses and the bays between them
-    const bay = fbm(s * 0.052, side * 5.3 + 2);
-    out += 1.7 * smoothstep(0.46, 0.72, bay) * (0.55 + 0.45 * smoothstep(0, rim, y));
+    out += 1.9 * smoothstep(0.46, 0.74, fbm(s * 0.052, side * 5.3 + 2)) * (0.55 + 0.45 * smoothstep(0, rim, y));
     // a hollow worn into the foot, under an overhang
-    const hollow = smoothstep(0.60, 0.74, vnoise(s * 0.045 + 5, side * 3.1));
-    out += 1.5 * hollow * Math.exp(-(((y - 1.1) / 1.25) ** 2));
+    out += 1.4 * smoothstep(0.60, 0.74, vnoise(s * 0.045 + 5, side * 3.1)) * Math.exp(-(((y - 0.9) / 1.2) ** 2));
     // cracks that run from top to bottom
-    out += 0.42 * Math.max(0, 1 - Math.abs(vnoise(s * 0.62, side * 2.7) - 0.5) * 16) * smoothstep(0.1, 0.5, y / rim);
-    return out + 0.085 * y;
+    out += 0.50 * Math.max(0, 1 - Math.abs(vnoise(s * 0.42, side * 2.7) - 0.5) * 14) * smoothstep(0, 0.5, y / rim);
+    return out + 0.10 * y;
   }
 
   /** The canyon: a cut as deep as the desert stands over the trail, a ledge of sand, and what still stands above. */
   buildWalls(): THREE.Mesh {
     const from = CANYON_FROM - RAMP.before - 2;
     const to = END_S + 105;
-    const ds = 0.8;
+    const ds = 0.95;
     const rows = Math.ceil((to - from) / ds) + 1;
-    const low = 11;
-    const high = 8;
-    const lines: { at: THREE.Vector3[]; color: THREE.Color[] }[][] = [[], []];
-    const p = new THREE.Vector3();
-    const c = new THREE.Color();
-    for (const [w, side] of [-1, 1].entries()) {
-      for (let r = 0; r < rows; r++) {
-        const s = from + r * ds;
-        const t = this.track.sample(s);
-        const rim = this.rim(s);
-        const walled = smoothstep(CANYON_FROM - 4, CANYON_FROM + 40, s);
-        // what stands over the desert comes and goes: tall shoulders with open sky between them
-        const mass = smoothstep(0.44, 0.60, fbm(s * 0.034 + 11, side * 8.1));
-        const above = (0.5 + (5.6 + 3.4 * vnoise(s * 0.05, side * 4.4)) * mass) * walled;
-        const back = this.wallAt(s);
-        const at: THREE.Vector3[] = [];
-        const color: THREE.Color[] = [];
-        const put = (u: number, y: number, kind: 'rock' | 'sand', shade = 1) => {
-          p.copy(t.pos).addScaledVector(t.right, side * u);
-          p.y += y;
-          at.push(p.clone());
-          const bed = Math.floor(p.y / 0.92 + 40);
-          c.copy(BEDS[((bed * 5) % BEDS.length + BEDS.length) % BEDS.length]).lerp(BEDS[(((bed + 3) * 7) % BEDS.length + BEDS.length) % BEDS.length], 0.35);
-          if (kind === 'sand') c.copy(SAND).lerp(SAND_PALE, 0.3 + 0.4 * vnoise(s * 0.4, u));
-          else {
-            // rain has run down from the ledges and left dark streaks
-            const streak = smoothstep(0.60, 0.80, vnoise(s * 0.75, side * 6.6)) * smoothstep(0.15, 0.85, y / Math.max(rim, 1));
-            c.lerp(VARNISH, 0.55 * streak);
-          }
-          c.multiplyScalar(shade * (0.90 + 0.22 * vnoise(s * 0.7, p.y * 0.8 + side)));
-          color.push(c.clone());
-        };
-        for (let k = 0; k < low; k++) {
-          const y = k === 0 ? -0.7 : (k / (low - 1)) * rim;
-          const off = this.cliff(s, Math.max(0, y), t.pos.y + y, side, Math.max(1, rim));
-          put(back + off * smoothstep(0, 3, rim), y, 'rock', 0.84 + 0.2 * clamp01(y / Math.max(1, rim)));
-        }
-        const edge = back + this.cliff(s, rim, t.pos.y + rim, side, Math.max(1, rim)) * smoothstep(0, 3, rim);
-        put(edge + 0.5, rim + 0.10, 'sand');
-        const step = edge + 1.3 + 2.4 * vnoise(s * 0.07, side * 2.2 + 4);
-        put(step, rim + 0.22, 'sand', 0.95);
-        for (let k = 1; k <= high; k++) {
-          const y = rim + (k / high) * above;
-          const off = this.cliff(s + 31, y - rim, t.pos.y + y, side, 8) * 0.9;
-          put(step + off * Math.min(1, above / 3), y, 'rock', 0.94 + 0.14 * (k / high));
-        }
-        put(step + 6.5, rim + above + 0.35, 'sand');
-        put(step + 34, rim - 1.2, 'sand', 0.9);
-        lines[w].push({ at, color });
-      }
-    }
-    // row by row along the trail, both sides together, so only what is near can be drawn (see `show`)
+    const THICK = 0.94; // a bed of rock, in meters
     const pos: number[] = [];
     const paint: number[] = [];
-    const cols = lines[0][0].at.length;
+    const starts: number[] = [];
+    const p = new THREE.Vector3();
+    const c = new THREE.Color();
+
+    interface Row {
+      s: number;
+      t: { pos: THREE.Vector3; right: THREE.Vector3 };
+      /** The two faces, one over the other: bottom and top in the world, and how far from the trail they start. */
+      faces: { low: number; high: number; from: number; rise: number }[];
+      rim: number;
+    }
+    const line = (side: number, r: number): Row => {
+      const s = from + r * ds;
+      const t = this.track.sample(s);
+      const rim = this.rim(s);
+      const mass = smoothstep(0.44, 0.60, fbm(s * 0.034 + 11, side * 8.1));
+      const above = (0.4 + (5.6 + 3.4 * vnoise(s * 0.05, side * 4.4)) * mass) * smoothstep(CANYON_FROM - 4, CANYON_FROM + 40, s);
+      const back = this.wallAt(s);
+      const step = back + 2.0 + 2.6 * vnoise(s * 0.07, side * 2.2 + 4) + 0.10 * rim;
+      return { s, t, rim, faces: [{ low: t.pos.y - 0.7, high: t.pos.y + rim, from: back, rise: Math.max(1, rim) }, { low: t.pos.y + rim, high: t.pos.y + rim + above, from: step, rise: 8 }] };
+    };
+    const spot = (row: Row, side: number, face: number, bed: number, top: boolean) => {
+      const f = row.faces[face];
+      const y = THREE.MathUtils.clamp((bed + (top ? 1 : 0)) * THICK, f.low, f.high);
+      const mid = (bed + 0.5) * THICK - row.t.pos.y - (face ? row.rim : 0);
+      const u = f.from + this.cliff(row.s + face * 31, Math.max(0, mid), bed, side, f.rise) * smoothstep(0, 3, f.high - f.low) + (top ? 0.05 : 0);
+      return { u, y };
+    };
+    const put = (row: Row, side: number, u: number, y: number, tone: THREE.Color) => {
+      p.copy(row.t.pos).addScaledVector(row.t.right, side * u);
+      pos.push(p.x, y, p.z);
+      paint.push(tone.r, tone.g, tone.b, 1);
+    };
+    const quad = (side: number, a: Row, b: Row, a0: { u: number; y: number }, a1: { u: number; y: number }, b0: { u: number; y: number }, b1: { u: number; y: number }, tone: THREE.Color) => {
+      if (Math.abs(a0.y - a1.y) + Math.abs(a0.u - a1.u) + Math.abs(b0.y - b1.y) + Math.abs(b0.u - b1.u) < 1e-4) return;
+      const list: [Row, { u: number; y: number }][] = side > 0 ? [[a, a0], [a, a1], [b, b0], [a, a1], [b, b1], [b, b0]] : [[a, a0], [b, b0], [a, a1], [a, a1], [b, b0], [b, b1]];
+      for (const [row, q] of list) put(row, side, q.u, q.y, tone);
+    };
+    const prev = [line(-1, 0), line(1, 0)];
     for (let r = 0; r < rows - 1; r++) {
-      for (const w of [0, 1]) {
-        const a = lines[w][r];
-        const b = lines[w][r + 1];
-        for (let k = 0; k < cols - 1; k++) {
-          const quad: [typeof a, number][] = w ? [[a, k], [a, k + 1], [b, k], [a, k + 1], [b, k + 1], [b, k]] : [[a, k], [b, k], [a, k + 1], [a, k + 1], [b, k], [b, k + 1]];
-          for (const [line, j] of quad) {
-            pos.push(line.at[j].x, line.at[j].y, line.at[j].z);
-            paint.push(line.color[j].r, line.color[j].g, line.color[j].b, 1);
+      starts.push(pos.length / 3);
+      for (const [w, side] of [-1, 1].entries()) {
+        const a = prev[w];
+        const b = line(side, r + 1);
+        prev[w] = b;
+        const streak = smoothstep(0.58, 0.78, vnoise(a.s * 0.6, side * 6.6));
+        for (const face of [0, 1]) {
+          const lo = Math.floor(Math.min(a.faces[face].low, b.faces[face].low) / THICK);
+          const hi = Math.floor(Math.max(a.faces[face].high, b.faces[face].high) / THICK);
+          for (let bed = lo; bed <= hi; bed++) {
+            const a0 = spot(a, side, face, bed, false);
+            const a1 = spot(a, side, face, bed, true);
+            const b0 = spot(b, side, face, bed, false);
+            const b1 = spot(b, side, face, bed, true);
+            const up = (a0.y - a.t.pos.y) / Math.max(1, a.rim);
+            c.copy(BEDS[(((bed * 5) % BEDS.length) + BEDS.length) % BEDS.length]).lerp(BEDS[((((bed + 3) * 7) % BEDS.length) + BEDS.length) % BEDS.length], 0.3);
+            // rain has run down from the ledges and left dark streaks
+            c.lerp(VARNISH, 0.5 * streak * smoothstep(0.1, 0.8, up)).multiplyScalar(0.92 + 0.20 * vnoise(a.s * 0.5, bed * 1.7 + side));
+            quad(side, a, b, a0, a1, b0, b1, c);
+            // the shelf on top of it: sand lies there if the next bed stands back, and it is an overhang if not
+            if (bed < hi) {
+              const a2 = spot(a, side, face, bed + 1, false);
+              const b2 = spot(b, side, face, bed + 1, false);
+              if (a2.u + b2.u > a1.u + b1.u) c.lerp(SAND, 0.6);
+              else c.multiplyScalar(0.55);
+              quad(side, a, b, a1, a2, b1, b2, c);
+            }
+          }
+          // out from the top of this face: across the sand to the foot of the next, or away over the desert
+          const at = (row: Row) => {
+            const f = row.faces[face];
+            return { u: spot(row, side, face, Math.floor(f.high / THICK), true).u, y: f.high };
+          };
+          const ea = at(a);
+          const eb = at(b);
+          c.copy(SAND).lerp(SAND_PALE, 0.3 + 0.4 * vnoise(a.s * 0.4, face * 5));
+          if (face === 0) {
+            const fa = spot(a, side, 1, Math.floor(a.faces[1].low / THICK), false);
+            const fb = spot(b, side, 1, Math.floor(b.faces[1].low / THICK), false);
+            quad(side, a, b, ea, { u: fa.u, y: fa.y + 0.15 }, eb, { u: fb.u, y: fb.y + 0.15 }, c);
+          } else {
+            quad(side, a, b, ea, { u: ea.u + 6, y: ea.y + 0.4 }, eb, { u: eb.u + 6, y: eb.y + 0.4 }, c);
+            quad(side, a, b, { u: ea.u + 6, y: ea.y + 0.4 }, { u: ea.u + 34, y: a.t.pos.y + a.rim - 1.2 }, { u: eb.u + 6, y: eb.y + 0.4 }, { u: eb.u + 34, y: b.t.pos.y + b.rim - 1.2 }, c);
           }
         }
       }
     }
+    starts.push(pos.length / 3);
     this.walls = block(pos, paint);
-    this.walls.userData = { from, ds, rows, each: (cols - 1) * 12 };
+    this.walls.userData = { from, ds, starts };
     return this.walls;
   }
 
