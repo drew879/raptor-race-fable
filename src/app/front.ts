@@ -67,7 +67,7 @@ export function makeFront(parent: HTMLElement): Front {
           <b>1</b><span><strong>Jehol Forest</strong><small>Caudipteryx and the runaway egg</small></span><i>Play</i>
         </button>
         <button class="f-level" data-level="2">
-          <b>2</b><span><strong>Gobi Desert</strong><small>A rough test run, stand-in art</small></span><i>Try it</i>
+          <b>2</b><span><strong>Gobi Desert</strong><small>A rough test run</small></span><i>Try it</i>
         </button>
         <button class="big ghost f-close">Back</button>
       </div>

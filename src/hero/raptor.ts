@@ -69,10 +69,10 @@ export class RaptorRig extends HeroRig {
     // (up is negative for a tail, which points backward). In a leap it hangs, out of the way of what is coming
     const up = run * 1 + bounce * 2.6 * run + s.air * -30 * (1 - pounce) - tailLow * 24 + s.slide * -5 + sit * 5 + flinch * 16 + fan * 6 + prowl * 3 + pounce * -10;
     const root = -up * DEG - hipsPitch * 0.92 * DEG;
-    this.turn('tail1', root + this.lagPitch * 0.4 * DEG, (swing * -6 * run + this.lag * 0.75) * DEG, 0);
-    this.turn('tail2', (-bounce * 1.6 * run + this.lagPitch * 0.3) * DEG, (swing * -4 * run + this.lag * 0.45) * DEG, 0);
-    this.turn('tail3', (-bounce * 1.4 * run + this.lagPitch * 0.2) * DEG, (Math.sin((s.phase - 0.08) * TAU) * -3.5 * run + this.lag * 0.3) * DEG, 0);
-    this.turn('tail4', (-bounce * 1.2 * run) * DEG, (Math.sin((s.phase - 0.14) * TAU) * -3.5 * run + this.lag * 0.25) * DEG, 0);
+    this.turn('tail1', root + this.lagPitch * 0.4 * DEG, (swing * -3.6 * run + this.lag * 0.62) * DEG, 0);
+    this.turn('tail2', (-bounce * 1.6 * run + this.lagPitch * 0.3) * DEG, (swing * -2 * run + this.lag * 0.34) * DEG, 0);
+    this.turn('tail3', (-bounce * 1.4 * run + this.lagPitch * 0.2) * DEG, (Math.sin((s.phase - 0.08) * TAU) * -1.6 * run + this.lag * 0.2) * DEG, 0);
+    this.turn('tail4', (-bounce * 1.2 * run) * DEG, (Math.sin((s.phase - 0.14) * TAU) * -1.6 * run + this.lag * 0.16) * DEG, 0);
 
     // ---- neck and head: creeping, they go out in front, low and level
     if (prowl > 0 || pounce > 0) {

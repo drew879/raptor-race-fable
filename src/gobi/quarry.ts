@@ -169,7 +169,7 @@ export class Quarry {
     st.graze = (st.graze ?? 0) + (graze - (st.graze ?? 0)) * ease(0.28);
     st.alert = (st.alert ?? 0) + (alert - (st.alert ?? 0)) * ease(0.1);
     st.air = (st.air ?? 0) + ((hop > 0.12 ? 1 : 0) - (st.air ?? 0)) * ease(0.06);
-    st.down = (st.down ?? 0) + ((caught ? 0.92 : duck * 0.42) - (st.down ?? 0)) * ease(caught ? 0.09 : 0.08);
+    st.down = (st.down ?? 0) + ((caught ? 0.92 : duck * 0.42) - (st.down ?? 0)) * ease(caught ? 0.13 : 0.08);
     st.rear = 0;
     st.lean = THREE.MathUtils.clamp(across / 4, -1, 1);
     // it listens first one way and then the other; having seen the runner, it looks straight at it
@@ -184,8 +184,8 @@ export class Quarry {
     this.land.place(this.s, this.u, y + 0.004, this.group.position);
     this.group.quaternion
       .copy(this.land.basis(this.s, 0.9))
-      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.heading + stood * 1.05 + (caught ? 0.35 : 0)))
-      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), caught ? 0.16 : 0));
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.heading + stood * 1.05 + (caught ? 0.38 * (st.down ?? 0) : 0)))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), caught ? 0.17 * (st.down ?? 0) : 0));
     this.land.place(this.s, this.u, 0.02, this.blob.position);
     this.blob.quaternion.copy(this.land.basis(this.s)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.heading + stood * 1.05));
     this.blob.scale.setScalar(1 + y * 0.4);

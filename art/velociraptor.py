@@ -417,11 +417,11 @@ def arm(geo, rnd, side):
     sfx = 'L' if side < 0 else 'R'
     shoulder, elbow, wrist, tip = arm_joints(side)
     geo.bind = chain_bind([shoulder, elbow, wrist, tip], ['arm' + sfx, 'hand' + sfx, 'fan' + sfx], 0.2)
-    inside = shoulder + Vector((-side * 0.034, 0.018, 0.012))
+    inside = shoulder + Vector((-side * 0.046, 0.030, 0.022))
     for a, b, r0, r1 in ((inside, elbow, 0.037, 0.020), (elbow, wrist, 0.021, 0.0125)):
-        n = 10 if a is inside else 7
+        n = 14 if a is inside else 7
         pts = [a.lerp(b, i / (n - 1)) for i in range(n)]
-        round_off = (lambda t: 0.30 + 0.70 * math.sqrt(clamp01(t / 0.30))) if a is inside else (lambda t: 1.0)
+        round_off = (lambda t: 0.10 + 0.90 * smoothstep(0.0, 0.62, t)) if a is inside else (lambda t: 1.0)
         rings = tube_rings(pts, lambda t, ang, r0=r0, r1=r1, ro=round_off: (lerp(r0, r1, t) * ro(t) * 0.86, lerp(r0, r1, t) * ro(t) * 1.12), 14, Z)
 
         def col(i, j, p):
@@ -720,7 +720,8 @@ def build(seed=11):
                 continue
             top_edge = smoothstep(0.50, 0.95, sn)
             low_edge = smoothstep(-0.55, -0.95, sn)
-            chance = 0.10 + lerp(0.22, 0.55, neck) * top_edge + 0.40 * low_edge * (1 - tail) + 0.35 * neck * top_edge
+            # (none on the sides: one flat feather near the edge of the light reads as a dark fleck)
+            chance = lerp(0.22, 0.90, neck) * top_edge + 0.40 * low_edge * (1 - tail) * (1 - smoothstep(0.0, 0.3, neck))
             if rnd.random() > chance:
                 continue
             nd = (right * math.cos(ang) * ry + up * math.sin(ang) * rx).normalized()

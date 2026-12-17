@@ -59,13 +59,38 @@ claw.
 blue-green above and pale below, against the red canyon and the sand; a warm frill with two dark spots
 like eyes, because the back of it is what the player sees for most of the level.
 
+## What was built that night
+- **The Velociraptor** (`art/velociraptor.py`, 37,500 triangles, 26 bones) is level 2's runner now. Its own
+  movements are in `src/hero/raptor.ts`, on top of level 1's rig: a low creep, a stiff tail that swings from
+  its root, a claw that stays off the ground, the last leap, and standing over the catch with wings spread,
+  as a hawk does.
+- **The Protoceratops** (`art/protoceratops.py`, 42,200 triangles, 24 bones), posed by `src/hero/proto.ts`:
+  stand, graze, look up, walk, gallop, hop, duck, rear back, go down. Each foot is given a path over the
+  ground and the leg is bent to reach it, so planted feet don't slide.
+- **How it behaves** is `src/gobi/quarry.ts`: stalk option A and the table above, with the leads shortened to
+  7 to 11 m after seeing it on a phone-sized screen (at 13 m it was too small to enjoy).
+- **The look:** rounded scales worked out from where the skin is on the animal (`SCALES` in `paint.ts`), and
+  feathers and frill thin enough for the sun to shine through (`feather_lit`, `skin_lit`). Level 1 uses none
+  of it.
+- **A page to look at them:** `?mode=close&level=2`. Spin, zoom, six poses each, three lights.
+- **On the pause sheet:** Protoceratops on or off.
+
 ## Questions for Drew, and what was assumed
 | # | Question | Assumed for now |
 |---|---|---|
-| 1 | Which stalk: it looks up, freeze, or skip ahead? | It looks up |
-| 2 | Should being seen cost anything? | Only a longer lead at the start of the sprint |
-| 3 | Does it run ahead of you the whole way, like the egg? | Yes |
-| 4 | How should the pounce end for Aidan? | A leap and a burst of sand, then the fossil. Nothing hurt on screen |
-| 5 | What if you play badly? | It gets away, as the end sheet already says |
-| 6 | Protoceratops colors | Blue-green and cream, with a warm, eye-spotted frill |
-| 7 | Is the Velociraptor as you drew it? | Matched to the icon and the home painting |
+| 1 | Which stalk: it looks up, freeze, or skip ahead? | It looks up, in each pause of the tune |
+| 2 | Is the stalk's pace all right now that there is something to creep up on? | Left alone: 6.8 m a second |
+| 3 | Should being off the amber get you seen? | No. It always sees you in the last bar |
+| 4 | Does it run ahead of you the whole way, like the egg? | Yes, 7 to 11 m ahead, closing in at the end |
+| 5 | It keeps out of the amber's lane, but crosses it when rocks leave it nowhere else (8 of 81 seconds). All right? | Yes |
+| 6 | How should the pounce end for Aidan? | The raptor lands on its back, wings spread, in a puff of sand. Nothing is hurt on screen |
+| 7 | When does the pounce land? | With 90% of the amber and the last jump made. Otherwise it gallops away |
+| 8 | What should it do at logs and arches? | Hop the logs, duck the arches. Its frill clips the arch a little; the desert's own obstacles should settle it |
+| 9 | Protoceratops colors | Blue-green and cream, with a warm, eye-spotted frill |
+| 10 | Is the Velociraptor as you drew it? | Matched to the icon and the home painting |
+| 11 | Sounds for either animal? | None made |
+| 12 | Did the look of the sections, the obstacles and the finds have to be settled first? | Left for Drew: those are choices, and he asked for the two animals by morning |
+
+## Not done
+- The desert's own obstacles, the canyon's real rock, the three finds, the journal page and the results screen.
+- Nobody has played it on a phone with the animals in it.

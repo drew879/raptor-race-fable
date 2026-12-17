@@ -1,7 +1,7 @@
 """Build every model and export it for the game.
 
 Run:  npm run art            (everything)
-      npm run art -- flora   (only kits whose name contains 'flora')
+      npm run art -- -- flora   (only kits whose name contains 'flora'; npm eats the first pair of dashes)
 Previews land in art/_preview (not committed).
 """
 
