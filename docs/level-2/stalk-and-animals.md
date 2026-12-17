@@ -75,6 +75,8 @@ like eyes, because the back of it is what the player sees for most of the level.
 - **A page to look at them:** `?mode=close&level=2`. Spin, zoom, six poses each, three lights.
 - **On the pause sheet:** Protoceratops on or off.
 
+The page made for his morning, with clips and these questions to tap through (private): https://claude.ai/artifact/ATtiK6f86EPi51LkvtgWfJ
+
 ## Questions for Drew, and what was assumed
 | # | Question | Assumed for now |
 |---|---|---|
