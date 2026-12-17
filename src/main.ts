@@ -9,9 +9,12 @@ import { Quality } from './app/quality';
 import { tickFps, watchViewport } from './app/viewport';
 import { buildCloseup } from './closeup/scene';
 import { buildRun, type RunView } from './game/run';
+import type { GobiView } from './gobi/run';
+import { Song } from './gobi/song';
 import { buildHeroLab } from './herolab/scene';
 import { buildLookdev, type Lookdev } from './lookdev/scene';
 import { makeViewerUI, type ViewerUI } from './lookdev/ui';
+import { world } from './render/paint';
 import { Post, SAMPLES } from './render/post';
 import { applyStyle, STYLES } from './render/styles';
 
@@ -36,6 +39,7 @@ function fail(message: string) {
   document.querySelector('.results')?.remove();
   front = null;
   results = null;
+  ui.hidden = false;
   boot.textContent = `Something went wrong.\n${message}`;
   if (!boot.isConnected) ui.appendChild(boot);
 }
@@ -127,10 +131,16 @@ async function start() {
   // styles set uniforms the scene may have just created materials for
   setStyle(styleIndex);
 
+  // Level 2 is its own view, made the first time it is picked. `shown` is whichever level has the stage.
+  let shown: Lookdev = view;
+  let gobi: GobiView | null = null;
+  let busy = false;
+
   watchViewport((next) => {
     size = next;
     applySize();
     view.resize(size.width / size.height);
+    gobi?.resize(size.width / size.height);
     viewer?.refresh();
     quality.rest();
   });
@@ -153,6 +163,55 @@ async function start() {
     return;
   }
 
+  /** Put level 2 on the stage, making it first if need be. Call it inside the tap that picks it, so its sound may start. */
+  const openGobi = (() => {
+    if (mode !== 'run') return null;
+    const run = view as RunView;
+    const song = new Song(run.sound.on);
+    const layer = document.createElement('div');
+    layer.id = 'ui2';
+    layer.hidden = true;
+    ui.after(layer);
+    return async (start: 'play' | 'wait') => {
+      song.arm();
+      ui.hidden = true;
+      run.sound.setMode('home'); // (level 1's band keeps quiet; its knocks and steps are shared)
+      busy = true;
+      const note = document.createElement('div');
+      note.className = 'boot over';
+      note.textContent = 'Loading the desert…';
+      document.body.appendChild(note);
+      try {
+        const music = song.load();
+        if (!gobi) {
+          const { buildGobi } = await import('./gobi/run');
+          gobi = await buildGobi(layer, stage, { sound: run.sound, song, home: front !== null, quality: () => `sharpness ${Math.round(quality.scale * 100)}% · ${draws} draws` });
+          gobi.onHome = () => {
+            shown = view;
+            layer.hidden = true;
+            ui.hidden = false;
+            world.uSunDir.value.copy(forestSun);
+            setStyle(styleIndex);
+            front?.showHome();
+          };
+        }
+        // (the level can be run without its music, but not be kept waiting for it for ever)
+        await Promise.race([music, new Promise((done) => setTimeout(done, 15000))]);
+        setStyle(styleIndex); // (its materials are new: they take the look's settings, then its own)
+        gobi.resize(size.width / size.height);
+        gobi.enter(start === 'wait');
+        shown = gobi;
+        layer.hidden = false;
+        quality.rest(2000);
+        if (start === 'play') gobi.play();
+      } finally {
+        note.remove();
+        busy = false;
+      }
+    };
+  })();
+  const forestSun = world.uSunDir.value.clone();
+
   if (front) {
     const run = view as RunView;
     const home = front;
@@ -172,7 +231,10 @@ async function start() {
     view.update(0, renderer);
     post.render(view.scene, view.camera);
     void home.ready({
-      play: () => run.play(),
+      play: (level) => {
+        if (level === 2) void openGobi?.('play');
+        else run.play();
+      },
       bell: (kind) => run.sound.menu(kind),
       journal: () => journal.open(),
       soundOn: () => run.sound.on,
@@ -181,19 +243,22 @@ async function start() {
     });
   }
 
+  // test runs of level 2: ?nopause&level=2 (add &bot for a robot player)
+  if (openGobi && !front && params.get('level') === '2') void openGobi(params.has('bot') ? 'play' : 'wait');
+
   const t0 = performance.now();
   let last = t0;
   let sinceReport = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     // nothing is drawn behind the loading screen, the home screen or the results
-    if (front?.up || results?.up) {
+    if (front?.up || results?.up || busy) {
       last = now;
       return;
     }
     const time = (now - t0) / 1000;
     tickFps((now - last) / 1000);
-    quality.tick(now - last, view.steady?.() ?? true);
+    quality.tick(now - last, shown.steady?.() ?? true);
     sinceReport += now - last;
     last = now;
     if (sinceReport > 500) {
@@ -201,8 +266,8 @@ async function start() {
       viewer?.refresh();
     }
     renderer.info.reset();
-    view.update(time, renderer);
-    post.render(view.scene, view.camera);
+    shown.update(time, renderer);
+    post.render(shown.scene, shown.camera);
     draws = renderer.info.render.calls;
   });
 }

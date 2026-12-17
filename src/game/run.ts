@@ -2,7 +2,7 @@
 // Everything that moves is driven from here; the world pieces come from src/world.
 
 import * as THREE from 'three';
-import { setReloadGuard } from '../app/build';
+import { addReloadGuard } from '../app/build';
 import { Sound } from '../audio/sound';
 import { blinkAt, HeroRig, strideLength, type HeroState } from '../hero/rig';
 import type { Lookdev } from '../lookdev/scene';
@@ -1239,7 +1239,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     if (document.hidden && !st.finished && !testing) setPaused(true);
   });
   // never reload for an update in the middle of a run
-  setReloadGuard(() => st.paused || st.finished || st.s < START_S + 2);
+  addReloadGuard(() => st.paused || st.finished || st.s < START_S + 2);
 
   /**
    * The egg always turns forward, top first down the trail. In the wobbly modes the axis it

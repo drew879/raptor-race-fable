@@ -14,8 +14,8 @@ const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
 const FINDS = ['find-feathered-tail.webp', 'find-baby-bird.webp', 'find-spider-web.webp'];
 
 export interface FrontHooks {
-  /** PLAY, or a level picked from the list. */
-  play(): void;
+  /** PLAY, or a level picked from the list (counted from 1). Called inside the tap. */
+  play(level: number): void;
   /** A bell for a tap: `go` starts a run, `back` closes something. */
   bell(kind: 'tap' | 'go' | 'back'): void;
   /** Open the Field Journal. */
@@ -63,12 +63,12 @@ export function makeFront(parent: HTMLElement): Front {
       </div>
       <div class="sheet f-levels-sheet" hidden>
         <h2>Levels</h2>
-        <button class="f-level">
+        <button class="f-level" data-level="1">
           <b>1</b><span><strong>Jehol Forest</strong><small>Caudipteryx and the runaway egg</small></span><i>Play</i>
         </button>
-        <div class="f-level locked">
-          <b>2</b><span><strong>Gobi Desert</strong><small>Velociraptor</small></span><i>Coming soon</i>
-        </div>
+        <button class="f-level" data-level="2">
+          <b>2</b><span><strong>Gobi Desert</strong><small>A rough test run, stand-in art</small></span><i>Try it</i>
+        </button>
         <button class="big ghost f-close">Back</button>
       </div>
       <div class="sheet f-settings-sheet" hidden>
@@ -114,15 +114,15 @@ export function makeFront(parent: HTMLElement): Front {
     for (const s of sheets) s.hidden = s !== sheet;
     home.classList.toggle('behind', sheet !== null);
   };
-  const play = () => {
+  const play = (which: number) => {
     hooks?.bell('go');
     open(null);
     root.classList.add('gone');
     up = false;
-    hooks?.play();
+    hooks?.play(which);
   };
-  press(q('.f-play'), play);
-  press(q('.f-level:not(.locked)'), play);
+  press(q('.f-play'), () => play(1));
+  for (const el of root.querySelectorAll<HTMLElement>('[data-level]')) press(el, () => play(Number(el.dataset.level)));
   press(q('.f-journal'), () => {
     hooks?.bell('tap');
     hooks?.journal();

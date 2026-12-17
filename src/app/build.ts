@@ -5,11 +5,11 @@
 declare const __BUILD__: string;
 export const BUILD: string = __BUILD__;
 
-let canReload: () => boolean = () => true;
+const guards: (() => boolean)[] = [];
 
-/** Screens that must not be interrupted (a run in progress) can veto an auto-reload. */
-export function setReloadGuard(fn: () => boolean) {
-  canReload = fn;
+/** Screens that must not be interrupted (a run in progress) can veto an auto-reload. Every level adds its own; all must agree. */
+export function addReloadGuard(fn: () => boolean) {
+  guards.push(fn);
 }
 
 async function latestBuild(): Promise<string | null> {
@@ -26,7 +26,7 @@ async function latestBuild(): Promise<string | null> {
 async function checkForUpdate() {
   const latest = await latestBuild();
   if (!latest || latest === BUILD) return;
-  if (!canReload()) return;
+  if (!guards.every((ok) => ok())) return;
   // One attempt per target build, so a slow deploy can't cause a reload loop.
   const key = 'rr-update-tried';
   if (sessionStorage.getItem(key) === latest) return;

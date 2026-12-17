@@ -1497,3 +1497,82 @@ body {
 .f-choices:empty {
   display: none;
 }
+
+/* ---------- level 2, while it is rough ---------- */
+#ui2 {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  --ui-ink: #2a1a14;
+  --ui-panel: #2a1a14;
+  --ui-accent: #f2a93b;
+  --ui-text: #f9ead2;
+  color: var(--ui-text);
+}
+#ui2[hidden] {
+  display: none;
+}
+#ui2 > * {
+  pointer-events: auto;
+}
+#ui2 > .hud,
+#ui2 > .g-flash {
+  pointer-events: none;
+}
+#ui2 > .hud > .pause {
+  pointer-events: auto;
+}
+.boot.over {
+  position: fixed;
+  z-index: 5;
+  background: #3a2118;
+  color: #f9ead2;
+  font-size: 18px;
+}
+.g-where {
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+.g-flash {
+  position: absolute;
+  inset: 0;
+  background: #cf4526;
+  opacity: 0;
+}
+.sheet .g-label {
+  font-size: 15px;
+  opacity: 0.8;
+}
+.g-sections {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.g-sections button,
+.sheet .g-copy {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-text) 35%, transparent);
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sheet .g-big {
+  font-size: 22px;
+  font-weight: 700;
+}
+.g-end table {
+  border-spacing: 0 3px;
+  font-size: 15px;
+  text-align: left;
+}
+.g-end th {
+  font-size: 12px;
+  opacity: 0.7;
+}
