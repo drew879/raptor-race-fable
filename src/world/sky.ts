@@ -10,6 +10,8 @@ export const skyUniforms = {
   uSunGlow: { value: new THREE.Color('#ffd9a0') },
   // x: horizon sharpness, y: sun glow tightness, z: sun glow amount, w: sun disc amount
   uSkyParams: { value: new THREE.Vector4(2.2, 10, 0.9, 0.6) },
+  // a desert night: stars, and bands of color up the sky. 0 in level 1, which is then drawn exactly as it was.
+  uNight: { value: 0 },
 };
 
 export function makeSky(): THREE.Mesh {
@@ -28,16 +30,58 @@ export function makeSky(): THREE.Mesh {
     fragmentShader: /* glsl */ `
       uniform vec3 uZenith, uHorizon, uSunGlow, uSunDir;
       uniform vec4 uSkyParams;
-      uniform float uTime;
+      uniform float uTime, uNight;
       varying vec3 vDir;
       float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       vec3 toDisplay(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+      float soft(vec3 p) {
+        vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        float a = 0.0;
+        for (int k = 0; k < 8; k++) {
+          vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+          vec3 w = mix(1.0 - f, f, o);
+          a += w.x * w.y * w.z * hash21(i.xy + o.xy + (i.z + o.z) * 17.13);
+        }
+        return a;
+      }
+      // stars on a net of cells laid over a cube round the eye; only some cells have one
+      vec3 stars(vec3 d, float net, float some, float size) {
+        vec3 a = abs(d);
+        float m = max(a.x, max(a.y, a.z));
+        vec2 q = a.y == m ? d.xz / a.y : a.x == m ? d.yz / a.x : d.xy / a.z;
+        float face = a.y == m ? 1.0 : a.x == m ? (d.x > 0.0 ? 2.0 : 3.0) : (d.z > 0.0 ? 4.0 : 5.0);
+        vec2 cell = floor(q * net), in_ = fract(q * net) - 0.5;
+        vec2 id = cell + face * 61.7;
+        float r = hash21(id);
+        if (r > some) return vec3(0.0);
+        vec2 at = (vec2(hash21(id + 3.1), hash21(id + 7.7)) - 0.5) * 0.6;
+        float k = hash21(id + 11.3);
+        float twinkle = 0.78 + 0.22 * sin(uTime * (1.5 + 2.5 * k) + k * 40.0);
+        float bright = (0.25 + 0.75 * k * k) * twinkle * smoothstep(size, size * 0.15, length(in_ - at));
+        return bright * mix(vec3(1.0, 0.82, 0.62), vec3(0.68, 0.82, 1.0), hash21(id + 5.9));
+      }
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y, 0.0, 1.0);
         vec3 col = mix(uHorizon, uZenith, 1.0 - pow(1.0 - h, uSkyParams.x));
         float s = max(dot(d, uSunDir), 0.0);
         col += uSunGlow * (pow(s, uSkyParams.y) * uSkyParams.z + pow(s, 900.0) * uSkyParams.w * 3.0);
+        if (uNight > 0.0) {
+          // rose low down, violet over it, then a breath of teal before the dark
+          vec3 band = vec3(0.30, 0.065, 0.10) * exp(-pow((h - 0.02) / 0.10, 2.0))
+            + vec3(0.085, 0.028, 0.20) * exp(-pow((h - 0.20) / 0.13, 2.0))
+            + vec3(0.004, 0.055, 0.085) * exp(-pow((h - 0.42) / 0.15, 2.0));
+          // the river of stars, leaning across the way ahead
+          vec3 pole = normalize(vec3(uSunDir.z * 0.8 + uSunDir.x * 0.35, 0.55, -uSunDir.x * 0.8 + uSunDir.z * 0.35));
+          float off = dot(d, pole);
+          float cloud = soft(d * 5.0) * 0.6 + soft(d * 13.0) * 0.4;
+          float river = exp(-pow((off + 0.07 * (cloud - 0.5)) / 0.17, 2.0));
+          float dark = smoothstep(0.42, 0.72, soft(d * 8.0 + 4.0)) * exp(-pow(off / 0.07, 2.0));
+          vec3 milk = mix(vec3(0.10, 0.07, 0.22), vec3(0.20, 0.14, 0.17), cloud) * river * (0.35 + 1.1 * cloud) * (1.0 - 0.75 * dark);
+          float up = smoothstep(0.02, 0.16, d.y);
+          vec3 lit = stars(d, 26.0, 0.30, 0.085) * 1.5 + stars(d, 60.0, 0.16 + 0.34 * river, 0.13) * 0.55;
+          col += uNight * (band + milk * up + lit * up);
+        }
         col = toDisplay(col);
         col += (hash21(gl_FragCoord.xy) - 0.5) / 255.0;
         gl_FragColor = vec4(col, 0.0);

@@ -21,7 +21,7 @@ import { instances, loadKit, loadSkinned, type Placement } from '../world/assets
 import { makeContactShadow, makeGlow, makeGlowField, makeMistField } from '../world/fx';
 import { rng, smoothstep } from '../world/noise';
 import { makeSky } from '../world/sky';
-import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedOf, type Piece } from './course';
+import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedOf, type Piece, type Rock } from './course';
 import { makeGobiHud } from './hud';
 import { CANYON_FROM, Desert } from './land';
 import { Moods } from './moods';
@@ -32,8 +32,17 @@ import heroUrl from '../assets/models/caudipteryx.glb?url';
 
 // The rules, as on the song page Drew played clean and called right.
 const SLIDE_S = 0.62;
-/** Everything is judged this long before it arrives, so its note can start on the grid. */
-const EARLY = 0.03;
+// A piece of amber sounds as the runner's chest reaches it, as in level 1. So at the moment a note is
+// heard the runner's hips, which is where `s` is, are this far short of the piece.
+const REACH = 0.5;
+/** The tune is asked for this long before the phone needs it, on top of the phone's own lag. */
+const AHEAD = 0.05;
+// How forgiving a piece is. It counts if the runner was in its lane just before it, or gets there just
+// after: anything the runner is seen to touch. A piece caught late opens the tune late, that once.
+const JUST_LEFT = 0.13;
+const LATE = 0.13;
+/** A slide may start this late at the first arch. */
+const LATE_SLIDE = 0.06;
 /** Seconds of notes a bump costs. */
 const STUN = 0.3;
 const JUMP_HEIGHT = 0.72;
@@ -59,6 +68,8 @@ type Event =
   | { t: number; type: 'log' }
   | { t: number; type: 'rock'; lanes: number[] }
   | { t: number; type: 'in' | 'out' };
+/** What is known of an event so far: nothing, that it is the runner's, or that it isn't yet. */
+const enum Say { Nothing, Yes, NotYet }
 
 export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: GobiHooks): Promise<GobiView> {
   const { song, sound } = hooks;
@@ -124,9 +135,18 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   const roofs = COURSE.slides.map((sl) => ({ from: on(sl.in.m), to: on(sl.out.m) - 1.6 }));
   for (const r of roofs) for (const s of [r.from + 0.5, r.to]) arches.push(level(s, 0));
   scene.add(instances(props, 'gobi_arch', arches, true));
-  const rocks: Placement[] = [];
-  for (const r of COURSE.rocks) for (const lane of r.lanes) rocks.push(turned(level(on(r.m), lane * LANE, -0.05, 1.02, 0), rnd() * 6.28));
-  scene.add(instances(props, 'gobi_rock', rocks, true));
+  // Two layouts of the middle: the song page's, and a harder one with the same notes (docs/level-2/make-course.mjs).
+  const placeRocks = (list: Rock[]) => {
+    const at: Placement[] = [];
+    for (const r of list) for (const lane of r.lanes) at.push(turned(level(on(r.m), lane * LANE, -0.05, 1.02, 0), rnd() * 6.28));
+    const group = instances(props, 'gobi_rock', at, true);
+    scene.add(group);
+    return group;
+  };
+  const layouts = {
+    easier: { lanes: COURSE.pieces.map((p) => p.lane), rocks: COURSE.rocks, models: placeRocks(COURSE.rocks) },
+    harder: { lanes: COURSE.harder.lanes, rocks: COURSE.harder.rocks, models: placeRocks(COURSE.harder.rocks) },
+  };
   // loose stones off the trail: they say how fast the ground is going by, and mean nothing else.
   // They keep well clear of the lanes and stay low, so none is ever taken for a rock in the way.
   const stones: Placement[] = [];
@@ -134,7 +154,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     const walled = s > CANYON_FROM - 10;
     if (rnd() < (walled ? 0.45 : 0.1)) continue;
     const side = rnd() < 0.5 ? -1 : 1;
-    const u = walled ? 1.75 + rnd() * 0.7 : 1.9 + 11 * rnd() ** 2;
+    const u = walled ? 1.7 + rnd() * 0.55 : 1.9 + 11 * rnd() ** 2;
     const size = walled ? 0.22 + rnd() * 0.22 : (0.2 + rnd() * 0.4) * (1 + u * 0.07);
     stones.push({ ...turned(level(s, side * u, -0.06 * size, size, 0), rnd() * 6.28), tint: walled ? new THREE.Color(0.9, 0.62, 0.52) : undefined });
   }
@@ -176,21 +196,30 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   const still = new THREE.Quaternion();
   const size3 = new THREE.Vector3();
   let firstNear = 0;
-  function showAmber(s: number) {
+  function showAmber(s: number, stormy: number) {
     while (firstNear < pieces.length && on(pieces[firstNear].m) < s - 4) firstNear++;
     for (const k of Object.values(strands)) k.n = 0;
     for (let i = firstNear; i < pieces.length && on(pieces[i].m) < s + 135; i++) {
       if (taken[i] === 1) continue;
       const p = pieces[i];
+      // knocked loose by a bump: it shrinks away, so it is plain that it can't be had
+      const left = taken[i] === 3 ? 1 - (song.at - st.bumpAt) / 0.22 : 1;
+      if (left <= 0) continue;
       const k = p.kind === 'find' ? strands.find : p.synth ? strands.synth : strands.amber;
       if (k.n >= NEAR) continue;
-      k.mesh.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size)));
-      k.halo.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size * 4.3)));
+      k.mesh.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size * left)));
+      // in the storm the glow swells, since it is all there is to steer by, and dies away with distance
+      const far = on(p.m) - s;
+      const glow = 1 + stormy * ((p.kind === 'run' ? 0.15 : 1.15) * (1 - smoothstep(16, 46, far)) - smoothstep(34, 60, far));
+      k.halo.setMatrixAt(k.n, m4.compose(p.pos, still, size3.setScalar(k.size * 4.3 * left * glow)));
       k.n++;
     }
     for (const k of Object.values(strands)) {
       k.mesh.count = k.halo.count = k.n;
       k.mesh.visible = k.halo.visible = k.n > 0;
+      const halo = k.halo.material as THREE.ShaderMaterial;
+      halo.uniforms.uStrength.value = 0.42 + 0.22 * stormy;
+      halo.depthTest = stormy < 0.05; // (the big glows would be cut off in a line where they meet the ground)
       k.mesh.instanceMatrix.needsUpdate = k.halo.instanceMatrix.needsUpdate = true;
     }
   }
@@ -209,9 +238,9 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   scene.add(spark, puff);
   const strength = (mesh: THREE.Mesh) => (mesh.material as THREE.ShaderMaterial).uniforms.uStrength as { value: number };
   // sheets of blown dust, for the storm only
-  const DUST = 9;
+  const DUST = 12;
   const dust = makeMistField(DUST);
-  for (let i = 0; i < DUST; i++) dust.set(i, 16 + (i % 3) * 9, 5 + (i % 3) * 2.5, i * 9.1, '#d9b183', 0.6);
+  for (let i = 0; i < DUST; i++) dust.set(i, 16 + (i % 3) * 9, 5 + (i % 3) * 2.5, i * 9.1, '#c69a6a', 0.72);
   dust.mesh.renderOrder = 2;
   scene.add(dust.mesh);
 
@@ -219,21 +248,42 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   let shadowAt = -1e9;
 
   // ---------------------------------------------------------------- state
-  const events: Event[] = [
+  const lineUp = (rocks: Rock[]): Event[] => [
     ...pieces.map((p, i) => ({ t: p.t, type: 'piece' as const, i, p })),
     ...COURSE.jumps.map((j) => ({ t: j.t, type: 'log' as const })),
-    ...COURSE.rocks.map((r) => ({ t: r.t, type: 'rock' as const, lanes: r.lanes })),
+    ...rocks.map((r) => ({ t: r.t, type: 'rock' as const, lanes: r.lanes })),
     ...COURSE.slides.flatMap((sl) => [{ t: sl.in.t, type: 'in' as const }, { t: sl.out.t, type: 'out' as const }]),
   ].sort((a, b) => a.t - b.t);
+  let events = lineUp(COURSE.rocks);
+  /** Lay the middle out, the harder way or as it was. */
+  function layOut(harder: boolean) {
+    const now = harder ? layouts.harder : layouts.easier;
+    pieces.forEach((p, i) => {
+      p.lane = now.lanes[i];
+      land.place(on(p.m), p.lane * LANE, liftOf(p), p.pos);
+    });
+    layouts.harder.models.visible = harder;
+    layouts.easier.models.visible = !harder;
+    events = lineUp(now.rocks);
+  }
+  const said = new Uint8Array(events.length + 200); // (room for either layout)
   const fresh = () => ({
     started: false,
     paused: false,
     done: false,
     next: 0,
+    /** The next one whose sound is still to be asked for: it runs ahead of `next` by the phone's lag. */
+    ask: 0,
+    /** Reached and not got, but still near enough to be: places in `events`. */
+    open: [] as number[],
     /** The section it was started from, and the moment scoring begins. */
     from: 0,
     scoreFrom: 0,
     lane: 0,
+    /** The lane before this one, and when it was left. */
+    wasLane: 0,
+    leftAt: -9,
+    bumpAt: -9,
     jumpAt: -9,
     jumpLen: 0.55,
     slideTo: -9,
@@ -247,7 +297,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     stats: COURSE.sections.map(() => ({ got: 0, of: 0, bumps: 0 })),
     hintTo: 0,
     // how it is drawn
-    s: placeAt(0),
+    s: placeAt(0) - REACH,
     u: 0,
     speed: 0,
     phase: 0,
@@ -267,6 +317,24 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   let active = false;
   const heroState: HeroState = { phase: 0, speed: 0, run: 1, air: 0, airTilt: 0, slide: 0, lean: 0 };
 
+  // what is set on the pause sheet, kept between visits
+  const KEPT = 'rr-gobi-test';
+  const keep = { harder: true };
+  try {
+    const was = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as { harder?: boolean; nudge?: number };
+    keep.harder = was.harder ?? true;
+    song.nudge = Number(was.nudge) || 0;
+  } catch {
+    /* nothing kept */
+  }
+  const remember = () => {
+    try {
+      localStorage.setItem(KEPT, JSON.stringify({ harder: keep.harder, nudge: song.nudge }));
+    } catch {
+      /* private browsing */
+    }
+  };
+
   const hud = makeGobiHud(ui, {
     sections: COURSE.sections,
     soundOn: () => sound.on,
@@ -277,6 +345,16 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     onPause: () => pause(true),
     onResume: () => pause(false),
     onStart: (section) => play(section),
+    harder: () => keep.harder,
+    onHarder: (yes) => {
+      keep.harder = yes; // (from the next start on)
+      remember();
+    },
+    timing: () => song.timing,
+    onNudge: (ms) => {
+      song.nudge = THREE.MathUtils.clamp(song.nudge + ms / 1000, -0.2, 0.3);
+      remember();
+    },
     onHome: hooks.home ? () => leave() : undefined,
     quality: hooks.quality,
   });
@@ -286,19 +364,24 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     st.paused = yes;
     hud.setPaused(yes);
     if (yes) song.pause();
-    else song.resume();
+    else {
+      askAgain(st.next); // (what had been asked for went with the sound)
+      song.resume();
+    }
   }
 
   function play(section = 0) {
     const bar = COURSE.sections[section].bar;
     const startBar = Math.max(0, bar - (bar ? RUN_UP : 0));
     const t0 = COURSE.barT[startBar];
+    layOut(keep.harder);
     st = fresh();
     st.started = true;
     st.from = section;
     st.scoreFrom = COURSE.barT[bar] - 0.01;
-    st.next = events.findIndex((e) => e.t >= t0 - 0.001);
-    st.s = placeAt(t0);
+    st.next = st.ask = events.findIndex((e) => e.t >= t0 - 0.001);
+    said.fill(Say.Nothing);
+    st.s = placeAt(t0) - REACH;
     st.speed = speedOf(startBar);
     taken.fill(0);
     firstNear = 0;
@@ -309,7 +392,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     hud.setAmber(0);
     hud.setFinds(st.found);
     hud.hint(null);
-    song.play(t0);
+    song.play(startBar ? t0 : -0.4); // (a breath before the first drum, so it isn't clipped)
   }
 
   function leave() {
@@ -335,7 +418,10 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     const inAir = t < landing();
     if (move === 'left' || move === 'right') {
       const to = THREE.MathUtils.clamp(st.lane + (move === 'left' ? -1 : 1), -1, 1);
-      if (to !== st.lane) sound.step_();
+      if (to === st.lane) return;
+      sound.step_();
+      st.wasLane = st.lane;
+      st.leftAt = t;
       st.lane = to;
     } else if (move === 'up') {
       if (inAir || st.under) return;
@@ -347,9 +433,51 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     else st.slideTo = t + SLIDE_S;
   }
 
+  const FINDS = COURSE.pieces.flatMap((p, i) => (p.kind === 'find' ? [i] : []));
+  const voice = (p: Piece) => (p.synth ? 'synth' : 'lead');
+
+  /** Is a piece the runner's, going by how things stand at `t`? Over a jump, by how high it will be. */
+  function has(p: Piece, t: number, justLeft = JUST_LEFT): boolean {
+    if (t < st.stunTo) return false;
+    const lane = p.lane === st.lane || (p.lane === st.wasLane && song.at - st.leftAt < justLeft);
+    const h = heightAt(t);
+    return lane && (p.kind === 'run' && (p.up ?? 0) > 0.3 ? h > 0.3 : h < 0.85);
+  }
+
+  /** Forget what was said of the events from place `n` on, and ask again. */
+  function askAgain(n: number) {
+    for (let i = n; i < st.ask; i++) said[i] = Say.Nothing;
+    st.ask = Math.min(st.ask, n);
+  }
+
+  /** Ask for the tune a little ahead: let through if things stand well, shut if not. */
+  function ask(t: number) {
+    for (; st.ask < events.length && events[st.ask].t <= t; st.ask++) {
+      const e = events[st.ask];
+      if (e.type === 'piece') {
+        const yes = has(e.p, e.t, 0);
+        said[st.ask] = yes ? Say.Yes : Say.NotYet;
+        song.tune(voice(e.p), yes, e.t);
+        if (yes && e.p.kind === 'find') song.wail(FINDS.indexOf(e.i), e.t);
+      } else if (e.type === 'in') {
+        const yes = slidingAt(e.t) && heightAt(e.t) < 0.3;
+        said[st.ask] = yes ? Say.Yes : Say.NotYet;
+        song.tune('lead', yes, e.t); // (the guitar's dive over a slide)
+      }
+    }
+  }
+
   function bump(t: number, stats: { bumps: number } | null) {
     if (stats) stats.bumps++;
     st.stunTo = t + STUN;
+    st.bumpAt = song.at;
+    // the next few notes are lost: shut the tune, and let the pieces go
+    song.hush();
+    for (let n = st.next; n < events.length && events[n].t < st.stunTo; n++) {
+      const e = events[n];
+      if (e.type === 'piece') taken[e.i] = 3;
+    }
+    askAgain(st.next);
     st.flinch = 1;
     st.shake = 0.3;
     st.puff = 0.34;
@@ -358,44 +486,73 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     hud.flash();
   }
 
-  /** Judge everything the runner reaches by `t`. */
+  const statsOf = (e: Event) => (e.t >= st.scoreFrom ? st.stats[COURSE.sections.indexOf(sectionAt(barAt(e.t)))] : null);
+
+  function take(e: Event & { type: 'piece' }) {
+    taken[e.i] = 1;
+    st.spark = 1;
+    if (e.p.kind === 'find') {
+      st.found[FINDS.indexOf(e.i)] = true;
+      hud.setFinds(st.found);
+      hud.hint('A hidden find!');
+      st.hintTo = e.t + 1.4;
+      return;
+    }
+    const stats = statsOf(e);
+    if (!stats) return;
+    stats.got++;
+    hud.setAmber(++st.amber);
+  }
+
+  /** Judge everything the runner has reached by `t`, which is what is being heard. */
   function judge(t: number) {
-    while (st.next < events.length && events[st.next].t <= t) {
-      const e = events[st.next++];
-      const index = COURSE.sections.indexOf(sectionAt(barAt(e.t)));
-      const stats = e.t >= st.scoreFrom ? st.stats[index] : null;
-      const h = heightAt(e.t);
+    // what was reached a moment ago and not got: still time?
+    st.open = st.open.filter((n) => {
+      const e = events[n];
       if (e.type === 'piece') {
-        const p = e.p;
-        const raised = p.kind === 'run' && (p.up ?? 0) > 0.3;
-        const got = e.t >= st.stunTo && p.lane === st.lane && (raised ? h > 0.3 : h < 0.85);
-        taken[e.i] = got ? 1 : 2;
-        // the tune is let through, or not
-        song.tune(p.synth ? 'synth' : 'lead', got, e.t);
-        if (p.kind === 'find') {
-          if (got) {
-            st.found[COURSE.pieces.filter((x) => x.kind === 'find').indexOf(COURSE.pieces[e.i])] = true;
-            hud.setFinds(st.found);
-            hud.hint('A hidden find!');
-            st.hintTo = e.t + 1.4;
-          }
-        } else if (stats) {
-          stats.of++;
-          if (got) {
-            stats.got++;
-            hud.setAmber(++st.amber);
+        if (t > e.t + LATE || e.t < st.stunTo) {
+          if (taken[e.i] === 0) taken[e.i] = 2;
+          return false;
+        }
+        if (!has(e.p, t)) return true;
+        take(e);
+        song.tune(voice(e.p), true, t);
+        if (e.p.kind === 'find') song.wail(FINDS.indexOf(e.i), t);
+        return false;
+      }
+      if (slidingAt(t) && heightAt(t) < 0.3) {
+        st.under = true;
+        song.tune('lead', true, t);
+        return false;
+      }
+      if (t <= e.t + LATE_SLIDE) return true;
+      bump(t, statsOf(e));
+      return false;
+    });
+    while (st.next < events.length && events[st.next].t <= t) {
+      const n = st.next++;
+      const e = events[n];
+      if (e.type === 'piece') {
+        const stats = statsOf(e);
+        if (stats && e.p.kind !== 'find') stats.of++;
+        // (asked for a moment ago; since then the runner may have moved off, or run into something)
+        const yes = has(e.p, e.t);
+        if (yes) take(e);
+        else st.open.push(n);
+        if (yes !== (said[n] === Say.Yes)) {
+          song.tune(voice(e.p), yes, t);
+          if (e.p.kind === 'find') {
+            if (yes) song.wail(FINDS.indexOf(e.i), t);
+            else song.unwail();
           }
         }
-        if (got) st.spark = 1;
       } else if (e.type === 'log') {
-        if (h < 0.3) bump(e.t, stats);
+        if (heightAt(e.t) < 0.3) bump(e.t, statsOf(e));
       } else if (e.type === 'rock') {
-        if (e.lanes.includes(st.lane)) bump(e.t, stats);
+        if (e.lanes.includes(st.lane)) bump(e.t, statsOf(e));
       } else if (e.type === 'in') {
-        const down = slidingAt(e.t) && h < 0.3;
-        if (down) st.under = true;
-        else bump(e.t, stats);
-        song.tune('lead', down, e.t); // (the guitar's dive over a slide)
+        if (slidingAt(e.t) && heightAt(e.t) < 0.3) st.under = true;
+        else st.open.push(n);
       } else if (st.under) {
         st.under = false;
         st.slideTo = Math.max(st.slideTo, e.t + 0.08);
@@ -417,6 +574,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       finds: st.found.filter(Boolean).length,
       bumps: sum((s) => s.bumps),
       from: st.from,
+      harder: layouts.harder.models.visible,
     });
   }
 
@@ -440,14 +598,15 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       st.slideTo = landing() + SLIDE_S;
       st.queued = false;
     }
-    judge(t + EARLY);
+    judge(t);
+    ask(t + song.lag + AHEAD);
     if (st.hintTo && t > st.hintTo) {
       hud.hint(null);
       st.hintTo = 0;
     }
     const bar = barAt(t);
     const before = st.s;
-    st.s = placeAt(t);
+    st.s = placeAt(t) - REACH;
     const real = dt > 0 ? (st.s - before) / dt : 0;
     st.speed += (THREE.MathUtils.clamp(real, 0, 16) - st.speed) * Math.min(1, dt * 9);
     st.phase += (st.s - before) / strideLength(Math.max(st.speed, 1));
@@ -532,9 +691,9 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     moods.set(s, camera.position.y);
     mesas.position.set(camera.position.x - eye0.x, camera.position.y - eye0.y, camera.position.z - eye0.z);
     land.show(s - 8, s + 340);
-    showAmber(s);
-    // the storm's dust blows across from the left
-    const stormy = smoothstep(on(COURSE.barM[20]) - 14, on(COURSE.barM[20]) + 10, s) * (1 - smoothstep(CANYON_FROM - 6, CANYON_FROM + 16, s));
+    const stormy = smoothstep(on(COURSE.barM[20]) - 14, on(COURSE.barM[20]) + 10, s) * (1 - smoothstep(CANYON_FROM - 22, CANYON_FROM, s));
+    showAmber(s, stormy);
+    // the dust blows across from the left
     dust.mesh.visible = stormy > 0.02;
     if (dust.mesh.visible) {
       for (let i = 0; i < DUST; i++) {
@@ -597,6 +756,6 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
       draw(st.paused ? 0 : dt, renderer);
     },
   };
-  Object.assign(window, { rrGobi: { get st() { return st; }, song, view, act, play, pause, events, land, moods, camera, taken } });
+  Object.assign(window, { rrGobi: { get st() { return st; }, song, view, act, play, pause, get events() { return events; }, pieces, land, moods, camera, taken } });
   return view;
 }

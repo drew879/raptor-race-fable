@@ -10,6 +10,13 @@
 // every frame and puts the runner there. While the sound is running `at` follows the sound; if
 // there is none (not loaded, not allowed, the phone took it away) it runs on the game's own time,
 // and the sound joins in where the level is when it can.
+//
+// `at` is what is being HEARD. A phone plays a sound a little after it is asked to (some tens of
+// milliseconds on its own speaker, a fifth of a second over Bluetooth), and reports how long:
+// `lag` is that, and the picture is held back by it, so a note is heard as its amber is reached.
+// Whoever opens the gates has to do it at least `lag` ahead of `at`.
+
+import { renderWail } from './wail';
 
 interface Sheet {
   seconds: number;
@@ -19,6 +26,8 @@ interface Sheet {
 type Tune = 'lead' | 'synth';
 
 const FILES = ['band', 'lead', 'synth'] as const;
+/** The pitches of the three finds' wails, in the order they come (the song page's). */
+const WAILS = [95, 100, 100];
 
 export class Song {
   /** Seconds from the top of the song. */
@@ -35,6 +44,13 @@ export class Song {
   private sources: AudioBufferSourceNode[] = [];
   /** The context's time at the top of the song, while the sound is running. */
   private top = 0;
+  /** Seconds from asking for a sound to hearing it. */
+  lag = 0;
+  /** Added to the lag by hand, in seconds (the pause sheet's Sound timing). */
+  nudge = 0;
+  /** The hidden finds' wails, by pitch. */
+  private wails = new Map<number, AudioBuffer>();
+  private wailing: AudioBufferSourceNode | null = null;
   private rolling = false;
   private playing = false;
   private wanted = false;
@@ -120,6 +136,8 @@ export class Song {
         this.skip = band.duration - (sheet as Sheet).seconds > 0.03 ? 2112 / 44100 : 0;
         this.sheet = sheet as Sheet;
         this.buffers = { band, lead, synth };
+        // (no wail is not worth losing the song over)
+        for (const midi of WAILS) void renderWail(ctx.sampleRate, midi).then((b) => this.wails.set(midi, b), () => undefined);
       } catch {
         this.loading = null; // try again next time the level is opened
       }
@@ -171,14 +189,23 @@ export class Song {
     }
     this.sources = [];
     this.rolling = false;
+    this.wailing = null;
+  }
+
+  /** What the phone says its sound is late by. Anything absurd is not believed. */
+  private reported(ctx: AudioContext): number {
+    const told = (ctx.outputLatency || 0) > 0 ? ctx.outputLatency : (ctx.baseLatency || 0) + 0.01;
+    return Math.min(0.35, told);
   }
 
   /** Start the files where the level is now. */
   private roll(ctx: AudioContext) {
     const b = this.buffers!;
     const sheet = this.sheet!;
+    // `at` is what should be heard now, so what is asked for now is already `lag` further on
+    this.lag = Math.max(0, this.reported(ctx) + this.nudge);
     const when = ctx.currentTime + 0.06;
-    const from = this.at + 0.06;
+    const from = this.at + this.lag + 0.06;
     this.top = when - from;
     const start = (buffer: AudioBuffer, to: AudioNode, opens: number) => {
       const into = from - opens;
@@ -212,7 +239,9 @@ export class Song {
     if (!this.rolling) this.roll(ctx);
     // Follow the sound. The context's clock moves in steps, so small differences are eased away
     // and only a real one (a long frame, a hiccup) is jumped.
-    const heard = ctx.currentTime - this.top;
+    // The reported lag wanders, and changes when headphones are put on: it is followed slowly.
+    this.lag += (Math.max(0, this.reported(ctx) + this.nudge) - this.lag) * Math.min(1, dt * 1.5);
+    const heard = ctx.currentTime - this.top - this.lag;
     const off = heard - this.at;
     if (Math.abs(off) > 0.1) this.at = heard;
     else this.at += off * Math.min(1, dt * 6);
@@ -226,8 +255,51 @@ export class Song {
     this.gates[which].gain.setTargetAtTime(open ? 1 : 0, when, open ? 0.002 : 0.007);
   }
 
+  /** Shut the tune now, and forget what was asked of it from here on (a bump). */
+  hush() {
+    const ctx = this.ctx;
+    if (!ctx || !this.rolling) return;
+    for (const gate of Object.values(this.gates)) {
+      gate.gain.cancelScheduledValues(ctx.currentTime);
+      gate.gain.setTargetAtTime(0, ctx.currentTime, 0.007);
+    }
+    this.unwail();
+  }
+
+  /** A hidden find's wail (0, 1 or 2) at a moment `t` in the song. */
+  wail(which: number, t: number) {
+    const ctx = this.ctx;
+    const buffer = this.wails.get(WAILS[which]);
+    if (!ctx || !this.rolling || !buffer) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(this.bus);
+    src.start(Math.max(ctx.currentTime, this.top + t));
+    src.onended = () => src.disconnect();
+    this.wailing = src;
+    this.sources.push(src);
+  }
+
+  /** The find got away after all. */
+  unwail() {
+    try {
+      this.wailing?.stop();
+    } catch {
+      /* never started */
+    }
+    this.wailing = null;
+  }
+
+  /** For the copied result and the pause sheet: the lag in use, in milliseconds. */
+  get timing() {
+    const ctx = this.ctx;
+    const told = ctx ? Math.round((ctx.outputLatency || 0) * 1000) : 0;
+    const base = ctx ? Math.round((ctx.baseLatency || 0) * 1000) : 0;
+    return { lag: Math.round(this.lag * 1000), told, base, nudge: Math.round(this.nudge * 1000) };
+  }
+
   /** For tests: what the sound is doing. */
   get state() {
-    return { context: this.ctx?.state ?? 'none', rolling: this.rolling, at: this.at, heard: this.ctx && this.rolling ? this.ctx.currentTime - this.top : null, skip: this.skip, ready: this.ready };
+    return { context: this.ctx?.state ?? 'none', rolling: this.rolling, at: this.at, lag: this.lag, wails: this.wails.size, heard: this.ctx && this.rolling ? this.ctx.currentTime - this.top - this.lag : null, skip: this.skip, ready: this.ready };
   }
 }

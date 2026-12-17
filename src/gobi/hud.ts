@@ -13,6 +13,12 @@ export interface GobiHudHooks {
   onResume(): void;
   /** Start from a section, counted from 0. */
   onStart(section: number): void;
+  /** The middle's layout: the harder one, or as it was. */
+  harder(): boolean;
+  onHarder(yes: boolean): void;
+  /** How late the phone's sound is, and what has been added by hand, in milliseconds. */
+  timing(): { lag: number; told: number; base: number; nudge: number };
+  onNudge(ms: number): void;
   onHome?: () => void;
   quality?(): string;
 }
@@ -26,6 +32,7 @@ export interface Tally {
   bumps: number;
   /** The section it was started from. */
   from: number;
+  harder: boolean;
 }
 
 export interface GobiHud {
@@ -65,6 +72,9 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       <p class="g-label">Start from</p>
       <div class="g-sections">${chips}</div>
       <div class="setting"><span>Sound</span><div class="tabs words g-sound"><button>On</button><button>Off</button></div></div>
+      <div class="setting"><span>Middle, next start</span><div class="tabs words g-middle"><button>Harder</button><button>As it was</button></div></div>
+      <p class="g-label g-late"></p>
+      <div class="g-sections"><button data-nudge="10">Guitar sounds late</button><button data-nudge="-10">Guitar sounds early</button></div>
       <small class="g-about"></small>
     </div>
     <div class="sheet g-end" hidden>
@@ -102,6 +112,23 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       markSound();
     }),
   );
+  const middle = [...q('.g-middle').children] as HTMLElement[];
+  const markMiddle = () => middle.forEach((el, i) => el.classList.toggle('on', (i === 0) === hooks.harder()));
+  middle.forEach((el, i) =>
+    press(el, () => {
+      hooks.onHarder(i === 0);
+      markMiddle();
+    }),
+  );
+  const markNudge = () => {
+    const { nudge } = hooks.timing();
+    q('.g-late').textContent = `Sound timing: ${nudge === 0 ? 'as the phone says' : `${Math.abs(nudge)} ms ${nudge > 0 ? 'earlier' : 'later'}`}`;
+  };
+  for (const el of root.querySelectorAll<HTMLElement>('[data-nudge]'))
+    press(el, () => {
+      hooks.onNudge(Number(el.dataset.nudge));
+      markNudge();
+    });
   // (copying is only allowed from a finished tap)
   q('.g-copy').addEventListener('click', () => {
     const say = (text: string) => (q('.g-copy').textContent = text);
@@ -138,6 +165,8 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       sheets.pause.hidden = !on;
       if (!on) return;
       markSound();
+      markMiddle();
+      markNudge();
       q('.g-about').textContent = `Level 2, rough · build ${BUILD} · ${currentFps().toFixed(0)} fps · ${isStandalone() ? 'Home Screen' : 'browser'}${hooks.quality ? ` · ${hooks.quality()}` : ''}\n${lateFrames()}\n${fitLine()}`;
     },
     finish(t) {
@@ -153,7 +182,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       copyText =
         `LEVEL 2 ROUGH RUN, build ${BUILD}\n${t.from ? `From ${hooks.sections[t.from].name}` : 'From the start'}: ${t.got} of ${t.of} pieces (${share}%), ${t.finds} of 3 blue finds, ${t.bumps} bumps\n` +
         t.lines.map((l) => `- ${l.name}: ${l.got}/${l.of}${l.bumps ? `, ${l.bumps} bumps` : ''}`).join('\n') +
-        `\n${currentFps().toFixed(0)} fps. ${lateFrames()}`;
+        `\nMiddle: ${t.harder ? 'harder' : 'as it was'}. ${((s) => `Sound ${s.lag} ms behind (phone says ${s.told}, buffer ${s.base}, nudged ${s.nudge})`)(hooks.timing())}\n${currentFps().toFixed(0)} fps. ${lateFrames()}`;
     },
   };
 }

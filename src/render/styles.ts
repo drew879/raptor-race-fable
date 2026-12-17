@@ -84,6 +84,7 @@ export function applyStyle(style: Style) {
   skyUniforms.uHorizon.value.copy(lin(style.sky.horizon));
   skyUniforms.uSunGlow.value.copy(lin(style.sky.glow));
   skyUniforms.uSkyParams.value.set(...style.sky.params);
+  skyUniforms.uNight.value = 0; // (level 2 turns it up itself)
 
   fxUniforms.uMistAmount.value = style.mist;
   fxUniforms.uShaftAmount.value = style.shafts.amount;

@@ -44,6 +44,30 @@ Built to answer what the song page couldn't: how the speed and the canyon feel t
 
 **Test links:** `?nopause&level=2` opens straight on it; add `&bot` for the robot. `window.rrGobi` has the state, the song and `play(section)`. Set `localStorage['rr-sound1'] = '0'` first, so nothing plays aloud on Drew's Mac.
 
+### Level 2, rough: Drew's first play on the phone, and round 2 (2026-12-16)
+**His run on build 87:** 312 of 321, 3 finds, 1 bump (stalk 9/9, sprint 82/82, storm 30/30, canyon 109/111, last run 82/89), 60 fps, 2% late frames, longest 39 ms.
+
+**What he said:** stalk too slow, "but might be okay when we figure out how to introduce the full protoceratops 'stalking' section"; middle fine for speed "but just felt too easy"; last run about right. Canyon walls about right, "maybe too open if anything", and "it would be cool if we dropped down slightly so not all of the height comes from above-ground height". He could see what was coming. Storm "needs to be harder to see so you really depend on the glow". Guitar "noticeably late", volume fine. No guitar wail on the hidden finds. Several pieces he should have had "didn't count (and disappear)". Night: keep, "if anything, slightly darker with an artistically colored desert night sky and stars".
+
+**Causes found:**
+- *Late guitar:* the files are on the beat and unpack exactly in WebKit (checked with a small silent WKWebView program: no encoder delay left on). The note came as the runner's hips reached the piece; level 1 plays it as the chest does, about half a meter sooner (60 ms at this speed). And the phone's own output lag was ignored.
+- *Uncounted amber:* pieces were judged once, 30 ms early, by lane alone, so a swipe that visibly reached the piece could miss it. A bump also took the next 0.3 s of pieces without showing it.
+- *No wail:* the recorded guitar has nothing at the first find (the note at beat 71 never sounded) and only a plain held note at the other two.
+
+**What changed:**
+- `song.ts`: `at` is now what is being *heard*. `lag` is the phone's reported `outputLatency` (plus a hand-set nudge), and the picture is held back by it. `run.ts` asks for the tune `lag` + 50 ms ahead (`ask`) and judges when it is heard (`judge`). The runner is drawn 0.5 m (`REACH`) short of where the song is, so the chest meets the amber.
+- A piece counts if the runner was in its lane up to 0.13 s before, or gets there up to 0.13 s after. Pieces lost to a bump shrink away.
+- `wail.ts`: the song page's own Squeal through its fuzz amp, made once when the song loads. Synthesized, not his Ableton guitar.
+- Harder middle: `HARDER` in `make-course.mjs`. Same notes, jumps, slides and finds; 40 lane changes in the sprint and canyon instead of 21, 14 of them on the beat inside a line; 35 rocks in the level instead of 17. The default, with a switch on the pause sheet ("Middle, next start").
+- Storm: haze doubled, glows bigger and drawn through the ground, obstacles show from about 10 m. The dust lifts just before the canyon.
+- Canyon: the trail goes down a ramp, about 6 m under the desert. The walls are the sides of that cut, with a ledge of sand at the desert's level and separate blocks of rock above it. Half-width 2.5 m (was 2.75), 3.1 m in the last run (was 3.5).
+- Night: darker, with stars, a faint Milky Way and bands of rose, violet and teal (`uNight` in `sky.ts`; 0 in level 1).
+- Pause sheet: "Guitar sounds late / early" moves the sound 10 ms a tap. The copied result has the layout and the sound timing in it.
+
+**Checked, muted:** the robot takes 321 of 321 with no bumps on both layouts, at 20 and 60 fps, and with a made-up 0.2 s lag; a made-up sloppy player on the harder layout loses 1 piece to lane timing where the old rule lost 9; level 1's sky is the same to the pixel as build 87's, and again after a visit to the night. **Not verified:** how any of it sounds, the timing on his phone or over Bluetooth, and how hard the new middle feels.
+
+**Open:** the stalk's pace waits for the Protoceratops.
+
 ### Level 2: the song comes first (started 2026-12-12)
 Drew: level 1 "was definitely a success", and what stayed with him most was the music, above all once it came from Ableton, and the amber being in time with it. So level 2 (Velociraptor hunting a Protoceratops in the Gobi) starts with its song, and the level is laid out to it in sections, as level 1 was. He wants options as pages he can play with (switches and sliders), not one attempt to react to.
 

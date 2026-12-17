@@ -66,6 +66,52 @@ for (let i = 1; i < course.pieces.length; i++) {
   if (a.lane !== b.lane) ok(b.t - a.t > 0.4, `room to swipe at ${b.t}s (${r3(b.t - a.t)}s)`);
 }
 
+// ---- the middle, made harder (2026-12-16)
+// Drew on the first rough level: the middle "was fine speed wise but just felt too easy". The song is
+// fixed, so not a note, jump, slide or find is moved: the amber only changes lanes more often, some of
+// the time partway along a line, which is a swipe on the beat. The game can play either (the pause
+// sheet's "Middle"). One string a bar, sixteen sixteenths, the lane each piece is in.
+const HARDER = {
+  8: '..M.M.M.M.M.M.M.', 9: '..L.L.L.M.M.MMMM', 10: 'M.M.M.M.R.R.R.R.', 11: '..M.M.M.M.L.L.L.',
+  12: '..M.M.M.R.R.R.R.', 13: '..M.M.M.........', 14: '..L.L.L.M.M.M.M.', 15: '..R.R.R.R.R.RRRR',
+  16: 'R.R.R.R...M.M.M.', 17: '..L.L.L.....M...', 18: '..L.L.L...M.M.M.', 19: '..R.R.R.R.R.RRRR',
+  28: 'L.L.L.L.M.M.M.M.', 29: '..R.R.R.........', 30: '..M.M.M.M.L.L.L.', 31: '..M.M.M.R.R.RRRR',
+  32: 'R.R.R.R.M.M.M.M.', 33: '..L.LLLLL.L.L.L.', 34: '..M.M.M.M.R.R.R.', 35: '..M.M.M.M.M.MMMM',
+  36: 'M.M.M.M.L.L.L.L.', 37: '..M.M.M.........', 38: '..L.L.L.L...M...', 39: '..R.R.R.M.M.MMMM',
+  40: 'M.M.M.M.R.R.R.R.', 41: '..M.M.M.........', 42: '..L.LLLLL.L.L.L.', 43: '..M.M.M.R.R.R.R.',
+};
+{
+  const lanes = course.pieces.map((p) => p.lane);
+  const where = SONG.pieces.map((p) => [Math.floor(p.n / 16), p.n % 16]);
+  for (const [bar, line] of Object.entries(HARDER)) {
+    const here = where.map(([b], i) => [b, i]).filter(([b]) => b === Number(bar)).map(([, i]) => i);
+    ok(line.replace(/\./g, '').length === here.length && here.every((i) => line[where[i][1]] !== '.'), `bar ${bar}: a lane for every piece and no more`);
+    for (const i of here) lanes[i] = 'LMR'.indexOf(line[where[i][1]]) - 1;
+  }
+  const busy = (n) => SONG.jumps.some((j) => n > j.g * 2 - 3 && n < j.g * 2 + 6) || SONG.slides.some((s) => n > s.g * 2 - 3 && n < (s.g + s.len) * 2 + 1);
+  const rocks = SONG.rocks.filter((r) => !(Math.floor(r.g / 8) in HARDER)).map((r) => ({ n: r.g * 2, lanes: [...r.lanes] }));
+  let swipes = 0, quick = 0, count = 0;
+  for (let i = 1; i < lanes.length; i++) {
+    if (lanes[i] === lanes[i - 1]) continue;
+    const n = SONG.pieces[i].n, gap = tAt(n) - tAt(SONG.pieces[i - 1].n);
+    ok(Math.abs(lanes[i] - lanes[i - 1]) === 1 || gap > 0.6, `harder: one lane at a time in bar ${where[i][0]}`);
+    ok(gap > 0.2, `harder: room to swipe in bar ${where[i][0]}`);
+    if (!(where[i][0] in HARDER)) continue;
+    swipes++;
+    if (gap < 0.4) quick++;
+    if (SONG.pieces[i].kind === 'find') continue;
+    // a rock in the lane just left, beside the first piece after the swipe, or the second if the swipe had only a beat's half
+    const at = gap < 0.4 ? n + 2 : n;
+    if (busy(at) || ++count % 4 === 0) continue;
+    const third = [-1, 0, 1].filter((l) => l !== lanes[i] && l !== lanes[i - 1]);
+    rocks.push({ n: at, lanes: count % 4 === 3 ? [lanes[i - 1], ...third] : [lanes[i - 1]] });
+  }
+  rocks.sort((a, b) => a.n - b.n);
+  for (const r of rocks) SONG.pieces.forEach((p, i) => ok(Math.abs(p.n - r.n) > 1 || !r.lanes.includes(lanes[i]), `harder: a rock on the path in bar ${Math.floor(r.n / 16)}`));
+  course.harder = { lanes, rocks: rocks.map((r) => ({ ...at(r.n), lanes: r.lanes })) };
+  console.log(`harder middle: ${swipes} swipes, ${quick} of them inside a line, ${rocks.length} rocks in all`);
+}
+
 const one = (v) => JSON.stringify(v);
 const list = (a) => `[\n${a.map((v) => '  ' + one(v)).join(',\n')}\n ]`;
 fs.writeFileSync(path.join(HERE, 'course.json'), `{\n${Object.entries(course).map(([k, v]) => ` ${one(k)}: ${Array.isArray(v) && typeof v[0] === 'object' ? list(v) : one(v)}`).join(',\n')}\n}\n`);

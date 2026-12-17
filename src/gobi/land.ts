@@ -24,14 +24,25 @@ const BENDS: Record<SectionId, { turns: number[]; slopes: number[] }> = {
   stalk: { turns: [0.1, -0.16], slopes: [-0.03, -0.05] },
   sprint: { turns: [0.3, -0.36, 0.24], slopes: [-0.09, -0.03, -0.1] },
   storm: { turns: [-0.2, 0.16], slopes: [-0.03, -0.05] },
-  canyon: { turns: [0.26, -0.38, 0.38, -0.3], slopes: [-0.16, -0.07, -0.14, -0.06] },
+  canyon: { turns: [0.26, -0.38, 0.38, -0.3], slopes: [-0.1, -0.07, -0.14, -0.06] },
   last: { turns: [0.3, -0.34, 0.2], slopes: [-0.1, -0.15, -0.07] },
 };
+/** The way down into the canyon: this long, this steep at its steepest, starting this far before the canyon does. */
+const RAMP = { before: 8, length: 34, slope: -0.27 };
 const SEGMENTS: Segment[] = [{ length: LEAD_IN, slope: -0.02 }];
 for (const sec of COURSE.sections) {
   const { turns, slopes } = BENDS[sec.id];
   const meters = COURSE.barM[sec.bar + sec.bars] - COURSE.barM[sec.bar];
-  turns.forEach((turn, i) => SEGMENTS.push({ length: meters / turns.length, turn, slope: slopes[i] }));
+  turns.forEach((turn, i) => {
+    let length = meters / turns.length;
+    if (sec.id === 'storm' && i === turns.length - 1) length -= RAMP.before;
+    if (sec.id === 'canyon' && i === 0) {
+      // down the ramp, then on round the first bend
+      SEGMENTS.push({ length: RAMP.length / 2, slope: RAMP.slope }, { length: RAMP.length / 2, slope: -0.08 });
+      length -= RAMP.length - RAMP.before;
+    }
+    SEGMENTS.push({ length, turn, slope: slopes[i] });
+  });
 }
 SEGMENTS.push({ length: 120, slope: -0.02 });
 
@@ -39,6 +50,8 @@ const hex = (h: string) => new THREE.Color(h);
 const SAND_DARK = hex('#a9774a');
 const SAND = hex('#cf9c63');
 const SAND_PALE = hex('#e6bd86');
+/** How deep the trail runs under the desert, once it is down in the canyon. */
+const DEEP = 6.2;
 const RED_DUST = hex('#b4653f');
 const RED_PALE = hex('#d08a5c');
 /** The canyon's beds of rock, from the floor up. */
@@ -54,6 +67,12 @@ export class Desert {
     return smoothstep(CANYON_FROM - 14, CANYON_FROM + 4, s);
   }
 
+  /** How far the desert's own level stands over the trail at s: nothing in the open, then up as the trail goes down. */
+  private rim(s: number): number {
+    const a = CANYON_FROM - RAMP.before;
+    return DEEP * smoothstep(a, a + RAMP.length + 2, s) * (1 + 0.16 * (vnoise(s * 0.035, 3.7) - 0.5));
+  }
+
   /** Height of the ground against the trail's middle. */
   private profile(s: number, u: number): number {
     const a = Math.abs(u);
@@ -62,7 +81,10 @@ export class Desert {
     const d = a - W;
     // low dunes either side, rolling higher further off; flat between the walls
     const dune = (fbm(s * 0.022 + (u < 0 ? 40 : 0), u * 0.035) - 0.42) * 9 * smoothstep(2, 26, d) + 0.1 * smoothstep(0, 0.7, d);
-    return y + dune * (1 - this.walled(s)) + (vnoise(s * 0.4, u * 0.4) - 0.5) * 0.22 * smoothstep(0.2, 2, d);
+    // the floor of the cut runs as far as the walls; past them the desert goes on at its own level
+    const foot = this.wallAt(s) + 1.2;
+    const over = this.rim(s) * smoothstep(foot, foot + 1.6, a);
+    return y + over + dune * (1 - 0.82 * this.walled(s)) * (1 - this.walled(s) * (1 - smoothstep(foot, foot + 5, a))) + (vnoise(s * 0.4, u * 0.4) - 0.5) * 0.22 * smoothstep(0.2, 2, d);
   }
 
   place(s: number, u: number, lift = 0, out = new THREE.Vector3()): THREE.Vector3 {
@@ -113,7 +135,8 @@ export class Desert {
         const onTrail = 1 - smoothstep(W - 0.1, W + 0.3, a + (vnoise(s * 1.7, u * 1.7) - 0.5) * 0.3);
         c.copy(SAND_DARK).lerp(SAND, 0.35 + 0.65 * n).lerp(SAND_PALE, 0.45 * ripple * (1 - 0.5 * onTrail));
         red.copy(RED_DUST).lerp(RED_PALE, 0.3 * ripple + 0.7 * n);
-        c.lerp(red, walled * 0.85);
+        // (red down in the cut; the desert over the rim stays sand)
+        c.lerp(red, walled * 0.85 * (1 - 0.75 * smoothstep(this.wallAt(s) + 2, this.wallAt(s) + 5, a)));
         // the trail: packed and paler, with a darker broken seam between the lanes
         c.lerp(walled > 0.5 ? RED_PALE : SAND_PALE, onTrail * 0.45);
         const nearSeam = 1 - smoothstep(0.02, 0.07, Math.abs(a - seam));
@@ -158,17 +181,22 @@ export class Desert {
 
   /** How far from the trail's middle the wall's foot stands: tight in the canyon, opening out for the last run. */
   private wallAt(s: number): number {
-    return 2.75 + 0.75 * smoothstep(LAST_FROM - 6, LAST_FROM + 30, s);
+    return 2.5 + 0.6 * smoothstep(LAST_FROM - 6, LAST_FROM + 30, s);
   }
 
-  /** Block walls in beds of rock, stepped back as they rise. */
+  /**
+   * Block walls in beds of rock, stepped back as they rise. Most of them are the side of the cut the
+   * trail runs in: four beds up to the desert's own level, where there is a ledge of sand. What
+   * stands over that is set back and comes and goes, tall shoulders with open sky between them.
+   */
   buildWalls(): THREE.Mesh {
-    const from = CANYON_FROM - 12;
+    const from = CANYON_FROM - RAMP.before - 2;
     const to = END_S + 105;
     const ds = 1.5;
     const rows = Math.ceil((to - from) / ds) + 1;
-    const beds = 6;
-    const cols = beds * 2 + 2;
+    const beds = 4;
+    const over = 3;
+    const cols = beds * 2 + 2 + over * 2 + 2;
     const pos: number[] = [];
     const paint: number[] = [];
     const p = new THREE.Vector3();
@@ -179,14 +207,19 @@ export class Desert {
       for (let r = 0; r < rows; r++) {
         const s = from + r * ds;
         const t = this.track.sample(s);
-        const tall = (7.5 + 5.5 * fbm(s * 0.03, side * 7.7)) * smoothstep(CANYON_FROM - 12, CANYON_FROM + 10, s);
+        const rim = this.rim(s);
+        const walled = smoothstep(CANYON_FROM - 4, CANYON_FROM + 40, s);
+        // the part over the desert: blocks of it, each side its own, some of them missing
+        const mass = Math.floor(s / 13 + (side > 0 ? 0.4 : 0));
+        const there = hash2(mass, side * 3 + 11);
+        const above = (there < 0.34 ? 0.25 : 2.2 + 5.2 * there) * walled;
         const line: THREE.Vector3[] = [];
         const shade: THREE.Color[] = [];
         const put = (u: number, y: number, bed: number, dark: number) => {
           p.copy(t.pos).addScaledVector(t.right, side * u);
           p.y += y;
           line.push(p.clone());
-          c.copy(BEDS[bed % BEDS.length]).multiplyScalar(dark * (0.86 + 0.28 * vnoise(s * 0.5, bed * 3.1 + side)));
+          c.copy(bed < 0 ? SAND : BEDS[bed % BEDS.length]).multiplyScalar(dark * (0.86 + 0.28 * vnoise(s * 0.5, bed * 3.1 + side)));
           shade.push(c.clone());
         };
         let out = this.wallAt(s);
@@ -194,14 +227,25 @@ export class Desert {
           // each bed juts or sits back in blocks of its own length
           const block = Math.floor(s / (5 + 2 * hash2(b, 31)) + b * 0.37);
           const jut = 0.55 * hash2(block, b * 17 + (side > 0 ? 5 : 91));
-          const y0 = (b / beds) ** 1.15 * tall - (b === 0 ? 0.6 : 0);
-          const y1 = ((b + 1) / beds) ** 1.15 * tall;
+          const y0 = (b / beds) ** 1.1 * rim - (b === 0 ? 0.6 : 0);
+          const y1 = ((b + 1) / beds) ** 1.1 * rim;
           put(out + jut, y0, b, 0.8);
           put(out + jut, y1, b, 1.12);
-          out += 0.14 + 0.3 * hash2(b, 77);
+          out += 0.12 + 0.24 * hash2(b, 77);
         }
-        put(out + 9, tall + 0.6, 1, 1);
-        put(out + 46, tall * 0.55, 3, 0.9);
+        // the ledge, at the desert's level
+        put(out + 0.35, rim + 0.04, -1, 1);
+        out += 1.1 + 1.5 * hash2(mass, side * 5 + 29);
+        put(out, rim + 0.1, -1, 0.94);
+        for (let b = 0; b < over; b++) {
+          const y0 = rim + (b / over) * above;
+          const y1 = rim + ((b + 1) / over) * above;
+          put(out, y0, b + 4, 0.84);
+          put(out + 0.12, y1, b + 4, 1.12);
+          out += 0.4 + 0.7 * hash2(mass, b * 7 + 41);
+        }
+        put(out + 7, rim + above + 0.2, 1, 1);
+        put(out + 30, rim - 1.5, 3, 0.9);
         at.push(line);
         color.push(shade);
       }

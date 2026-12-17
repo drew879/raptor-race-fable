@@ -17,6 +17,11 @@ export interface Piece {
   /** The canyon's synth plays this one, not the guitar. */
   synth?: boolean;
 }
+export interface Rock {
+  t: number;
+  m: number;
+  lanes: number[];
+}
 export type SectionId = 'stalk' | 'sprint' | 'storm' | 'canyon' | 'last';
 interface Course {
   script: string;
@@ -28,7 +33,9 @@ interface Course {
   pieces: Piece[];
   jumps: { off: number; t: number; m: number }[];
   slides: { in: { t: number; m: number }; out: { t: number; m: number } }[];
-  rocks: { t: number; m: number; lanes: number[] }[];
+  rocks: Rock[];
+  /** The same pieces with more lane changes in the sprint and the canyon: a lane for each, and its own rocks. */
+  harder: { lanes: number[]; rocks: Rock[] };
 }
 export const COURSE = data as unknown as Course;
 
