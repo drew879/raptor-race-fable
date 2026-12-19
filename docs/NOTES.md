@@ -309,6 +309,14 @@ The page: https://claude.ai/artifact/8n1P5TRaPVeqeRT6iEnGEH (slug `3ef8acc2-9b64
 
 **What Drew and Aidan did in Live while it was being built** (saved in `Level 2 Song Edit.als`, 2026-12-19 16:49): the phrase an octave down, except the three tops of the last bar's octave leaps, which stay (so the leaps are two octaves: E5 E3 E5 E3 D5 in Live's names; beats 156.5, 157.5 and 158.5 keep MIDI 88, 88, 86). The instrument is the Core Library rack "Orange Sky Keys" (Drift, EQ Eight, Drum Buss, Phaser-Flanger, Hybrid Reverb) with a Reverb after it (decay 5.0 s, dry/wet 53%). "Liked that sound." He asked for that instrument on the page and "a few basic reverb controls". None of this is in `song.json`, the song page or the game yet: `make_edit_set.py` will see the notes as his and leave them alone.
 
+**They changed the melody again after the page was made** (saved 2026-12-19 17:12). The page still plays the 16:49 edit: Drew chose not to have 83 sounds rendered again and will pick "with the current melody as-is". The saved set is what goes into the game with the pick, not the page's "Your edit". As saved at 17:12, against the 16:49 edit:
+- Velocity: the first note of each bar's line stays 110, the notes after it are 100 to 102.
+- Bar 38: a new F#3 on beat 3 (half a beat long).
+- Bar 39: three new notes after the G3: E3, G3, B3 on beats 3.5, 4 and 4.5 (the first two are a hundredth of a beat late, as he placed them).
+- Bar 40: no two-octave leaps any more. The E5s are E4 (velocity 122, 0.39 of a beat) and the D5 is D4; the two E3s between them are gone.
+- The closing run, the rack, the reverb's settings and the fader are as they were. 26 notes where there were 24, so the violet pieces change with it.
+Read the set again before cutting anything: he is still editing.
+
 **The chain, in `music/ableton/level-2/`:**
 1. `python3 make_bench_set.py` writes `Level 2 Song Project/Lead Bench.als` and `bench.json`: one track for each sound, every fader down, each playing the phrase three times from the top of the set (as written at beat 0, an octave down at 28, their edit at 56; 12 beats of quiet after each).
 2. In Live: open the set, click a track's title, Edit, Select All, Edit, Freeze Tracks. 83 tracks took 35 seconds and 1.1 GB, silently.
