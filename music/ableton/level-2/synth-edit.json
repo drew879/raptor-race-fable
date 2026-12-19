@@ -1,0 +1,174 @@
+{
+ "why": "The canyon's synth phrase as Drew and Aidan left it in Live: read from the editing set by make_take_set.py. Beats from the top of the song.",
+ "set": "Level 2 Song Edit Project/Level 2 Song Edit.als",
+ "saved": "2026-12-19 17:12",
+ "track": "Synth lead (canyon)",
+ "startBeat": 144,
+ "bars": 4,
+ "tempo": 136,
+ "ring": 12,
+ "take": "Take synth lead",
+ "devices": [
+  "Orange Sky Keys",
+  "Reverb"
+ ],
+ "fader": 0.6607,
+ "notes": [
+  {
+   "at": 144.0,
+   "len": 0.47,
+   "midi": 79,
+   "vel": 110
+  },
+  {
+   "at": 144.5,
+   "len": 0.47,
+   "midi": 76,
+   "vel": 100
+  },
+  {
+   "at": 145.0,
+   "len": 0.47,
+   "midi": 72,
+   "vel": 101
+  },
+  {
+   "at": 145.5,
+   "len": 0.47,
+   "midi": 67,
+   "vel": 101
+  },
+  {
+   "at": 146.0,
+   "len": 0.47,
+   "midi": 64,
+   "vel": 101
+  },
+  {
+   "at": 146.5,
+   "len": 0.47,
+   "midi": 67,
+   "vel": 101
+  },
+  {
+   "at": 147.0,
+   "len": 0.47,
+   "midi": 72,
+   "vel": 101
+  },
+  {
+   "at": 147.5,
+   "len": 0.47,
+   "midi": 76,
+   "vel": 101
+  },
+  {
+   "at": 148.5,
+   "len": 0.47,
+   "midi": 78,
+   "vel": 110
+  },
+  {
+   "at": 149.0,
+   "len": 0.47,
+   "midi": 74,
+   "vel": 102
+  },
+  {
+   "at": 149.5,
+   "len": 0.47,
+   "midi": 69,
+   "vel": 102
+  },
+  {
+   "at": 150.0,
+   "len": 0.5,
+   "midi": 66,
+   "vel": 102
+  },
+  {
+   "at": 152.5,
+   "len": 0.47,
+   "midi": 79,
+   "vel": 110
+  },
+  {
+   "at": 153.0,
+   "len": 0.47,
+   "midi": 76,
+   "vel": 100
+  },
+  {
+   "at": 153.5,
+   "len": 0.47,
+   "midi": 71,
+   "vel": 100
+  },
+  {
+   "at": 154.0,
+   "len": 0.47,
+   "midi": 67,
+   "vel": 100
+  },
+  {
+   "at": 154.5084,
+   "len": 0.47,
+   "midi": 64,
+   "vel": 100
+  },
+  {
+   "at": 155.0075,
+   "len": 0.47,
+   "midi": 67,
+   "vel": 100
+  },
+  {
+   "at": 155.5,
+   "len": 0.47,
+   "midi": 71,
+   "vel": 100
+  },
+  {
+   "at": 156.5,
+   "len": 0.3922,
+   "midi": 76,
+   "vel": 122
+  },
+  {
+   "at": 157.5,
+   "len": 0.3892,
+   "midi": 76,
+   "vel": 122
+  },
+  {
+   "at": 158.5,
+   "len": 0.3861,
+   "midi": 74,
+   "vel": 110
+  },
+  {
+   "at": 159.0,
+   "len": 0.2375,
+   "midi": 69,
+   "vel": 102
+  },
+  {
+   "at": 159.25,
+   "len": 0.2375,
+   "midi": 71,
+   "vel": 102
+  },
+  {
+   "at": 159.5,
+   "len": 0.2375,
+   "midi": 72,
+   "vel": 102
+  },
+  {
+   "at": 159.75,
+   "len": 0.2375,
+   "midi": 74,
+   "vel": 102
+  }
+ ]
+}

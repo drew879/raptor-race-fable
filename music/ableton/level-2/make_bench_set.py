@@ -159,6 +159,28 @@ def main():
                 sounds.append(dict(id=ms.slug(name), name=name, family=family, preset=path, track=f'Bench {len(sounds):02d} {name}'))
     assert len({s['id'] for s in sounds}) == len(sounds)
 
+    notes = phrase_notes()
+    entries = []
+    for s in sounds:
+        if s['preset']:
+            made, tags, said = flat(s['preset'])
+        elif s.get('own'):
+            made, said = captured(*s['own']), []
+            tags = ['Drift', 'Eq8', 'DrumBuss', 'PhaserNew', 'Hybrid']   # (what is in the rack, for the page's line about it)
+        else:
+            made, tags, said = ms.sound_devices(ms.SYNTH_LEAD, []), ['Drift'], []
+        s['devices'] = tags
+        for line in said:
+            print(f'{s["name"]}: {line}')
+        entries.append((s['track'], made, notes))
+    size = write_set(OUT, entries, END)
+    json.dump(dict(song=ms.SONG['script'], part='synthLead', startBeat=START, bars=BARS, tempo=TEMPO, playings=dict(PLAYINGS), kept=KEPT, end=END, sounds=sounds),
+              open(f'{HERE}/bench.json', 'w'), indent=1)
+    print(f'{OUT}\n{len(sounds)} tracks at {TEMPO} bpm, {END} beats each ({END * 60 / TEMPO:.1f} s), {size // 1024} KB of XML')
+
+
+def write_set(out, entries, end):
+    """A set for freezing: a track for each (name, devices, notes), a clip `end` beats long from the top, every fader down."""
     root = ET.fromstring(gzip.open(ms.TEMPLATE, 'rb').read())
     live = root.find('LiveSet')
     holder = live.find('Tracks')
@@ -172,30 +194,18 @@ def main():
     for child in list(devices):
         devices.remove(child)
 
-    notes = phrase_notes()
     next_pointee = max(int(e.get('Id')) for e in live.iter() if e.get('Id') and ms.is_pointee(e.tag)) + 100
-    for index, s in enumerate(sounds):
-        if s['preset']:
-            made, tags, said = flat(s['preset'])
-        elif s.get('own'):
-            made, said = captured(*s['own']), []
-            tags = ['Drift', 'Eq8', 'DrumBuss', 'PhaserNew', 'Hybrid']   # (what is in the rack, for the page's line about it)
-            for k, device in enumerate(made):
-                device.set('Id', str(k))
-        else:
-            made, tags, said = ms.sound_devices(ms.SYNTH_LEAD, []), ['Drift'], []
-        s['devices'] = tags
-        for line in said:
-            print(f'{s["name"]}: {line}')
+    for index, (name, made, notes) in enumerate(entries):
         track = copy.deepcopy(template_track)
         track.set('Id', str(index + 20))
-        track.find('Name/EffectiveName').set('Value', s['track'])
-        track.find('Name/UserName').set('Value', s['track'])
+        track.find('Name/EffectiveName').set('Value', name)
+        track.find('Name/UserName').set('Value', name)
         track.find('Color').set('Value', str(20 + index % 6))
         holder_devices = track.find('DeviceChain/DeviceChain/Devices')
-        for device in made:
+        for k, device in enumerate(made):
+            device.set('Id', str(k))
             holder_devices.append(device)
-        clip = ms.make_clip(template_clip, s['track'], END, notes, 26)
+        clip = ms.make_clip(template_clip, name, end, notes, 26)
         track.find('DeviceChain/MainSequencer/ClipTimeable/ArrangerAutomation/Events').append(clip)
         for el in track.iter():   # every automatable thing in a set has a number of its own
             if el.get('Id') and ms.is_pointee(el.tag):
@@ -215,14 +225,12 @@ def main():
     transport = live.find('Transport')
     transport.find('LoopOn').set('Value', 'false')
     transport.find('LoopStart').set('Value', '0')
-    transport.find('LoopLength').set('Value', str(END))
+    transport.find('LoopLength').set('Value', str(end))
 
     xml = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding='utf-8')
-    with gzip.open(OUT, 'wb') as fh:
+    with gzip.open(out, 'wb') as fh:
         fh.write(xml)
-    json.dump(dict(song=ms.SONG['script'], part='synthLead', startBeat=START, bars=BARS, tempo=TEMPO, playings=dict(PLAYINGS), kept=KEPT, end=END, sounds=sounds),
-              open(f'{HERE}/bench.json', 'w'), indent=1)
-    print(f'{OUT}\n{len(sounds)} tracks at {TEMPO} bpm, {END} beats each ({END * 60 / TEMPO:.1f} s), {len(xml) // 1024} KB of XML')
+    return len(xml)
 
 
 if __name__ == '__main__':

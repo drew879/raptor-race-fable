@@ -8,7 +8,11 @@ Three files in public/music/gobi, starting at the top of the song:
              line, the pulse, the drone, the wind and the risers (stereo)
   lead.m4a   the lead guitar with its twin, dives and squeals (stereo). The game lets it through
              note by note, as the amber is collected.
-  synth.m4a  the canyon's synth lead, four bars of it (mono). Let through the same way.
+  synth.m4a  the canyon's synth lead, four bars of it (stereo). Let through the same way. Since
+             2026-12-19 it is Drew and Aidan's take: the sound, level and reverb Drew picked on the
+             instrument bench page (synth-pick.json), playing the notes they changed in Live
+             (synth-edit.json), from the one-track set make_take_set.py writes. `cut_game.py synth`
+             makes this file alone and leaves the others as they are.
   wail-b.m4a, wail-e.m4a
              the guitar's wail on a hidden find, on B for the first and E for the other two. Apart from
              the lead, so a find that is passed by makes no sound.
@@ -23,11 +27,13 @@ import array
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+ONLY = set(sys.argv[1:])   # (`synth`: that file alone)
 sys.argv = sys.argv[:1]
 import weather as make_weather  # noqa: E402
 from cut_stems import SONG, freeze_file, measure, run  # noqa: E402
@@ -240,6 +246,55 @@ def squeal(lead_wav, out, up):
     os.remove(raw)
 
 
+def hall(size, tone, channel):
+    """The bench page's reverb, sample for sample (ring() in docs/music/level-2/lead-bench.html, at 44.1 kHz): noise
+    from a fixed seed, falling 60 dB over `size` seconds after a 12 ms gap, its top rolled off at a pitch set by
+    `tone`, scaled so it adds as much sound as it is given."""
+    def imul(a, b):
+        return (a * b) & 0xFFFFFFFF
+    n, gap = math.ceil(SR * (size * 1.1 + 0.012)), round(SR * 0.012)
+    keep = math.exp(-2 * math.pi * 1500 * 8 ** tone / SR)
+    x = array.array('f', bytes(4 * n))
+    seed, low, total = (20261219 + channel * 7919) & 0xFFFFFFFF, 0.0, 0.0
+    for i in range(gap, n):
+        seed = (seed + 0x6D2B79F5) & 0xFFFFFFFF
+        r = imul(seed ^ (seed >> 15), 1 | seed)
+        r = ((r + imul(r ^ (r >> 7), 61 | r)) & 0xFFFFFFFF) ^ r
+        noise = (r ^ (r >> 14)) / 2147483648 - 1
+        low = noise + (low - noise) * keep
+        x[i] = low * math.exp(-6.908 * (i - gap) / (SR * size))
+        total += x[i] * x[i]
+    k = 1 / math.sqrt(total or 1)
+    return array.array('f', (v * k for v in x))
+
+
+LEAD_IN = 0.25   # the synth's file starts this long before its first note
+RING = 8         # beats kept after the phrase for what rings on, as on the bench page
+
+
+def take(work):
+    """The synth's file from the take: the frozen track's two channels halved and added, at the bench page's gain
+    and Drew's level, with the page's reverb beside it. Returns where in the song it starts and how long it is."""
+    edit = json.load(open(f'{HERE}/synth-edit.json'))
+    pick = json.load(open(f'{HERE}/synth-pick.json'))
+    beat = 60 / edit['tempo']
+    length = (edit['bars'] * 4 + RING) * beat
+    gain = pick['gain'] + 20 * math.log10(pick['level'])
+    rev = pick['reverb']
+    ir = f'{work}/hall.f32'
+    left, right = hall(rev['size'], rev['tone'], 0), hall(rev['size'], rev['tone'], 1)
+    with open(ir, 'wb') as f:
+        array.array('f', (v for pair in zip(left, right) for v in pair)).tofile(f)
+    dry = (f'[0:a]atrim=duration={length:.5f},aresample={SR},pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1,volume={gain:.3f}dB,'
+           f'apad=whole_dur={length:.5f},asplit[d][s]')
+    graph = (f'{dry};[s][1:a]afir=dry=1:wet=1:gtype=-1:irnorm=-1:irgain=1,volume={rev["amount"]}[w];'
+             f'[d][w]amix=inputs=2:normalize=0,afade=t=out:st={length - 0.4:.4f}:d=0.4,adelay={LEAD_IN * 1000:.0f}:all=1[o]')
+    r = run(['-i', freeze_file(edit['take']), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', ir, '-filter_complex', graph, '-map', '[o]', '-c:a', 'pcm_s24le', f'{work}/synth.wav'])
+    assert r.returncode == 0, r.stderr[-900:]
+    os.remove(ir)
+    return seconds(edit['startBeat']) - LEAD_IN, LEAD_IN + length
+
+
 def encode(wav, name, rate):
     out = f'{OUT}/{name}.m4a'
     subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', str(rate), '-q', '127', wav, out], check=True)
@@ -251,6 +306,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     work = f'{HERE}/exports/game'
     os.makedirs(work, exist_ok=True)
+    if ONLY == {'synth'}:
+        start, length = take(work)
+        encode(f'{work}/synth.wav', 'synth', 128000)
+        sheet = json.load(open(f'{OUT}/song.json'))
+        json.dump(dict(sheet, synthAt=round(start, 4), synthSeconds=round(length, 4)), open(f'{OUT}/song.json', 'w'))
+        shutil.rmtree(work)
+        return
+    assert not ONLY, f'only `synth` can be cut alone, not {sorted(ONLY)}'
     fx = f'{work}/fx.wav'
     make_weather.write_wav(fx, make_weather.render(SONG, SONG['parts']['wind'], SONG['parts']['riser'], 0, LENGTH))
     gain = lambda name, more=0.0: f'volume={FADER[name] + more:.2f}dB'  # noqa: E731
@@ -261,13 +324,10 @@ def main():
     squeal(f'{work}/lead.wav', f'{work}/wail-b.wav', 7)
     squeal(f'{work}/lead.wav', f'{work}/wail-e.wav', 12)
     patch_lead(f'{work}/lead.wav')
-    notes = SONG['parts']['synthLead']
-    start = seconds(notes[0]['at']) - 0.25
-    length = seconds(notes[-1]['at'] + notes[-1]['len']) + 1.0 - start
-    mix([(freeze_file('Synth: lead (canyon)'), gain('Synth: lead (canyon)'))], f'{work}/synth.wav', 1, start, length)
+    start, length = take(work)
     encode(f'{work}/band.wav', 'band', 160000)
     encode(f'{work}/lead.wav', 'lead', 144000)
-    encode(f'{work}/synth.wav', 'synth', 80000)
+    encode(f'{work}/synth.wav', 'synth', 128000)
     encode(f'{work}/wail-b.wav', 'wail-b', 144000)
     encode(f'{work}/wail-e.wav', 'wail-e', 144000)
     json.dump({'script': SONG['script'], 'seconds': LENGTH, 'synthAt': round(start, 4), 'synthSeconds': round(length, 4)}, open(f'{OUT}/song.json', 'w'))

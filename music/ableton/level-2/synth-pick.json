@@ -1,0 +1,12 @@
+{
+ "why": "Drew's pick from the instrument bench page, as he pasted it on 2026-12-19: \"On now: Orange Sky Keys, your reverb, octave down, lead level 120%. Added reverb: 5%, length 1.6 s, tone 50%\", and \"Let's make that change in-game, with the new melody\". cut_game.py makes the game's synth file from this and the take.",
+ "sound": "Orange Sky Keys, your reverb",
+ "gain": -8.5,
+ "gainFrom": "the bench page's gain for this sound's octave-down clip (exports/bench/bench.json), which turned it to the old synth lead's loudness. Kept as a number, not measured again, so the new melody's softer notes stay softer.",
+ "level": 1.2,
+ "reverb": {
+  "amount": 0.05,
+  "size": 1.6,
+  "tone": 0.5
+ }
+}

@@ -126,6 +126,40 @@ for (const beat of REST) {
   course.harder.lanes.splice(i, 1);
 }
 
+// ---- the canyon's synth phrase, as Drew and Aidan changed it in Live (2026-12-19)
+// They rewrote the four bars by hand in the editing set: an octave down, four notes added, two taken out
+// (music/ableton/level-2/synth-edit.json, read from the set by make_take_set.py; the recording is their take).
+// The violet pieces follow: a piece whose note is gone goes too. A note that is new gets no piece where one
+// can't be: in beats from the top,
+const QUIET = {
+  150: 'the slide under the arch starts here, and slides have no amber',
+  154.5: 'the hidden find is on beat 4 with no room to swipe to it and back. Drew: "Notes only"',
+  155: 'the hidden find is here',
+  155.5: 'as 154.5',
+};
+{
+  const edit = JSON.parse(fs.readFileSync(path.join(ROOT, 'music/ableton/level-2/synth-edit.json'), 'utf8'));
+  const played = new Set(edit.notes.map((n) => Math.round(n.at * 4)));
+  const first = edit.startBeat * 4, last = first + edit.bars * 16;
+  ok(SONG.pieces.every((p) => (p.inst === 'synth') === (p.n >= first && p.n < last) || p.kind === 'find'), 'the synth has bars 37 to 40 and nothing else');
+  let gone = 0;
+  for (let i = SONG.pieces.length - 1; i >= 0; i--) {
+    const p = SONG.pieces[i];
+    if (p.inst !== 'synth' || played.has(p.n)) continue;
+    ok(p.kind === 'amber', `only plain pieces are taken out (beat ${p.n / 4})`);
+    SONG.pieces.splice(i, 1);
+    course.pieces.splice(i, 1);
+    course.harder.lanes.splice(i, 1);
+    gone++;
+  }
+  const quiet = [...played].filter((n) => !SONG.pieces.some((p) => p.n === n && p.inst === 'synth'));
+  for (const n of quiet) ok(n / 4 in QUIET, `a new note at beat ${n / 4} with no piece and no reason: lay one or say why not`);
+  for (const lanes of [course.pieces.map((p) => p.lane), course.harder.lanes]) {
+    for (let i = 1; i < lanes.length; i++) ok(lanes[i] === lanes[i - 1] || course.pieces[i].t - course.pieces[i - 1].t > 0.2, 'still room to swipe');
+  }
+  console.log(`the synth's phrase from Live (saved ${edit.saved}): ${edit.notes.length} notes, ${gone} pieces taken out, ${quiet.length} notes with no piece`);
+}
+
 const one = (v) => JSON.stringify(v);
 const list = (a) => `[\n${a.map((v) => '  ' + one(v)).join(',\n')}\n ]`;
 fs.writeFileSync(path.join(HERE, 'course.json'), `{\n${Object.entries(course).map(([k, v]) => ` ${one(k)}: ${Array.isArray(v) && typeof v[0] === 'object' ? list(v) : one(v)}`).join(',\n')}\n}\n`);
