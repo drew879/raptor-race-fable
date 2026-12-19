@@ -1,0 +1,985 @@
+{
+ "song": "9cc835d80e7a",
+ "part": "synthLead",
+ "startBeat": 144,
+ "bars": 4,
+ "tempo": 136,
+ "playings": {
+  "hi": 0,
+  "lo": 28,
+  "edit": 56
+ },
+ "kept": [
+  156.5,
+  157.5,
+  158.5
+ ],
+ "end": 84,
+ "sounds": [
+  {
+   "id": "orange-sky-keys-your-reverb",
+   "name": "Orange Sky Keys, your reverb",
+   "family": "From your Live session",
+   "preset": null,
+   "track": "Bench 00 Orange Sky Keys reverb",
+   "own": [
+    "orange-sky-keys",
+    "orange-sky-reverb"
+   ],
+   "extra": "plus the reverb you added in Live",
+   "devices": [
+    "Drift",
+    "Eq8",
+    "DrumBuss",
+    "PhaserNew",
+    "Hybrid"
+   ]
+  },
+  {
+   "id": "orange-sky-keys",
+   "name": "Orange Sky Keys",
+   "family": "From your Live session",
+   "preset": null,
+   "track": "Bench 01 Orange Sky Keys",
+   "own": [
+    "orange-sky-keys"
+   ],
+   "devices": [
+    "Drift",
+    "Eq8",
+    "DrumBuss",
+    "PhaserNew",
+    "Hybrid"
+   ]
+  },
+  {
+   "id": "now",
+   "name": "Drift synth lead",
+   "family": "In the game now",
+   "preset": null,
+   "track": "Bench 02 Now",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "ballroom-blues",
+   "name": "Ballroom Blues",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Ballroom Blues.adg",
+   "track": "Bench 03 Ballroom Blues",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "dense-lead",
+   "name": "Dense Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Dense Lead.adg",
+   "track": "Bench 04 Dense Lead",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "filtered-sync-lead",
+   "name": "Filtered Sync Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Filtered Sync Lead.adg",
+   "track": "Bench 05 Filtered Sync Lead",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "freak-bounce-lead",
+   "name": "Freak Bounce Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Freak Bounce Lead.adg",
+   "track": "Bench 06 Freak Bounce Lead",
+   "devices": [
+    "Drift",
+    "Eq8",
+    "DrumBuss",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "grime-lead",
+   "name": "Grime Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Grime Lead.adg",
+   "track": "Bench 07 Grime Lead",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "mirror-girl",
+   "name": "Mirror Girl",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Mirror Girl.adg",
+   "track": "Bench 08 Mirror Girl",
+   "devices": [
+    "Drift",
+    "Delay",
+    "PhaserNew"
+   ]
+  },
+  {
+   "id": "noise-sweep-lead",
+   "name": "Noise Sweep Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Noise Sweep Lead.adg",
+   "track": "Bench 09 Noise Sweep Lead",
+   "devices": [
+    "Drift",
+    "Saturator",
+    "Delay"
+   ]
+  },
+  {
+   "id": "superstring-lead",
+   "name": "Superstring Lead",
+   "family": "Synth leads",
+   "preset": "Racks/Instrument Racks/Synth Lead/Superstring Lead.adg",
+   "track": "Bench 10 Superstring Lead",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "crunch-arcade",
+   "name": "Crunch Arcade",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Crunch Arcade.adv",
+   "track": "Bench 11 Crunch Arcade",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "euphoria-lead",
+   "name": "Euphoria Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Euphoria Lead.adv",
+   "track": "Bench 12 Euphoria Lead",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "game-console",
+   "name": "Game Console",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Game Console.adv",
+   "track": "Bench 13 Game Console",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "hubus-lead",
+   "name": "Hubus Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Hubus Lead.adv",
+   "track": "Bench 14 Hubus Lead",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "kentucky-lead",
+   "name": "Kentucky Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Kentucky Lead.adv",
+   "track": "Bench 15 Kentucky Lead",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "rogue",
+   "name": "Rogue",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Drift/Synth Lead/Rogue.adv",
+   "track": "Bench 16 Rogue",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "analog-stab-lead",
+   "name": "Analog Stab Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Simpler/Synth Lead/Analog Stab Lead.adv",
+   "track": "Bench 17 Analog Stab Lead",
+   "devices": [
+    "OriginalSimpler"
+   ]
+  },
+  {
+   "id": "ring-modular-lead",
+   "name": "Ring Modular Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Simpler/Synth Lead/Ring Modular Lead.adv",
+   "track": "Bench 18 Ring Modular Lead",
+   "devices": [
+    "OriginalSimpler"
+   ]
+  },
+  {
+   "id": "soover-lead",
+   "name": "Soover Lead",
+   "family": "Synth leads",
+   "preset": "Devices/Instruments/Simpler/Synth Lead/Soover Lead.adv",
+   "track": "Bench 19 Soover Lead",
+   "devices": [
+    "OriginalSimpler"
+   ]
+  },
+  {
+   "id": "basic-square",
+   "name": "Basic Square",
+   "family": "Synth keys",
+   "preset": "Racks/Instrument Racks/Synth Keys/Basic Square.adg",
+   "track": "Bench 20 Basic Square",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "bright-square",
+   "name": "Bright Square",
+   "family": "Synth keys",
+   "preset": "Racks/Instrument Racks/Synth Keys/Bright Square.adg",
+   "track": "Bench 21 Bright Square",
+   "devices": [
+    "Drift",
+    "Reverb",
+    "Chorus2"
+   ]
+  },
+  {
+   "id": "saw-echo-keys",
+   "name": "Saw Echo Keys",
+   "family": "Synth keys",
+   "preset": "Racks/Instrument Racks/Synth Keys/Saw Echo Keys.adg",
+   "track": "Bench 22 Saw Echo Keys",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "stars-keys",
+   "name": "Stars Keys",
+   "family": "Synth keys",
+   "preset": "Racks/Instrument Racks/Synth Keys/Stars Keys.adg",
+   "track": "Bench 23 Stars Keys",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "PhaserNew"
+   ]
+  },
+  {
+   "id": "80s-tape",
+   "name": "80s Tape",
+   "family": "Synth keys",
+   "preset": "Devices/Instruments/Drift/Synth Keys/80s Tape.adv",
+   "track": "Bench 24 80s Tape",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "numan-keystrike",
+   "name": "Numan Keystrike",
+   "family": "Synth keys",
+   "preset": "Devices/Instruments/Drift/Synth Keys/Numan Keystrike.adv",
+   "track": "Bench 25 Numan Keystrike",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "retro-bell-keys",
+   "name": "Retro Bell Keys",
+   "family": "Synth keys",
+   "preset": "Devices/Instruments/Drift/Synth Keys/Retro Bell Keys.adv",
+   "track": "Bench 26 Retro Bell Keys",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "ac-flugelhorn",
+   "name": "Ac Flugelhorn",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Ac Flugelhorn.adg",
+   "track": "Bench 27 Ac Flugelhorn",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "analog-sparkle",
+   "name": "Analog Sparkle",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Analog Sparkle.adg",
+   "track": "Bench 28 Analog Sparkle",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "moody-fanfare",
+   "name": "Moody Fanfare",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Moody Fanfare.adg",
+   "track": "Bench 29 Moody Fanfare",
+   "devices": [
+    "Drift",
+    "Reverb",
+    "ChannelEq"
+   ]
+  },
+  {
+   "id": "plate-stab",
+   "name": "Plate Stab",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Plate Stab.adg",
+   "track": "Bench 30 Plate Stab",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Saturator"
+   ]
+  },
+  {
+   "id": "soft-stereo-brass",
+   "name": "Soft Stereo Brass",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Soft Stereo Brass.adg",
+   "track": "Bench 31 Soft Stereo Brass",
+   "devices": [
+    "Drift",
+    "ChannelEq",
+    "Delay"
+   ]
+  },
+  {
+   "id": "woozy-brass",
+   "name": "Woozy Brass",
+   "family": "Brass",
+   "preset": "Racks/Instrument Racks/Brass/Woozy Brass.adg",
+   "track": "Bench 32 Woozy Brass",
+   "devices": [
+    "Drift",
+    "Saturator",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "prime-brass",
+   "name": "Prime Brass",
+   "family": "Brass",
+   "preset": "Devices/Instruments/Drift/Brass/Prime Brass.adv",
+   "track": "Bench 33 Prime Brass",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "vanguard-brass",
+   "name": "Vanguard Brass",
+   "family": "Brass",
+   "preset": "Devices/Instruments/Drift/Brass/Vanguard Brass.adv",
+   "track": "Bench 34 Vanguard Brass",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "ac-strings-orch",
+   "name": "Ac Strings Orch",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Ac Strings Orch.adg",
+   "track": "Bench 35 Ac Strings Orch",
+   "devices": [
+    "OriginalSimpler",
+    "ChannelEq",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "ac-strings-pizz-basic",
+   "name": "Ac Strings Pizz Basic",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Ac Strings Pizz Basic.adg",
+   "track": "Bench 36 Ac Strings Pizz Basic",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "ac-strings-pizz-oct",
+   "name": "Ac Strings Pizz Oct",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Ac Strings Pizz Oct.adg",
+   "track": "Bench 37 Ac Strings Pizz Oct",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "razor-strings",
+   "name": "Razor Strings",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Razor Strings.adg",
+   "track": "Bench 38 Razor Strings",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "evangelis-strings",
+   "name": "Evangelis Strings",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Evangelis Strings.adg",
+   "track": "Bench 39 Evangelis Strings",
+   "devices": [
+    "Drift",
+    "Reverb",
+    "Saturator"
+   ]
+  },
+  {
+   "id": "drama-synth",
+   "name": "Drama Synth",
+   "family": "Strings",
+   "preset": "Racks/Instrument Racks/Strings/Drama Synth.adg",
+   "track": "Bench 40 Drama Synth",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "clay-flute",
+   "name": "Clay Flute",
+   "family": "Flutes",
+   "preset": "Racks/Instrument Racks/Winds/Clay Flute.adg",
+   "track": "Bench 41 Clay Flute",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "indian-flute",
+   "name": "Indian Flute",
+   "family": "Flutes",
+   "preset": "Racks/Instrument Racks/Winds/Indian Flute.adg",
+   "track": "Bench 42 Indian Flute",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "synthetic-flute",
+   "name": "Synthetic Flute",
+   "family": "Flutes",
+   "preset": "Racks/Instrument Racks/Winds/Synthetic Flute.adg",
+   "track": "Bench 43 Synthetic Flute",
+   "devices": [
+    "Drift",
+    "Saturator",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "marimba-concert",
+   "name": "Marimba Concert",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Marimba Concert.adg",
+   "track": "Bench 44 Marimba Concert",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "marimba-maple",
+   "name": "Marimba Maple",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Marimba Maple.adg",
+   "track": "Bench 45 Marimba Maple",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "vibraphone",
+   "name": "Vibraphone",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Vibraphone.adg",
+   "track": "Bench 46 Vibraphone",
+   "devices": [
+    "OriginalSimpler",
+    "PhaserNew",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "steel-pan",
+   "name": "Steel Pan",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Steel Pan.adg",
+   "track": "Bench 47 Steel Pan",
+   "devices": [
+    "OriginalSimpler",
+    "PhaserNew",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "celeste",
+   "name": "Celeste",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Celeste.adg",
+   "track": "Bench 48 Celeste",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "basic-mallet",
+   "name": "Basic Mallet",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Basic Mallet.adg",
+   "track": "Bench 49 Basic Mallet",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Delay"
+   ]
+  },
+  {
+   "id": "analog-chime",
+   "name": "Analog Chime",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Analog Chime.adg",
+   "track": "Bench 50 Analog Chime",
+   "devices": [
+    "Drift",
+    "Reverb",
+    "Chorus2"
+   ]
+  },
+  {
+   "id": "dusty-bells",
+   "name": "Dusty Bells",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Dusty Bells.adg",
+   "track": "Bench 51 Dusty Bells",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "metropolis-bells",
+   "name": "Metropolis Bells",
+   "family": "Mallets and bells",
+   "preset": "Racks/Instrument Racks/Mallets/Metropolis Bells.adg",
+   "track": "Bench 52 Metropolis Bells",
+   "devices": [
+    "Drift",
+    "DrumBuss",
+    "Eq8",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "synthetic-xylophone",
+   "name": "Synthetic Xylophone",
+   "family": "Mallets and bells",
+   "preset": "Devices/Instruments/Drift/Mallets/Synthetic Xylophone.adv",
+   "track": "Bench 53 Synthetic Xylophone",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "toy-xylophone",
+   "name": "Toy Xylophone",
+   "family": "Mallets and bells",
+   "preset": "Devices/Instruments/Drift/Mallets/Toy Xylophone.adv",
+   "track": "Bench 54 Toy Xylophone",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "hickory-bells",
+   "name": "Hickory Bells",
+   "family": "Mallets and bells",
+   "preset": "Devices/Instruments/Drift/Mallets/Hickory Bells.adv",
+   "track": "Bench 55 Hickory Bells",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "snappy-pluck",
+   "name": "Snappy Pluck",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Snappy Pluck.adg",
+   "track": "Bench 56 Snappy Pluck",
+   "devices": [
+    "Drift",
+    "ChannelEq",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "perc-pluck",
+   "name": "Perc Pluck",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Perc Pluck.adg",
+   "track": "Bench 57 Perc Pluck",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "synth-harp",
+   "name": "Synth Harp",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Synth Harp.adg",
+   "track": "Bench 58 Synth Harp",
+   "devices": [
+    "Drift",
+    "PhaserNew",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "stadium-pluck",
+   "name": "Stadium Pluck",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Stadium Pluck.adg",
+   "track": "Bench 59 Stadium Pluck",
+   "devices": [
+    "OriginalSimpler",
+    "PhaserNew",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "thumb-piano-tiny",
+   "name": "Thumb Piano Tiny",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Thumb Piano Tiny.adg",
+   "track": "Bench 60 Thumb Piano Tiny",
+   "devices": [
+    "OriginalSimpler",
+    "PhaserNew",
+    "Delay"
+   ]
+  },
+  {
+   "id": "stab-ibiza",
+   "name": "Stab Ibiza",
+   "family": "Plucks",
+   "preset": "Racks/Instrument Racks/Plucked/Stab Ibiza.adg",
+   "track": "Bench 61 Stab Ibiza",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "zonk-pluck",
+   "name": "Zonk Pluck",
+   "family": "Plucks",
+   "preset": "Devices/Instruments/Drift/Plucked/Zonk Pluck.adv",
+   "track": "Bench 62 Zonk Pluck",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "trinidad-plucks",
+   "name": "Trinidad Plucks",
+   "family": "Plucks",
+   "preset": "Devices/Instruments/Drift/Plucked/Trinidad Plucks.adv",
+   "track": "Bench 63 Trinidad Plucks",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "chirp-pluck",
+   "name": "Chirp Pluck",
+   "family": "Plucks",
+   "preset": "Devices/Instruments/Drift/Plucked/Chirp Pluck.adv",
+   "track": "Bench 64 Chirp Pluck",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "guitar-electric-clean",
+   "name": "Guitar Electric Clean",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Guitar Electric Clean.adg",
+   "track": "Bench 65 Guitar Electric Clean",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "guitar-electric-muted",
+   "name": "Guitar Electric Muted",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Guitar Electric Muted.adg",
+   "track": "Bench 66 Guitar Electric Muted",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "guitar-acoustic",
+   "name": "Guitar Acoustic",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Guitar Acoustic.adg",
+   "track": "Bench 67 Guitar Acoustic",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "dobro",
+   "name": "Dobro",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Dobro.adg",
+   "track": "Bench 68 Dobro",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "sitar",
+   "name": "Sitar",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Sitar.adg",
+   "track": "Bench 69 Sitar",
+   "devices": [
+    "OriginalSimpler",
+    "PhaserNew",
+    "Delay"
+   ]
+  },
+  {
+   "id": "kanun",
+   "name": "Kanun",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Kanun.adg",
+   "track": "Bench 70 Kanun",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "harp-concert",
+   "name": "Harp Concert",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Harp Concert.adg",
+   "track": "Bench 71 Harp Concert",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "lyre-albany",
+   "name": "Lyre Albany",
+   "family": "Guitars and harps",
+   "preset": "Racks/Instrument Racks/Guitar/Lyre Albany.adg",
+   "track": "Bench 72 Lyre Albany",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "ac-piano-upright",
+   "name": "Ac Piano Upright",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Ac Piano Upright.adg",
+   "track": "Bench 73 Ac Piano Upright",
+   "devices": [
+    "OriginalSimpler",
+    "ChannelEq",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "clav-anvil",
+   "name": "Clav Anvil",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Clav Anvil.adg",
+   "track": "Bench 74 Clav Anvil",
+   "devices": [
+    "OriginalSimpler",
+    "ChannelEq",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "harpsichord",
+   "name": "Harpsichord",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Harpsichord.adg",
+   "track": "Bench 75 Harpsichord",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "music-box",
+   "name": "Music Box",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Music Box.adg",
+   "track": "Bench 76 Music Box",
+   "devices": [
+    "OriginalSimpler",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "e-piano-roads",
+   "name": "E-Piano Roads",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/E-Piano Roads.adg",
+   "track": "Bench 77 E-Piano Roads",
+   "devices": [
+    "OriginalSimpler",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "e-piano-rhodish",
+   "name": "E-Piano Rhodish",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/E-Piano Rhodish.adg",
+   "track": "Bench 78 E-Piano Rhodish",
+   "devices": [
+    "Drift",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "organ-analog",
+   "name": "Organ Analog",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Organ Analog.adg",
+   "track": "Bench 79 Organ Analog",
+   "devices": [
+    "Drift",
+    "Chorus2",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "organ-lofi",
+   "name": "Organ LoFi",
+   "family": "Pianos and organs",
+   "preset": "Racks/Instrument Racks/Piano & Keys/Organ LoFi.adg",
+   "track": "Bench 80 Organ LoFi",
+   "devices": [
+    "Drift",
+    "Redux2",
+    "Chorus2"
+   ]
+  },
+  {
+   "id": "transistor-reeds",
+   "name": "Transistor Reeds",
+   "family": "Pianos and organs",
+   "preset": "Devices/Instruments/Drift/Piano & Keys/Transistor Reeds.adv",
+   "track": "Bench 81 Transistor Reeds",
+   "devices": [
+    "Drift"
+   ]
+  },
+  {
+   "id": "synth-piano",
+   "name": "Synth Piano",
+   "family": "Pianos and organs",
+   "preset": "Devices/Instruments/Drift/Piano & Keys/Synth Piano.adv",
+   "track": "Bench 82 Synth Piano",
+   "devices": [
+    "Drift"
+   ]
+  }
+ ]
+}

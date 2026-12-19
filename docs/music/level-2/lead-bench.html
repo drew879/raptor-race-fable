@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canyon lead instrument bench</title>
+<meta name="claude:search" content="A listening page for trying many instruments on one four-bar melody from a desert chase level of a running game. Press play and the phrase loops over the band; tap any of about eighty sounds (synth leads, brass, strings, flutes, mallets, plucks, guitars, pianos, organs) to swap it in while it plays, step through with Previous and Next, switch between three versions of the notes, add reverb, star favorites and copy your picks. Light page with canyon red and violet accents. An instrument audition or sound picker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One light theme by choice, the same family as the song's other pages. Layout: a sticky transport (play, the sound that's on, previous and next, the loop drawn in bars), then the sounds as tappable rows grouped by family. */
+  color-scheme: light;
+  --bg: #f3f1ed;
+  --card: #ffffff;
+  --ink: #1e1c2b;
+  --muted: #6a6777;
+  --line: #dedad2;
+  --red: #cf4526;        /* canyon red: play, and what is selected */
+  --red-soft: #fbe9e3;
+  --violet: #7a52d6;     /* the synth's pieces are violet in the game: the bars this page is about */
+  --violet-soft: #e9e1fb;
+  --amber: #e89a10;      /* the guitar's bars, and stars */
+  --amber-soft: #fbeccb;
+  --display: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  --body: 'Barlow', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; display: flex; flex-direction: column; gap: 20px; }
+header.top { padding: 20px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.eyebrow { font: 600 13px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+h1 { font: 400 42px/0.95 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 400 26px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 62ch; }
+.lede { color: var(--muted); }
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--amber); padding-left: 12px; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 6px 18px -14px rgba(30,28,43,.5); }
+.bar-in { max-width: 760px; margin: 0 auto; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 7px; }
+.bar-row { display: flex; align-items: center; gap: 8px; }
+#play { flex: none; min-width: 84px; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 400 23px/1 var(--display); letter-spacing: .05em; }
+#play[aria-pressed="true"] { background: var(--red); }
+#play:disabled { background: var(--muted); cursor: default; }
+.where { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.where b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.where span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); display: grid; place-items: center; }
+.step svg { width: 18px; height: 18px; }
+.step:disabled { opacity: .4; cursor: default; }
+.map { position: relative; display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
+.map span { flex: 1 1 0; min-width: 0; padding: 5px 1px 4px; text-align: center; font-size: 11px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--amber-soft); }
+.map span.synth { background: var(--violet-soft); color: #4a2f96; font-weight: 600; }
+.map i { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--ink); pointer-events: none; }
+.switches { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { flex: 1 1 200px; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { min-height: 36px; padding: 4px 6px; border: 0; background: var(--card); font-size: 14px; font-weight: 500; line-height: 1.1; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+.seg button:disabled { color: var(--muted); cursor: default; }
+.seg.three { grid-template-columns: repeat(3, 1fr); flex-basis: 280px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.level { display: flex; align-items: center; gap: 10px; }
+.level label { flex: none; width: 124px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.level input[type=range] { flex: 1; min-width: 0; height: 32px; accent-color: var(--red); }
+.hint { font-size: 13.5px; color: var(--muted); }
+.toggle { flex: none; min-width: 92px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; font-weight: 600; }
+.toggle[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #2a1c00; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); font-size: 14px; font-weight: 500; }
+.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.family { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 190px; }
+.family-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.family-head span { font-size: 13px; color: var(--muted); }
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.row { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+.row.on { border-color: var(--red); background: var(--red-soft); }
+.row.busy { border-style: dashed; }
+.sound { flex: 1; min-width: 0; min-height: 54px; padding: 7px 4px 7px 12px; border: 0; background: none; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.sound b { font-weight: 600; font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.row.on .sound b { color: #7a2412; }
+.sound small { font-size: 12.5px; line-height: 1.25; color: var(--muted); }
+.sound em { font-style: normal; font-weight: 600; color: #8a5a00; }
+.star { flex: none; width: 48px; border: 0; background: none; display: grid; place-items: center; color: #b9b4a8; }
+.star svg { width: 22px; height: 22px; }
+.star[aria-pressed="true"] { color: var(--amber); }
+.star[aria-pressed="true"] path { fill: currentColor; }
+.empty { font-size: 15px; color: var(--muted); }
+[hidden] { display: none !important; }
+
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; max-width: 62ch; }
+textarea { width: 100%; min-height: 170px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 14px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; }
+.btn.quiet { background: var(--card); color: var(--ink); border-color: var(--line); }
+#said { font-size: 14px; color: var(--muted); }
+@media (max-width: 420px) { h1 { font-size: 36px; } .level label { width: 112px; } .family { scroll-margin-top: 230px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <div class="bar-row">
+      <button id="play" type="button" aria-pressed="false" disabled>Loading</button>
+      <div class="where"><b id="name">Getting the band ready</b><span id="about">&nbsp;</span></div>
+      <button class="step" id="prev" type="button" aria-label="Previous sound" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="step" id="next" type="button" aria-label="Next sound" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 3 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="map" id="map" aria-label="The bars that are looping. The violet ones are the phrase."></div>
+    <div class="switches">
+      <div class="seg" role="group" aria-label="What loops">
+        <button type="button" data-loop="phrase" aria-pressed="true">Just the phrase</button>
+        <button type="button" data-loop="around" aria-pressed="false">With the guitar around it</button>
+      </div>
+      <div class="seg three" role="group" aria-label="Which version of the notes">
+        <button type="button" data-oct="hi" aria-pressed="false">As written</button>
+        <button type="button" data-oct="lo" aria-pressed="false">Octave down</button>
+        <button type="button" data-oct="edit" aria-pressed="true">Your edit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Raptor Race, level 2: instrument bench, round 1</div>
+    <h1>A new lead for the canyon</h1>
+    <p class="lede">Four bars after the sandstorm, the tune leaves the guitar for the violet pieces. This page plays those bars on a loop over the band. Tap a sound to swap it in while it plays, and star the ones you like. It opens on what you two made in Live: Orange Sky Keys with your reverb, playing your edit of the notes.</p>
+    <p class="note">Nobody had heard these when the page went up. Each sound is a preset from Ableton Live, played as it comes and turned to the same measured loudness as the synth that's in the game now. Your ears and Aidan's decide.</p>
+  </header>
+
+  <section class="card" aria-label="Listening controls">
+    <div class="level"><label for="vol">Lead level <b id="pct">100%</b></label><input id="vol" type="range" min="40" max="160" step="5" value="100"><button class="toggle" id="alone" type="button" aria-pressed="false">Lead alone</button></div>
+    <div class="level"><label for="rev">Add reverb <b id="rev-n">off</b></label><input id="rev" type="range" min="0" max="100" step="5" value="0"></div>
+    <div class="level"><label for="size">Length <b id="size-n">1.6 s</b></label><input id="size" type="range" min="4" max="40" step="2" value="16"></div>
+    <div class="level"><label for="tone">Tone <b id="tone-n">50%</b></label><input id="tone" type="range" min="0" max="100" step="5" value="50"></div>
+    <p class="hint">The reverb is this page's own and goes on top of whatever a sound already has. Length is how long it rings. Tone runs from dark to bright.</p>
+    <div class="chips" id="filter" role="group" aria-label="Which sounds to show">
+      <button type="button" data-show="all" aria-pressed="true">All sounds</button>
+      <button type="button" data-show="stars" aria-pressed="false">Starred</button>
+    </div>
+    <div class="chips" id="jump" role="group" aria-label="Jump to a family"></div>
+  </section>
+
+  <div id="list" style="display:flex;flex-direction:column;gap:22px"></div>
+  <p class="empty" id="none" hidden>Nothing starred yet. Tap the star beside a sound to keep it here.</p>
+
+  <section class="card">
+    <h2>My picks</h2>
+    <p style="font-size:14px;color:var(--muted)">This fills in as you star things. Copy it into the chat with what you'd change.</p>
+    <textarea id="picks" readonly aria-label="Your picks, to copy"></textarea>
+    <div class="btns"><button class="btn" id="copy" type="button">Copy my picks</button><button class="btn quiet" id="reset" type="button">Clear my stars</button><span id="said" role="status"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Good to know</h2>
+    <ul class="plain">
+      <li>The band and the guitar are the game's own files for these bars, through the game's own compressor, so a sound sits here the way it would sit in the level.</li>
+      <li>"Slow to speak" means the sound takes a moment to swell after its note starts. In the game that would land a little behind the amber.</li>
+      <li>Three versions of the notes: as written, an octave down, and your edit from Live (an octave down, with the high E, E and D kept at the top of the leaps in the last bar).</li>
+      <li>Orange Sky Keys is the rack exactly as it stood in your saved set. One row has the reverb you added after it, the other doesn't.</li>
+      <li>In Live you heard Orange Sky Keys about 2 dB louder than this page plays it, because here every sound is turned to the old synth's loudness. Lead level at 130% gets you back there.</li>
+      <li>A sound that rings on keeps ringing into the next bars, here and in the game.</li>
+      <li>The library sounds are presets built on Live's Drift synth and on single samples, which every edition of Live can play. Orange Sky Keys has more in it than that and played fine for you, so a later round can try racks I left out, and Kontakt and the other plug-ins too.</li>
+      <li>Arrow keys step through the sounds, and the space bar plays and stops.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+'use strict';
+// The clips are made by music/ableton/level-2/cut_bench.py from tracks frozen in Live: every sound plays the
+// same four bars, once as written and once an octave down. This page loops the band's own bars and lays the
+// chosen clip over them, swapping it in place when another sound is picked.
+const KEY = 'rr-l2-bench-1';
+const $ = (q, el = document) => el.querySelector(q);
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.4 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const AROUND = 2;                // bars of the band on each side of the phrase in the longer loop
+
+let INFO = null;                 // bench.json
+const S = { cur: 'orange-sky-keys-your-reverb', oct: 'edit', loop: 'phrase', vol: 1, rev: 0, size: 1.6, tone: 0.5, alone: false, show: 'all', stars: {} };
+const VERSIONS = { hi: 'as written', lo: 'octave down', edit: 'your edit' };
+const bytes = new Map();         // file -> the fetched file, still packed
+const buffers = new Map();       // file -> the unpacked sound (the newest few are kept)
+let ctx = null, bus = null, silent = null, bandGain = null, leadGain = null, hall = null, wet = null, hallTimer = 0;
+let band = null, guitar = null;  // the band's and the guitar's bars
+let onFile = null;               // the clip that is sounding, or would be
+let playing = false, ready = false, token = 0, timer = 0;
+let passes = [];                 // each time round the loop: { at, stop }
+let voices = [];                 // clips that have been started: { src, gain }
+
+const sound = (id) => INFO.sounds.find((s) => s.id === id);
+const clip = (s, oct) => s[oct] || s.hi;
+const shown = () => INFO.sounds.filter((s) => S.show === 'all' || S.stars[s.id]);
+// the loop, in seconds from the top of the band's file, and where the phrase starts in it
+function span() {
+  const bar = INFO.beat * 4, lead = (INFO.phraseBar - INFO.context.firstBar) * bar;
+  const a = S.loop === 'phrase' ? lead : lead - AROUND * bar;
+  const len = S.loop === 'phrase' ? INFO.phraseBars * bar : (INFO.phraseBars + 2 * AROUND) * bar;
+  return { a, len, phrase: lead - a, bar };
+}
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } }
+function restore() {
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!old) return;
+    if (sound(old.cur)) S.cur = old.cur;
+    if (VERSIONS[old.oct]) S.oct = old.oct;
+    for (const [k, lo, hi] of [['rev', 0, 1], ['size', 0.4, 4], ['tone', 0, 1]]) if (typeof old[k] === 'number') S[k] = Math.max(lo, Math.min(hi, old[k]));
+    if (old.loop === 'around' || old.loop === 'phrase') S.loop = old.loop;
+    if (typeof old.vol === 'number') S.vol = Math.max(0.4, Math.min(1.6, old.vol));
+    for (const id of Object.keys(old.stars || {})) if (sound(id)) S.stars[id] = VERSIONS[old.stars[id]] ? old.stars[id] : 'hi';
+  } catch (e) { /* nothing saved */ }
+}
+
+// ------------------------------------------------------------------ sound
+function makeContext() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // the game's own chain: every part into one bus, a compressor, then a soft ceiling
+  bus = ctx.createGain(); bus.gain.value = 1.9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.14;
+  const post = ctx.createGain(); post.gain.value = 0.62;
+  const ceil = ctx.createWaveShaper(), cc = new Float32Array(4096);
+  for (let i = 0; i < 4096; i++) { const x = 2 * (i / 2047.5 - 1), a = Math.abs(x); cc[i] = Math.sign(x) * (a <= 0.78 ? a : 0.78 + 0.15 * Math.tanh((a - 0.78) / 0.15)); }
+  ceil.curve = cc;
+  bus.connect(comp); comp.connect(post); post.connect(ceil); ceil.connect(ctx.destination);
+  bandGain = ctx.createGain(); bandGain.connect(bus);
+  leadGain = ctx.createGain(); leadGain.connect(bus);
+  // the page's own reverb, beside the lead: a burst of noise that dies away, made here so the same one can be made again for the game
+  hall = ctx.createConvolver(); hall.normalize = false;
+  wet = ctx.createGain(); wet.gain.value = 0;
+  leadGain.connect(hall); hall.connect(wet); wet.connect(bus);
+  ring();
+  levels(0);
+}
+// The reverb's sound: noise from a fixed seed, falling 60 dB over `size` seconds after a 12 ms gap, with its top rolled
+// off at a pitch set by `tone` (1.5 kHz when dark, 12 kHz when bright), and scaled so it adds as much sound as it is given.
+function ring() {
+  const sr = ctx.sampleRate, n = Math.ceil(sr * (S.size * 1.1 + 0.012)), gap = Math.round(sr * 0.012);
+  const buffer = ctx.createBuffer(2, n, sr), keep = Math.exp(-2 * Math.PI * 1500 * Math.pow(8, S.tone) / sr);
+  for (let c = 0; c < 2; c++) {
+    const x = buffer.getChannelData(c);
+    let seed = 20261219 + c * 7919, low = 0, sum = 0;
+    for (let i = gap; i < n; i++) {
+      seed = (seed + 0x6D2B79F5) | 0; let r = Math.imul(seed ^ (seed >>> 15), 1 | seed); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      const noise = ((r ^ (r >>> 14)) >>> 0) / 2147483648 - 1;
+      low = noise + (low - noise) * keep;
+      x[i] = low * Math.exp(-6.908 * (i - gap) / (sr * S.size)); sum += x[i] * x[i];
+    }
+    const k = 1 / Math.sqrt(sum || 1);
+    for (let i = gap; i < n; i++) x[i] *= k;
+  }
+  hall.buffer = buffer;
+}
+function levels(ramp = 0.02) {
+  bandGain.gain.setTargetAtTime(S.alone ? 0 : 1, ctx.currentTime, ramp || 0.001);
+  leadGain.gain.setTargetAtTime(S.vol, ctx.currentTime, ramp || 0.001);
+  wet.gain.setTargetAtTime(S.rev, ctx.currentTime, ramp || 0.001);
+}
+function wake() {
+  if (ctx.state !== 'running') ctx.resume();
+  if (!silent) {
+    // An iPhone with its ring switch off silences this kind of sound unless ordinary audio is also playing.
+    const b = new Uint8Array(44 + 800), view = new DataView(b.buffer);
+    const put = (at, text) => [...text].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+    put(0, 'RIFF'); view.setUint32(4, 836, true); put(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true); put(36, 'data'); view.setUint32(40, 800, true);
+    b.fill(128, 44);
+    silent = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...b)));
+    silent.loop = true; silent.setAttribute('playsinline', '');
+  }
+  if (silent.paused) { const p = silent.play(); if (p && p.catch) p.catch(() => {}); }
+}
+async function fetchBytes(file) {
+  if (!bytes.has(file)) {
+    const r = await fetch(file);
+    if (!r.ok) throw new Error('could not get ' + file);
+    bytes.set(file, await r.arrayBuffer());
+  }
+  return bytes.get(file);
+}
+function decode(buf) {
+  // (the older callback form too: some iPhones have no promise here)
+  return new Promise((ok, no) => { const p = ctx.decodeAudioData(buf.slice(0), ok, no); if (p && p.catch) p.catch(no); });
+}
+async function unpacked(file) {
+  if (!buffers.has(file)) {
+    buffers.set(file, await decode(await fetchBytes(file)));
+    if (buffers.size > 24) for (const k of buffers.keys()) { if (k !== onFile && k !== file) { buffers.delete(k); break; } }
+  }
+  return buffers.get(file);
+}
+
+// One time round the loop: the band's bars, the guitar's, and the clip where the phrase starts.
+function pass(at) {
+  const sp = span(), edge = ctx.createGain(), stop = at + sp.len;
+  edge.gain.setValueAtTime(0, at); edge.gain.linearRampToValueAtTime(1, at + 0.008);
+  edge.gain.setValueAtTime(1, stop - 0.012); edge.gain.linearRampToValueAtTime(0, stop);
+  edge.connect(bandGain);
+  const srcs = [band, guitar].map((buffer) => { const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(edge); src.start(at, sp.a, sp.len + 0.02); return src; });
+  const p = { at, stop, srcs, phraseAt: at + sp.phrase };
+  passes.push(p);
+  voice(p);
+}
+function voice(p) {
+  const buffer = buffers.get(onFile);
+  if (!buffer) return;
+  const now = ctx.currentTime + 0.05, from = Math.max(0, now - p.phraseAt);
+  if (from >= buffer.duration - 0.05) return;
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = buffer; src.connect(gain); gain.connect(leadGain);
+  if (from > 0) { gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(1, now + 0.012); }
+  src.start(Math.max(now, p.phraseAt), from);
+  const v = { src, gain };
+  src.onended = () => { voices = voices.filter((x) => x !== v); gain.disconnect(); };
+  voices.push(v);
+}
+function hush(fade = 0.02) {
+  const t = ctx.currentTime;
+  for (const v of voices) {
+    v.gain.gain.cancelScheduledValues(t); v.gain.gain.setValueAtTime(v.gain.gain.value, t); v.gain.gain.linearRampToValueAtTime(0, t + fade);
+    try { v.src.stop(t + fade + 0.01); } catch (e) { /* never started */ }
+  }
+  voices = [];
+}
+function tick() {
+  if (!playing) return;
+  const t = ctx.currentTime;
+  passes = passes.filter((p) => p.stop > t - 0.5);
+  const last = passes[passes.length - 1];
+  if (last && last.stop - t < 0.4) pass(last.stop);
+}
+function play() {
+  wake();
+  passes = [];
+  pass(ctx.currentTime + 0.09);
+  playing = true; clearInterval(timer); timer = setInterval(tick, 100); paint();
+}
+function stop() {
+  playing = false; clearInterval(timer);
+  for (const p of passes) for (const src of p.srcs) { try { src.stop(); } catch (e) { /* never started */ } }
+  passes = []; hush();
+  if (silent) silent.pause();
+  paint();
+}
+// Pick a sound or an octave: get its clip, unpack it, and swap it in where the loop is now.
+async function choose(id, oct = S.oct, quiet = false) {
+  const s = sound(id); if (!s) return;
+  const mine = ++token;
+  S.cur = id; S.oct = oct; if (!quiet) save();
+  paint();
+  const file = clip(s, oct).file;
+  let buffer;
+  try { buffer = await unpacked(file); } catch (e) { if (mine === token) { say('That sound did not load. Check the connection and tap it again.'); } return; }
+  if (mine !== token) return;   // another tap got there first
+  onFile = file;
+  if (playing) { hush(); for (const p of passes) voice(p); }
+  paint();
+  // have the next one waiting, so stepping through is quick
+  const list = shown(), k = list.findIndex((x) => x.id === id), nextUp = list[k + 1];
+  if (nextUp) fetchBytes(clip(nextUp, oct).file).catch(() => {});
+  void buffer;
+}
+function step(by) {
+  const list = shown(); if (!list.length) return;
+  const k = list.findIndex((s) => s.id === S.cur);
+  const to = list[k < 0 ? 0 : (k + by + list.length) % list.length];
+  choose(to.id);
+  const row = $(`.row[data-id="${to.id}"]`);
+  if (row) row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+// ------------------------------------------------------------------ the page
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function tags(s) {
+  const c = clip(s, S.oct), out = [];
+  if (!s[S.oct]) out.push('silent in this version');
+  if (c.onset > INFO.slow) out.push('slow to speak');
+  if (c.held > 1) out.push('quieter than the rest');
+  return out;
+}
+function build() {
+  const families = [];
+  for (const s of INFO.sounds) { if (!families.includes(s.family)) families.push(s.family); }
+  $('#list').innerHTML = families.map((f) => {
+    const mine = INFO.sounds.filter((s) => s.family === f);
+    return `<section class="family" id="f-${slug(f)}" data-family="${f}">
+      <div class="family-head"><h2>${f}</h2><span>${mine.length === 1 ? 'for comparison' : mine.length + ' sounds'}</span></div>
+      <div class="rows">${mine.map((s) => `<div class="row" data-id="${s.id}"><button class="sound" type="button" aria-pressed="false"><b>${s.name}</b><small></small></button><button class="star" type="button" aria-pressed="false" aria-label="Star ${s.name}">${STAR}</button></div>`).join('')}</div>
+    </section>`;
+  }).join('');
+  $('#jump').innerHTML = families.slice(2).map((f) => `<button type="button" data-to="f-${slug(f)}">${f}</button>`).join('');
+  $('#list').addEventListener('click', (e) => {
+    const row = e.target.closest('.row'); if (!row || !ready) return;
+    const id = row.dataset.id;
+    if (e.target.closest('.star')) { if (S.stars[id]) delete S.stars[id]; else S.stars[id] = sound(id)[S.oct] ? S.oct : 'hi'; save(); paint(); return; }
+    if (id !== S.cur || !playing) { choose(id); if (!playing) play(); }
+  });
+  $('#jump').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const el = document.getElementById(b.dataset.to);
+    if (el) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  $('#filter').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.show = b.dataset.show; paint(); });
+  $('#play').addEventListener('click', () => { if (!ready) return; if (playing) stop(); else play(); });
+  $('#prev').addEventListener('click', () => ready && step(-1));
+  $('#next').addEventListener('click', () => ready && step(1));
+  $('#bar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-loop],[data-oct]'); if (!b || !ready || b.disabled) return;
+    if (b.dataset.loop && b.dataset.loop !== S.loop) { S.loop = b.dataset.loop; save(); drawMap(); if (playing) { stop(); play(); } else paint(); }
+    if (b.dataset.oct && b.dataset.oct !== S.oct) choose(S.cur, b.dataset.oct);
+  });
+  $('#vol').addEventListener('input', (e) => { S.vol = e.target.value / 100; levels(); save(); paint(); });
+  $('#rev').addEventListener('input', (e) => { S.rev = e.target.value / 100; levels(); save(); paint(); });
+  for (const id of ['size', 'tone']) $('#' + id).addEventListener('input', (e) => {
+    S[id] = id === 'size' ? e.target.value / 10 : e.target.value / 100; save(); paint();
+    clearTimeout(hallTimer); hallTimer = setTimeout(ring, 120);
+  });
+  $('#alone').addEventListener('click', () => { S.alone = !S.alone; levels(); paint(); });
+  $('#copy').addEventListener('click', async () => {
+    const box = $('#picks');
+    try { await navigator.clipboard.writeText(box.value); say('Copied.'); } catch (e) { box.focus(); box.select(); say('Selected: copy it from here.'); }
+  });
+  $('#reset').addEventListener('click', () => { S.stars = {}; S.show = 'all'; save(); paint(); say('Stars cleared.'); });
+  document.addEventListener('keydown', (e) => {
+    if (!ready || e.target.closest('textarea, input')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+    else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); if (playing) stop(); else play(); }
+  });
+  drawMap();
+}
+function drawMap() {
+  const first = S.loop === 'phrase' ? INFO.phraseBar : INFO.phraseBar - AROUND, n = S.loop === 'phrase' ? INFO.phraseBars : INFO.phraseBars + 2 * AROUND;
+  let html = '';
+  for (let b = first; b < first + n; b++) { const synth = b >= INFO.phraseBar && b < INFO.phraseBar + INFO.phraseBars; html += `<span class="${synth ? 'synth' : ''}">${synth ? 'bar ' + b : 'guitar'}</span>`; }
+  $('#map').innerHTML = html + '<i id="line"></i>';
+}
+let sayTimer = 0;
+function say(text) { $('#said').textContent = text; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('#said').textContent = ''; }, 4000); }
+const octave = (o) => VERSIONS[o] || VERSIONS.hi;
+function picksText() {
+  const cur = sound(S.cur), lines = ['Level 2 instrument bench, round 1 (song ' + INFO.song + ')'];
+  lines.push(`On now: ${cur.name}, ${octave(cur[S.oct] ? S.oct : 'hi')}, lead level ${Math.round(S.vol * 100)}%`);
+  lines.push(S.rev > 0 ? `Added reverb: ${Math.round(S.rev * 100)}%, length ${S.size.toFixed(1)} s, tone ${Math.round(S.tone * 100)}%` : 'Added reverb: off');
+  const stars = INFO.sounds.filter((s) => S.stars[s.id]);
+  lines.push(stars.length ? 'Starred:' : 'Starred: none yet');
+  for (const s of stars) lines.push(`- ${s.name} (${octave(S.stars[s.id])})`);
+  lines.push('', 'What I\'d change: ');
+  return lines.join('\n');
+}
+function paint() {
+  if (!INFO) return;
+  const cur = sound(S.cur), c = clip(cur, S.oct), loaded = onFile === c.file;
+  for (const row of document.querySelectorAll('.row')) {
+    const s = sound(row.dataset.id), on = s.id === S.cur;
+    row.classList.toggle('on', on); row.classList.toggle('busy', on && !loaded);
+    row.hidden = S.show === 'stars' && !S.stars[s.id];
+    $('.sound', row).setAttribute('aria-pressed', on);
+    const t = tags(s);
+    $('small', row).innerHTML = s.about + (t.length ? ' <em>· ' + t.join(' · ') + '</em>' : '');
+    const st = $('.star', row); st.setAttribute('aria-pressed', !!S.stars[s.id]); st.setAttribute('aria-label', (S.stars[s.id] ? 'Remove the star from ' : 'Star ') + s.name);
+  }
+  for (const f of document.querySelectorAll('.family')) f.hidden = ![...f.querySelectorAll('.row')].some((r) => !r.hidden);
+  const count = Object.keys(S.stars).length;
+  $('#none').hidden = !(S.show === 'stars' && count === 0);
+  for (const b of document.querySelectorAll('#filter button')) { b.setAttribute('aria-pressed', b.dataset.show === S.show); if (b.dataset.show === 'stars') b.textContent = `Starred (${count})`; else b.textContent = `All ${INFO.sounds.length} sounds`; }
+  $('#jump').hidden = S.show !== 'all';
+  for (const b of document.querySelectorAll('[data-loop]')) b.setAttribute('aria-pressed', b.dataset.loop === S.loop);
+  for (const b of document.querySelectorAll('[data-oct]')) { b.setAttribute('aria-pressed', b.dataset.oct === (cur[S.oct] ? S.oct : 'hi')); b.disabled = !cur[b.dataset.oct]; }
+  $('#name').textContent = ready ? cur.name : $('#name').textContent;
+  if (ready) $('#about').textContent = (loaded ? '' : 'Loading… ') + cur.family + ' · ' + cur.about;
+  const btn = $('#play');
+  if (ready) { btn.disabled = false; btn.textContent = playing ? 'Stop' : 'Play'; btn.setAttribute('aria-pressed', playing); $('#prev').disabled = $('#next').disabled = false; }
+  $('#vol').value = Math.round(S.vol * 100); $('#pct').textContent = Math.round(S.vol * 100) + '%';
+  $('#rev').value = Math.round(S.rev * 100); $('#rev-n').textContent = S.rev > 0 ? Math.round(S.rev * 100) + '%' : 'off';
+  $('#size').value = Math.round(S.size * 10); $('#size-n').textContent = S.size.toFixed(1) + ' s';
+  $('#tone').value = Math.round(S.tone * 100); $('#tone-n').textContent = Math.round(S.tone * 100) + '%';
+  $('#alone').setAttribute('aria-pressed', S.alone);
+  $('#picks').value = picksText();
+}
+function frame() {
+  const line = $('#line');
+  if (line) {
+    let frac = 0;
+    if (playing) { const t = ctx.currentTime, p = passes.find((x) => t >= x.at && t < x.stop); if (p) frac = (t - p.at) / (p.stop - p.at); }
+    line.style.left = `calc(${(frac * 100).toFixed(2)}% - 1px)`;
+  }
+  requestAnimationFrame(frame);
+}
+
+async function main() {
+  try { INFO = await (await fetch('bench.json')).json(); } catch (e) { $('#name').textContent = 'The sounds did not load. Reload the page.'; return; }
+  restore();
+  build(); makeContext(); paint();
+  try {
+    [band, guitar] = await Promise.all([INFO.context.band, INFO.context.lead].map(async (f) => decode(await fetchBytes(f))));
+    const file = clip(sound(S.cur), S.oct).file;
+    await unpacked(file); onFile = file;
+  } catch (e) { $('#name').textContent = 'Some sounds did not load. Reload the page.'; return; }
+  ready = true; paint(); requestAnimationFrame(frame);
+}
+main();
+</script>
+</body>
+</html>
