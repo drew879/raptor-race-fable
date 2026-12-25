@@ -76,3 +76,21 @@ Known and left for the finals: the game's egg has a bold zigzag crack all throug
 - A silent clip plays inline on the iPhone without a tap, and the game's own sound plays over it. The cracks and peeps get timed to the finished clip.
 - A cut that matches to the pixel is unlikely: video compression shifts colors a little. Plan on a dissolve of about a third of a second with the music running through.
 - The handoff out of the game: the dive already ends on a fixed camera and pose (`END.caught`), and the puff of dust at the catch can cover the cut.
+
+## The clips' prompts (first drafts)
+
+Each clip starts from a still made first (0.75 credits, default image model, 9:16, 2K), with the approved still attached for the look and the animals. The stills' prompts say where the camera is, what shows, and end with "no outlines, no text, no border. Fully feathered like a bird: no scaly skin, no teeth."
+
+- **Catch frame** (also sent: the game's catch frame, for its camera and layout): the game's low side view at the lip, the raptor flat on its belly in the lower left facing right, "both feathered arms are wrapped round the egg, hugging it tight against its throat and chest", the egg on its side with one thin zigzag crack, dust low over the ground, the fern leaning in from the lower right.
+- **Miss frame**: "out in the air just beyond the cliff and a little below its lip, looking back and up at the edge"; the lip a third of the way down the frame; only the head and neck over it, "its eye is wide and fixed on the egg, its beak is slightly open, and the feathers on its head are raised in alarm"; the egg in mid-air in the lower half; mist and treetops at the bottom.
+- **Hatching frames**: the approved still as the last frame, and an edit of it with the egg whole and no chick as the first.
+
+Every video prompt opens with "One continuous shot, N seconds, with a locked-off camera: the camera does not move, zoom or cut", gives the action in timed beats, and closes with "Keep the look of the first frame exactly: flat, soft color, soft shading. The animal keeps the same shape, colors and feather patterns throughout. Natural, weighty animal movement, like a real bird. No morphing, no second animal, no text." The beats:
+
+- **Catch, 5 s:** 0 to 1.5 it lies still hugging the egg, eyes wide, chest heaving, the dust settles, a pebble tips over the edge. 1.5 to 3.5 it lifts its head, looks down at the egg, blinks, and draws the egg back from the edge against its chest. 3.5 to 5 it rests its beak and cheek on the egg, eyes half closing.
+- **Hatching, 8 s:** 0 to 2 the egg rocks twice from taps inside, the parent tilts its head and leans in. 2 to 4 a crack zigzags round the top. 4 to 5.5 the cap lifts, tips off and rocks to a stop. 5.5 to 8 the chick's head and shoulders rise, it blinks, looks up at its parent and chirps, and the parent lowers its head to it.
+- **Miss, 5 s** ("Gentle, a little funny, never frightening"): 0 to 2 the egg tumbles down and away into the mist with a few pebbles, the head and wide eye following it down. 2 to 3.5 it holds still, staring at the spot, slowly closes its beak, blinks twice. 3.5 to 5 it tilts its head, the raised feathers sinking flat. "The egg never breaks and never comes back."
+
+How they came out: all three follow their beats and the animals hold their shapes and colors. In the miss the head stays in one pose more than asked; the story is carried by the beak closing and the stare. The miss took about 13 minutes to render where the others took 3 or 4.
+
+Spent on all of this by the end of 2026-12-25: 63 credits (54 on the three drafts, 9 on stills).
