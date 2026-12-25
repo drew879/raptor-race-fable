@@ -270,6 +270,7 @@ const DEFAULTS = {
   vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1, slides: 1 },
   band: 'rec', violin: 'home', pulse: 1.49,
   run: 'weave', land: 'both', slide: 'dip', slideOn: 'cello', slideFar: 2, skid: false, jump: 'none', missed: 0, side: 'L',
+  find: 'now', dipTo: 'now',   // (2026-12-25: what a hidden find plays, and where a slide's dip goes; both open on what the game has)
   homePace: 1.25, lift: 0, hard: true, cross: false,
   sec: {
     hollow: { hook: 'climb', band: 'medium', rocks: 'every' },
@@ -457,7 +458,7 @@ function compile() {
   }
   for (const s of slides) {
     s.lane = s.route === 'L' ? -1 : (pieces.find((p) => !p.route && p.kind !== 'row' && p.n >= s.g * 2) || { lane: 0 }).lane;
-    const B = barAt(s.g); addFx(s.g * 2, { type: 'slide', root: B.root, route: s.route });
+    const B = barAt(s.g); addFx(s.g * 2, { type: 'slide', root: B.root, bar: B.i, route: s.route });
   }
   pieces.sort((a, b) => a.n - b.n || a.lane - b.lane);
 
@@ -499,6 +500,30 @@ const barOf = (n) => Math.min(SONG.total - 1, Math.max(0, Math.floor(n / 16)));
 const sxAt = (n) => SONG.bars[barOf(n)].sx;
 const tAt = (p) => { const b = barOf(p); return SONG.barT[b] + (p - b * 16) * SONG.bars[b].sx; };
 const mAt = (p) => { const b = barOf(p); return SONG.barM[b] + (p - b * 16) * SONG.bars[b].stride / 4; };
+// ------------------------------------------------------------------ a hidden find's flourish, written out
+//
+// One sweep for each find, written for the bar it sits in, each bigger than the one before. A note is
+// [sixteenths after the grab, midi as it sounds, loudness 0 to 1]. The page plays them on a plucked string it makes
+// itself, which is a sketch: they are written to be played on a real harp (Live's "Harp Concert") from this table.
+const FLOURISH = [
+  // Find 1, bar 7 beat 4, over D major: nine notes up the chord in a beat, topping out a step higher on the G sharp
+  // of bar 8's downbeat, where the band lands on its G sharp chord.
+  [[0, 62, 0.55], [0.5, 66, 0.6], [1, 69, 0.65], [1.5, 74, 0.7], [2, 78, 0.75], [2.5, 81, 0.8], [3, 86, 0.9], [3.5, 90, 0.95],
+    [4, 92, 1], [4, 80, 0.7], [4, 68, 0.6]],
+  // Find 2, bar 27 beat 1.5, in the air over the creek, over F sharp minor: a fast sweep up that tops out on beat 2 as
+  // the runner lands, then falls back down the chord to C sharp on beat 3.
+  [[0, 66, 0.6], [0.25, 69, 0.65], [0.5, 73, 0.7], [0.75, 76, 0.75], [1, 78, 0.8], [1.25, 81, 0.85], [1.5, 85, 0.9], [1.75, 88, 0.95],
+    [2, 90, 1], [2, 78, 0.7], [2, 66, 0.6],
+    [3, 85, 0.7], [4, 81, 0.65], [5, 78, 0.6], [6, 73, 0.7], [6, 66, 0.5]],
+  // Find 3, bar 36 beat 4, over G sharp seven: twelve notes up three octaves in a beat, landing on a full C sharp
+  // minor chord on bar 37's downbeat (the seventh falls to E, the leading note rises to C sharp), then an answer that
+  // falls from G sharp to C sharp on beat 4 while the violin climbs.
+  [[0, 56, 0.5], [0.333, 60, 0.55], [0.667, 63, 0.6], [1, 66, 0.62], [1.333, 68, 0.66], [1.667, 72, 0.7], [2, 75, 0.74], [2.333, 78, 0.78],
+    [2.667, 80, 0.82], [3, 84, 0.87], [3.333, 87, 0.91], [3.667, 90, 0.95],
+    [4, 88, 1], [4, 85, 0.85], [4, 80, 0.8], [4, 73, 0.75], [4, 61, 0.7],
+    [6, 92, 0.7], [7, 88, 0.65], [8, 85, 0.65], [9, 80, 0.6], [10, 76, 0.6], [12, 73, 0.7]],
+];
+
 // Which parts of the band a bar has.
 function wants(b) {
   const L = b.level, v = S.violin;
