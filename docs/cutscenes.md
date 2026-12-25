@@ -60,6 +60,7 @@ Known and left for the finals: the game's egg has a bold zigzag crack all throug
 - `src/game/run.ts`: with `?clips` on the link, the win clip (`public/clips/l1-win.mp4`, the two shots joined) fades in over the catch and the results come up when it ends; the miss clip (`public/clips/l1-miss.mp4`) takes over `MISS_CUT` seconds after the egg goes over, and the try-again sheet comes up when it ends. The taps, the crack and the peeps are on the win clip's cues (`WIN_CLIP`). Without `?clips` nothing has changed.
 - `?end` starts a run 95 m from the cliff, for a quick look at either ending.
 - The links: `?clips&end` (home, then PLAY; if level 2 is open, LEVELS and Jehol Forest), or `?clips` for the whole level.
+- **In the installed app (Drew plays from the Home Screen, which can't be given a link and keeps its own storage):** two rows in Settings, "Test: ending clips" and "Test: jump to end", kept on the phone (`src/app/tests.ts`). A switch that is on is written onto the address at startup (`applyTests` in `src/main.ts`), so the run reads `?clips` and `?end` as if a link carried them. Switching one starts the app again.
 - The clips are joined and made ready for the web with ffmpeg (`-c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart`, no sound).
 
 ## Frames from the game
@@ -71,6 +72,8 @@ Known and left for the finals: the game's egg has a bold zigzag crack all throug
 3. Step with `rr.view.update(t, rr.renderer)` at 1/60 s until `rrGame.st.end` reaches the stage wanted (`rrGame.END`), call `rr.post.render(rr.view.scene, rr.view.camera)`, and read the canvas with `toBlob` in the same task.
 
 ## Things to keep in mind
+
+- **Sharing the folder with the level 1 rebuild (agreed with Drew 2026-12-25):** while that session has uncommitted work in `src/game/run.ts`, `src/game/course.ts` or `src/audio/sound.ts`, this work does not edit or commit them: a commit by file name would publish its half-done changes. It was sent a note listing the clip hooks in `run.ts` so they survive the rebuild. **No 1080p finals until the rebuild has landed**, since the catch frame may need capturing again. To check that a commit builds without the other session's work, build it in a scratch `git worktree` of HEAD.
 
 - **Level 1 is being rebuilt on its song in another session** (see NOTES, "Level 1, rebuilt on its song"). The course may change, so the handoff frames at the nest and the cliff should be captured again once that lands.
 - A silent clip plays inline on the iPhone without a tap, and the game's own sound plays over it. The cracks and peeps get timed to the finished clip.
