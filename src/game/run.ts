@@ -18,6 +18,7 @@ import { Terrain } from '../world/terrain';
 import { Track } from '../world/track';
 import { AMBER, bowAt, CHECKPOINTS, DEFAULT_SPEED, END_S, FINDS, FORK, FORK_LABELS_FROM, HINTS, LANE, RETRY_S, laneMap, laneU, OBSTACLES, POWER, SEGMENTS, START_SLOPE, VISTAS, type Obstacle } from './course';
 import { Flora } from './flora';
+import { makeClip } from '../app/clip';
 import { makeHud } from './hud';
 import { makeOverlook, spurHalf } from './overlook';
 import { listenForMoves, type Move } from './input';
@@ -169,6 +170,10 @@ const SETTLE_BACK = 1.3;
 const TURN_TIME = 1.15;
 /** The hatching, in seconds from when the parent has settled: taps, the top coming off, and the journal card. */
 const HATCH = { taps: [0.5, 1.05, 1.5], pop: 2.0, card: 5.0 };
+/** The same sounds on the win clip (a test, ?clips), in the clip's own seconds. */
+/** How long after the egg goes over the edge the miss clip takes over (a test, ?clips). */
+const MISS_CUT = 0.8;
+const WIN_CLIP = { taps: [5.7, 6.6, 7.8], pop: 8.9, peeps: [11.0, 12.3] };
 const LOW_HALF = 1.4; // meters either side of an arch where it stays on the ground
 const SETTLE = 7.5; // meters before either where it stops bouncing, so it arrives on the ground
 
@@ -197,6 +202,14 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   // test runs start on the chase and scoop by themselves, unless asked for the scenes
   const playIntro = !testing || query.has('intro');
   const autoScoop = testing && !query.has('ending');
+  // a test (?clips): a video clip takes over from the catch and plays the rest of the ending. See docs/cutscenes.md.
+  const winClip = query.has('clips') ? makeClip(document.body, `${import.meta.env.BASE_URL}clips/l1-win.mp4`) : null;
+  // (and another, once the egg has gone over the edge, plays the rest of the miss)
+  const missClip = query.has('clips') ? makeClip(document.body, `${import.meta.env.BASE_URL}clips/l1-miss.mp4`) : null;
+  let missClipOn = false;
+  let clipOn = false;
+  let clipDone = false;
+  let clipAt = 0;
   const sound = new Sound();
   sound.origin = START_S;
   sound.span = END_S - START_S;
@@ -910,6 +923,9 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     });
     hud.hideLost();
     hud.hideJournal();
+    winClip?.hide();
+    missClip?.hide();
+    clipOn = false;
     hud.skip(false);
     hud.clean(opening);
     sound.setMode(opening ? 'quiet' : 'chase');
@@ -952,6 +968,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   function tryAgain(at?: number) {
     const from = at ?? CHECKPOINTS.filter((c) => c <= st.s).pop() ?? START_S;
     hud.hideLost();
+    missClip?.hide();
     Object.assign(st, {
       s: from, lane: 0, u: 0, y: 0, vy: 0, slideT: 0, safeT: 1, speed: 0, air: 0, slide: 0, camU: 0, camDuck: 0,
       gap: START_LEAD, eggS: from + START_LEAD, eggY: 0, eggVy: 0, eggV: 0, heroV: 0, queued: null, queuedT: 0,
@@ -1130,6 +1147,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     missFrom.copy(egg.position);
     missQ.copy(egg.quaternion);
     missV = st.eggV;
+    missClipOn = !!missClip?.ready;
     sound.lost();
     camPos.copy(camera.position);
     camLook.copy(look);
@@ -1176,6 +1194,35 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         st.puffT = 0.34;
         puff.position.copy(terrain.place(CATCH_S - 0.2, st.u, 0.2));
         sound.caught();
+        if (winClip?.ready) {
+          clipOn = true;
+          clipDone = false;
+          clipAt = 0;
+          void winClip.play().then((played) => {
+            if (played) clipDone = true;
+            else clipOn = false; // (it would not play: the game goes on with its own ending)
+          });
+        }
+      }
+    } else if (clipOn) {
+      // the clip is the rest of the ending: the game's sounds on its cues, and the results when it is over
+      const at = winClip!.time;
+      WIN_CLIP.taps.forEach((tap, i) => {
+        if (clipAt < tap && at >= tap) sound.tap(i / 2);
+      });
+      if (clipAt < WIN_CLIP.pop && at >= WIN_CLIP.pop) sound.crack();
+      for (const peep of WIN_CLIP.peeps) if (clipAt < peep && at >= peep) sound.peep();
+      clipAt = at;
+      if (clipDone) {
+        clipOn = false;
+        if (view.onResults) {
+          st.end = END.results;
+          view.onResults(result());
+          // (it holds its last frame until the results have covered it)
+          setTimeout(() => winClip!.hide(), 900);
+        } else {
+          st.end = END.card; // (test runs have no results: the clip's last frame stays up)
+        }
       }
     } else if (st.end === END.caught) {
       // held, at the very edge: a breath in slow motion, and then time runs again
@@ -1245,8 +1292,20 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       st.air *= 1 - ease;
       st.slide *= 1 - ease;
       if (before < 0.15 && t >= 0.15) st.flinch = 0.7;
-      if (before < 1.2 && t >= 1.2) hud.fade(true);
-      if (before < 2.1 && t >= 2.1) hud.showLost('Swipe up a little sooner to catch it.');
+      if (missClipOn) {
+        // the egg is over the edge: the clip shows the rest, and the way to try again comes up when it ends
+        if (before < MISS_CUT && t >= MISS_CUT) {
+          void missClip!.play().then((played) => {
+            if (st.end !== END.miss) return; // (started over meanwhile)
+            hud.fade(true);
+            hud.showLost('Swipe up a little sooner to catch it.');
+            if (played) setTimeout(() => missClip!.hide(), 200);
+          });
+        }
+      } else {
+        if (before < 1.2 && t >= 1.2) hud.fade(true);
+        if (before < 2.1 && t >= 2.1) hud.showLost('Swipe up a little sooner to catch it.');
+      }
     }
   }
 
@@ -2298,6 +2357,11 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       hud.hideFinish();
       hud.hideStart();
       st.started = true;
+      // a test (?end): start 95 m from the cliff, for a quick look at the ending
+      if (query.has('end')) {
+        skipIntro();
+        tryAgain(END_S - 95);
+      }
     },
     home: () => goHome(),
     debug: {

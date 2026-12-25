@@ -13,7 +13,7 @@ Level 1 is more interesting than level 2 because it has a setup (the egg tips ou
 - **First test: the hatching.** It ends on the results screen, so it has one seam. The opening is the hardest (its last frame must match the game's first) and comes second.
 - **The miss:** the egg rolls off and the raptor looks down after it, as Drew described. Nothing shows where it ends up.
 - **The clips use the game's chick and egg** (slate chick, turquoise egg), because a clip cuts straight from the game. The painted chick on the results screen is brown and gold in a speckled egg; that mismatch is older than this work and still stands.
-- **Money:** up to 150 credits on 480p drafts. **Ask Drew before any 1080p final.** He will probably want to see a 480p draft playing in the game before that.
+- **Money:** up to 150 credits on 480p drafts (54 used by the three below). **Ask Drew before any 1080p final.** He will probably want to see a 480p draft playing in the game before that.
 
 ## What it costs (checked 2026-12-25)
 
@@ -22,16 +22,45 @@ Level 1 is more interesting than level 2 because it has a setup (the egg tips ou
 - A 6 second 9:16 clip with no sound: 18 credits as a 480p draft on `seedance_2_5` (a draft can be finished later from its job id), 42 at 720p and 96 at 1080p on the default video model (`seedance_2_6`). Both take a start picture and an end picture in `omni_reference` mode.
 - The video models' tallest shape is 9:16. The phone is about 9:19.5, so a clip that covers the screen loses about a tenth of its width on each side. Keep what matters in the middle four fifths.
 
-## The two looks (stills, 1.5 credits)
+## The look (picked 2026-12-25)
 
-The same moment, the chick just out of the egg beside its parent on the spur, made twice from a real frame of the game:
+Two stills of the chick just out of the egg were made from a real frame of the game: A, the game's look polished, and B, painted in ink and watercolor like the journal page. Drew: "A is much closer than B, but I still think the black outlines are a bit too prominent. Can we soften those even more? The game uses very little outlines." Two more versions of A followed, with soft colored outlines and with none. **He picked the one with no outlines:** flat, soft color and soft shading, shapes separated by color and light.
 
-- **A, the game's look polished:** flat color and ink outlines with the game's teal ridges and ochre ground. Job `30c2ca74-a51f-4638-9fe0-adb2d2229613`.
-- **B, painted:** ink and watercolor like the journal page, which was sent as the style. Job `8d971712-7ddf-45a9-b50d-673f025119b1`.
+- The approved still, with the parent's legs put back to tan: job `34ced16a-f97b-4edf-adfd-ac30b3144ab8`. **Send it as a reference with every new frame**, for the look and for the two animals.
+- The prompts are in `docs/ux/image-prompts.md`. The page he picked from: https://claude.ai/artifact/6KNcvoGy1xUhuPeNKkWPhN (private; its files are in `docs/ux/cutscene-options/page/`).
+- A request that changes one picture (`use_case: edit`) goes to another image model at 1.5 credits. A new picture from references is 0.75.
 
-The page Drew picks from: https://claude.ai/artifact/6KNcvoGy1xUhuPeNKkWPhN (private; its files are in `docs/ux/cutscene-options/page/`). The full-size pictures stay on Higgsfield under those job ids, which can be passed straight to a video request as its start picture. The prompts are in `docs/ux/image-prompts.md`.
+## Where each clip takes over (Drew, 2026-12-25)
 
-**Waiting on:** his pick of A or B.
+- **Win: everything after the pounce.** "Right now the moment after the pounce it looks poor: when the raptor retrieves the egg, it's strangely just floating off the end of its beak."
+- **Miss: everything after the egg rolls off the cliff.** He wondered whether the clip could show the egg going over, and saw the trouble: the raptor can be in any of three lanes.
+
+What the code says: the dive's camera is fixed beside the cliff edge (`catchCam`) and the raptor comes down wherever the egg is, so the catch is the same picture every time. The miss depends on the lane: the camera stays behind the raptor and watches the egg go.
+
+So, agreed with him:
+
+- **Win, two shots with a cut.** The game plays the dive and the impact. As the dust comes up it dissolves to shot 1, which starts on the game's own catch view with the egg hugged against the raptor's chest; it gathers the egg in and rests its head on it. Cut to shot 2, the hatching, back from the edge. Then the results.
+- **Miss, from below.** The game shows the egg go over. 0.8 s later (the egg is 1.7 m below the lip by then) the clip takes over, seen from out in the air below the lip: the egg falls away into the mist and the raptor's head and neck hang over the edge, watching it all the way down. Only its head and neck show, so the lane never appears. Drew: "I want to tell a bit of story with the raptor's head. It doesn't look 'sad' exactly, but I want it to read clearly that the raptor saw it go over the edge."
+
+## The drafts (480p, `seedance_2_5`, no sound)
+
+| Clip | Length | First frame | Draft job | Credits |
+| --- | --- | --- | --- | --- |
+| Win, shot 1: the catch | 5 s | `63719d48-ed53-4ac8-9091-0d162797cee1` | `db609a18-254e-41c0-bc2b-3da495ff5fca` | 15 |
+| Win, shot 2: the hatching | 8 s | `26eedc97-5242-4bbf-994a-4e036bea9236`, ending on `34ced16a-…` | `ac9e17c2-817e-4da6-8b3a-25a714ba6cb5` | 24 |
+| Miss | 5 s | `1b23f19c-7981-4e4a-a1b5-0c67b8bcdf59` | `42b1088e-a7c9-4691-8212-132aa448b59c` | 15 |
+
+Drew on shot 2: "Good, keep going." A draft is finished at 1080p from its job id (`draft_job_id`). **Ask him first.**
+
+Known and left for the finals: the game's egg has a bold zigzag crack all through the chase, shot 1's egg has a thin one, and shot 2's egg starts smooth and then cracks.
+
+## In the game, as a test
+
+- `src/app/clip.ts`: a clip is fetched whole when the level loads and played from memory, so it starts at once (and the iPhone's need for byte ranges never comes up). It is silent; the game's sounds play over it.
+- `src/game/run.ts`: with `?clips` on the link, the win clip (`public/clips/l1-win.mp4`, the two shots joined) fades in over the catch and the results come up when it ends; the miss clip (`public/clips/l1-miss.mp4`) takes over `MISS_CUT` seconds after the egg goes over, and the try-again sheet comes up when it ends. The taps, the crack and the peeps are on the win clip's cues (`WIN_CLIP`). Without `?clips` nothing has changed.
+- `?end` starts a run 95 m from the cliff, for a quick look at either ending.
+- The links: `?clips&end` (home, then PLAY; if level 2 is open, LEVELS and Jehol Forest), or `?clips` for the whole level.
+- The clips are joined and made ready for the web with ffmpeg (`-c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart`, no sound).
 
 ## Frames from the game
 

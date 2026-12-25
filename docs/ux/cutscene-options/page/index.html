@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hatching looks</title>
-<meta name="claude:search" content="A comparison page for a game cutscene. It shows the same moment, a chick hatching beside its parent on a cliff, three ways: as the game draws it now, in the game's look polished, and painted in ink and watercolor. Tap the three buttons to flip between the pictures in place. Light page with a teal accent.">
+<meta name="claude:search" content="Draft cutscene clips for the end of a game level. A short silent video shows a feathered dinosaur catching its egg at a cliff edge and the chick hatching,. Below, the same hatching moment as stills in four versions, flipped between with four buttons. Light page with a teal accent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -25,9 +25,9 @@
   main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
   h1 { font-family: var(--display); font-size: 1.7rem; line-height: 1.1; margin: 0; text-wrap: balance; }
   p { margin: 0; line-height: 1.5; color: var(--soft); }
-  .switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; position: sticky; top: 0; padding: 8px 0; background: var(--paper); z-index: 2; }
+  .switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 0; background: var(--paper); z-index: 2; }
   .switch button {
-    font: 600 0.95rem var(--body); color: var(--ink); background: var(--card);
+    font: 600 0.85rem var(--body); color: var(--ink); background: var(--card);
     border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 6px; cursor: pointer;
   }
   .switch button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -35,6 +35,8 @@
   .frame { position: relative; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #dfe8e6; border: 1px solid var(--line); }
   .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
   .frame img.on { opacity: 1; }
+  .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #dfe8e6; }
+  h2 { font-family: var(--display); font-size: 1.25rem; margin: 14px 0 0; }
   .note { min-height: 4.6em; color: var(--ink); }
   .note b { font-family: var(--display); font-size: 1.1rem; display: block; margin-bottom: 2px; }
   .hint { font-size: 0.9rem; }
@@ -42,26 +44,35 @@
 </head>
 <body>
 <main>
-  <h1>The hatching, two looks</h1>
-  <p>The same moment three ways. Tap to flip between them in place.</p>
+  <h1>The ending clips, first drafts</h1>
+  <p>Rough 480p drafts with no sound, in the look you picked. In the game they play full screen with the game's own sounds over them.</p>
+  <h2>Win: after the pounce</h2>
+  <p>Two shots, 13 seconds. It takes over as the dust comes up from the catch.</p>
+  <div class="frame"><video src="win-draft1.mp4" autoplay muted loop playsinline controls></video></div>
+  <!-- miss -->
+  <h2>The stills they came from</h2>
+  <p>Look A with less ink. Tap to flip between them in place.</p>
   <div class="switch" role="group" aria-label="Which picture">
-    <button type="button" data-k="game" aria-pressed="false">Game now</button>
-    <button type="button" data-k="a" aria-pressed="true">A</button>
-    <button type="button" data-k="b" aria-pressed="false">B</button>
+    <button type="button" data-k="game" aria-pressed="false">Game</button>
+    <button type="button" data-k="a" aria-pressed="false">A first</button>
+    <button type="button" data-k="a2" aria-pressed="true">Softer</button>
+    <button type="button" data-k="a3" aria-pressed="false">No lines</button>
   </div>
   <div class="frame">
     <img id="img-game" src="game.jpg" alt="The hatching as the game draws it now">
-    <img id="img-a" class="on" src="a.jpg" alt="Look A: the game's look, polished">
-    <img id="img-b" src="b.jpg" alt="Look B: painted in ink and watercolor">
+    <img id="img-a" src="a.jpg" alt="Look A as first made, with dark ink outlines">
+    <img id="img-a2" class="on" src="a2.jpg" alt="Look A with thin outlines in each shape's own color">
+    <img id="img-a3" src="a3.jpg" alt="Look A with no outlines">
   </div>
   <div class="note" id="note" aria-live="polite"></div>
-  <p class="hint">These are stills. The clip would start from the one you pick and move: the egg rocks, cracks, and the chick pushes out.</p>
+  <p class="hint">The clips were made from the No lines still.</p>
 </main>
 <script>
   const notes = {
     game: ['Game now', 'A real frame from the hatching as it plays today.'],
-    a: ['A: the game\'s look, polished', 'Flat color and ink outlines, with the game\'s teal ridges and ochre ground. The smaller step when play hands over to the clip.'],
-    b: ['B: painted', 'Ink and watercolor, like the journal page and the home painting. Richer, and a bigger change from the live game.'],
+    a: ['A as first made', 'Dark ink outlines round everything.'],
+    a2: ['Softer lines', 'Thin outlines in a darker shade of each shape\'s own color. No black.'],
+    a3: ['No lines', 'No outlines at all. Color and light separate the shapes, as they do in the game.'],
   };
   const buttons = [...document.querySelectorAll('.switch button')];
   function show(k) {
@@ -73,7 +84,7 @@
     n.append(b, document.createTextNode(notes[k][1]));
   }
   for (const b of buttons) b.addEventListener('click', () => show(b.dataset.k));
-  show('a');
+  show('a2');
 </script>
 </body>
 </html>
