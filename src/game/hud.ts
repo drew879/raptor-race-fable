@@ -82,9 +82,9 @@ export function makeHud(root: HTMLElement, hooks: HudHooks): Hud {
     <div class="warn" hidden>The egg is getting away!</div>
     <div class="sheet pause-sheet" hidden>
       <h2>Paused</h2>
-      <button class="big resume">Keep running</button>
-      <button class="big ghost restart">Start over</button>
-      <button class="big ghost go-home">Home</button>
+      <button class="big resume"><span>Keep running</span></button>
+      <button class="big ghost restart"><span>Start over</span></button>
+      <button class="big ghost go-home"><span>Home</span></button>
       <div class="setting look-row"><span>Look</span><div class="tabs"></div></div>
       <div class="setting"><span>Speed</span>
         <div class="stepper"><button class="slower" aria-label="Slower">&minus;</button><b class="speed"></b><button class="faster" aria-label="Faster">+</button></div>
@@ -97,19 +97,19 @@ export function makeHud(root: HTMLElement, hooks: HudHooks): Hud {
     <div class="sheet start-sheet low">
       <h2>Raptor Race</h2>
       <p>Jehol Forest</p>
-      <button class="big go">Run!</button>
+      <button class="big go"><span>Run!</span></button>
     </div>
     <div class="sheet lost-sheet" hidden>
       <h2>The egg got away!</h2>
       <p>Every bump lets it roll further ahead.</p>
-      <button class="big retry">Try again</button>
-      <button class="big ghost go-home">Home</button>
+      <button class="big retry"><span>Try again</span></button>
+      <button class="big ghost go-home"><span>Home</span></button>
     </div>
     <div class="sheet finish-sheet low" hidden>
       <h2>You caught the egg!</h2>
       <p class="tally"></p>
-      <button class="big again">Run again</button>
-      <button class="big ghost go-home">Home</button>
+      <button class="big again"><span>Run again</span></button>
+      <button class="big ghost go-home"><span>Home</span></button>
     </div>`;
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
   const amber = q<HTMLElement>('.amber-count .n');

@@ -70,13 +70,13 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
     <div class="sheet g-wait" hidden>
       <h2>Gobi Desert</h2>
       <p>Velociraptor on the hunt</p>
-      <button class="big" data-from="0">Run!</button>
+      <button class="big" data-from="0"><span>Run!</span></button>
     </div>
     <div class="sheet g-pause" hidden>
       <h2>Paused</h2>
-      <button class="big g-resume">Keep running</button>
-      <button class="big ghost" data-from="0">Start over</button>
-      <button class="big ghost g-home">Home</button>
+      <button class="big g-resume"><span>Keep running</span></button>
+      <button class="big ghost" data-from="0"><span>Start over</span></button>
+      <button class="big ghost g-home"><span>Home</span></button>
       <p class="g-label g-test">Start from</p>
       <div class="g-sections g-test">${chips}</div>
       <div class="setting"><span>Sound</span><div class="tabs words g-sound"><button>On</button><button>Off</button></div></div>
@@ -90,9 +90,9 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       <h2></h2>
       <p class="g-big"></p>
       <table></table>
-      <button class="big g-again">Again</button>
+      <button class="big g-again"><span>Again</span></button>
       <div class="g-sections">${chips}</div>
-      <button class="big ghost g-home">Home</button>
+      <button class="big ghost g-home"><span>Home</span></button>
       <button class="g-copy">Copy my result</button>
     </div>`;
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;

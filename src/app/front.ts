@@ -100,8 +100,8 @@ export function makeFront(parent: HTMLElement): Front {
         <h2>Settings</h2>
         <div class="setting"><span>Sound</span><div class="tabs words sound-tabs"><button>On</button><button>Off</button></div></div>
         <div class="f-choices"></div>
+        <button class="big ghost f-close"><span>Back</span></button>
         <small class="f-about">Raptor Race &middot; build ${BUILD}</small>
-        <button class="big ghost f-close">Back</button>
       </div>
     </div>`;
   parent.appendChild(root);
@@ -138,8 +138,8 @@ export function makeFront(parent: HTMLElement): Front {
   const open = (sheet: HTMLElement | null) => {
     for (const s of sheets) s.hidden = s !== sheet;
     home.classList.toggle('behind', sheet !== null);
-    // (the Levels sheet is a sheet of paper laid over the painting: the buttons go right out of its way)
-    home.classList.toggle('papered', sheet === sheets[0]);
+    // (each is a sheet of paper laid over the painting: the buttons go right out of its way)
+    home.classList.toggle('papered', sheet !== null);
   };
   const play = (which: number) => {
     hooks?.bell('go');
