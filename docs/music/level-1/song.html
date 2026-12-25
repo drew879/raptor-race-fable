@@ -513,6 +513,10 @@ const LOOPS = ['base', 'kick', 'octave', 'cello', 'tune', 'high', 'push', 'snare
 const STRINGS = ['base', 'octave', 'cello', 'tune', 'high'];
 const BOWED = 1.26, HATS = 1.5, BELLS = 0.83;
 const AMBER = { level: 0.736, tones: [[1, 1, 1.834], [4, 0.24, 0.816], [10, 0.07, 0.196]], knock: [1238, 0.07, 0.03] };
+// How loud each of the new landings is. Measured alone, in the 150 ms after a landing and above 400 Hz (what a phone's
+// speaker plays), the kettledrum, the plucked chord, the cello and the vibes each come within 2 dB of the first try's
+// strings. The drum alone is 6 dB under it: it has no note. `band` is how far the recorded strings are turned up.
+const LAND = { drum: 2, timp: 1.6, pluck: 1.5, cello: 1.4, vibes: 1.25, band: 2 };
 const SLIDE_ON = { bass: { up: 0, upper: 0.8, vol: 1 }, cello: { up: 12, upper: 0.35, vol: 1 }, high: { up: 24, upper: 0.2, vol: 0.85 } };
 const TUNE_AT = LOOP.map((bar) => { const at = new Map(); let s = 0; for (const note of bar.tune) { at.set(s, note); s += note[1]; } return at; });
 
@@ -538,6 +542,8 @@ function makeEngine(ctx) {
   const music = ctx.createGain(); music.gain.value = 1.4; music.connect(out);
   const bus = {};
   for (const r of ['amber', 'strings', 'drums', 'pulse', 'hits', 'slides']) { bus[r] = ctx.createGain(); bus[r].connect(music); }
+  // (the strings pass through one more knob, so the band itself can be leaned on for a moment: see landHit)
+  const lean = ctx.createGain(); bus.strings.disconnect(); bus.strings.connect(lean).connect(music);
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const pans = new Map();
@@ -611,8 +617,8 @@ function makeEngine(ctx) {
   const hat = (t, vol) => hiss({ t, len: 0.025, vol: vol * HATS, cut: 8000, type: 'highpass', to: panned(0.2, bus.drums) });
   const tom = (t, from) => { thump({ t, from, to: 90, len: 0.18, vol: 0.11, out: bus.drums }); hiss({ t, len: 0.012, vol: 0.03, cut: 900, q: 1, to: bus.drums }); };
   // The amber's voice: a soft vibraphone bar. `midi` is the pitch it sounds at.
-  function chime(t, midi, vol = 0.11, ring = 0.11, pan = 0) {
-    const to = panned(pan, bus.amber), f = N(midi);
+  function chime(t, midi, vol = 0.11, ring = 0.11, pan = 0, dest = null) {
+    const to = dest || panned(pan, bus.amber), f = N(midi);
     const v = vol * BELLS * AMBER.level * (0.94 + 0.12 * Math.random()), bend = 1 + (Math.random() - 0.5) * 0.003, longer = Math.min(1.8, Math.max(1, ring / 0.2));
     for (const [times, loud, len] of AMBER.tones) { if (f * times > 13000) continue; thump({ t, from: f * times * bend, len: len * (times === 1 ? longer : 1), vol: v * loud, out: to }); }
     hiss({ t, len: AMBER.knock[2], vol: v * AMBER.knock[1], cut: AMBER.knock[0], q: 0.9, type: 'lowpass', attack: 0.001, to });
@@ -685,14 +691,55 @@ function makeEngine(ctx) {
   }
 
   // ---- the moves, in the music
+  // A landing. The first try was the strings hitting the new chord, which Drew found cheesy in the game
+  // (2026-12-25: "the instrument playing the chords on the landing after jumps feels cheesy"). So there are
+  // other things that can come down with the runner, each on the bar's own bass note or chord.
   function landHit(f, t) {
-    if (S.land === 'none') return;
+    const kind = S.land; if (kind === 'none') return;
     const b = SONG.bars[f.bar], root = LOOP[b.lb].root + b.tr;
-    // the strings come down on the new chord with the runner, short and hard
-    for (const [m, v] of [[root + 12, 0.11], [root + 19, 0.09], [root + 24, 0.09], [chordFrom(b.chord, root + 25), 0.075]]) bow({ t, midi: m, attack: 0.008, hold: 0.11, release: 0.16, cut: 3000, open: 1.8, detune: 8, vol: v, to: bus.hits });
-    if (S.land !== 'both') return;
-    hiss({ t, len: 0.7, vol: 0.1, cut: 6500, type: 'highpass', attack: 0.002, to: panned(-0.2, bus.hits) });
-    thump({ t, from: 150, to: 55, len: 0.22, vol: 0.2, out: bus.hits }); hiss({ t, len: 0.05, vol: 0.09, cut: 480, q: 0.8, to: bus.hits });
+    const cymbal = (vol) => hiss({ t, len: 0.7, vol, cut: 6500, type: 'highpass', attack: 0.002, to: panned(-0.2, bus.hits) });
+    const drum = (vol) => { thump({ t, from: 150, to: 55, len: 0.22, vol, out: bus.hits }); hiss({ t, len: 0.05, vol: vol * 0.45, cut: 480, q: 0.8, to: bus.hits }); };
+    if (kind === 'strings' || kind === 'both') {
+      // the strings come down on the new chord with the runner, short and hard (the first try)
+      for (const [m, v] of [[root + 12, 0.11], [root + 19, 0.09], [root + 24, 0.09], [chordFrom(b.chord, root + 25), 0.075]]) bow({ t, midi: m, attack: 0.008, hold: 0.11, release: 0.16, cut: 3000, open: 1.8, detune: 8, vol: v, to: bus.hits });
+      if (kind === 'both') { cymbal(0.1); drum(0.2); }
+    } else if (kind === 'drum') {
+      // no note at all: the cymbal and the drum, a little harder, and the band's own downbeat is the chord
+      cymbal(0.1 * LAND.drum); drum(0.2 * LAND.drum);
+    } else if (kind === 'timp') {
+      // a kettledrum on the bass note: the head's own tones (1, 1.5, 2, 2.5 and 3 times the note), each settling a hair as it is struck, and the stick
+      const f0 = N(root + 12);
+      // (the upper tones are leaned on, since a phone's speaker plays little under 400 Hz and the note itself is lower than that)
+      for (const [times, loud, len] of [[1, 0.16, 0.75], [1.5, 0.14, 0.55], [2, 0.14, 0.45], [2.5, 0.1, 0.32], [3, 0.08, 0.26], [4, 0.05, 0.18]]) thump({ t, from: f0 * times * 1.035, to: f0 * times, len, vol: loud * LAND.timp, left: 0.012, out: bus.hits });
+      hiss({ t, len: 0.06, vol: 0.2 * LAND.timp, cut: 1100, q: 0.7, attack: 0.002, to: bus.hits });
+      cymbal(0.05);
+    } else if (kind === 'pluck') {
+      // the same chord, plucked: pizzicato, gone in a third of a second
+      for (const [m, v] of [[root + 12, 0.16], [root + 19, 0.12], [root + 24, 0.13], [chordFrom(b.chord, root + 25), 0.1]]) pluck(t, m, v * LAND.pluck);
+      drum(0.12);
+    } else if (kind === 'cello') {
+      // one firm stroke of the bow on the bass note: the cello that dips on a slide, digging in
+      lowString(t, root + 12, { len: 0.2, release: 0.28, attack: 0.012, cut: 3200, cutTo: 900, vol: 0.1 * LAND.cello, upper: 0.5, scrape: 0.6, vibrato: false, path: [[0, 0]], to: bus.hits });
+      drum(0.2);
+    } else if (kind === 'vibes') {
+      // the amber's own soft vibes, low: the bass note, its fifth and its octave struck together and left to ring
+      for (const [m, v] of [[root + 24, 0.2], [root + 31, 0.15], [root + 36, 0.13]]) chime(t, m, v * LAND.vibes, 0.5, 0, bus.hits);
+      drum(0.12);
+    } else if (kind === 'band') {
+      // no new instrument: the recorded strings themselves, leaned on for a moment, with the cymbal and the drum
+      const at = Math.max(ctx.currentTime, t - 0.008);
+      lean.gain.cancelScheduledValues(at); lean.gain.setValueAtTime(1, at); lean.gain.linearRampToValueAtTime(LAND.band, t + 0.012); lean.gain.setTargetAtTime(1, t + 0.06, 0.07);
+      cymbal(0.1); drum(0.2);
+    }
+  }
+  // One plucked string: a saw and a triangle through a filter that snaps shut, and the knock of the finger.
+  function pluck(t, midi, vol) {
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(3600, t); filter.frequency.exponentialRampToValueAtTime(500, t + 0.16);
+    const amp = ctx.createGain(); amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(vol * BOWED, t + 0.003); amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    for (const wave of ['sawtooth', 'triangle']) { const osc = ctx.createOscillator(); osc.type = wave; osc.frequency.value = N(midi); osc.connect(filter); osc.start(t); osc.stop(t + 0.46); }
+    filter.connect(amp).connect(bus.hits);
+    hiss({ t, len: 0.02, vol: vol * 0.3, cut: 1800, q: 1, attack: 0.001, to: bus.hits });
   }
   // A low string under the bow, for a slide: the bar's own bass note, where a cello or a bass would play it. Two saws
   // a few cents apart for each player, the wood of the instrument, the hair catching as the note starts, and the left
@@ -727,8 +774,8 @@ function makeEngine(ctx) {
     }
     let node = filter;
     for (const [f, q, gain] of [[250, 2, 3], [420, 2.4, 3], [900, 1.5, 2.5]]) { const peak = ctx.createBiquadFilter(); peak.type = 'peaking'; peak.frequency.value = f; peak.Q.value = q; peak.gain.value = gain; node = node.connect(peak); }
-    node.connect(amp).connect(bus.slides);
-    hiss({ t, len: 0.07, vol: v * o.scrape, cut: 1300, q: 0.8, attack: 0.012, to: bus.slides });
+    node.connect(amp).connect(o.to || bus.slides);
+    hiss({ t, len: 0.07, vol: v * o.scrape, cut: 1300, q: 0.8, attack: 0.012, to: o.to || bus.slides });
   }
   function slideFx(f, t) {
     if (S.slide === 'none') return;
@@ -901,7 +948,7 @@ const NAMES = { climb: 'Climb', arc: 'Up and over', weave: 'Weave', light: 'Ligh
 const SAID = {
   rocks: { none: 'nothing in the lane you leave', some: 'something in the lane you leave now and then', every: 'something in the lane you leave at every swipe' },
   violin: { along: 'plays along the whole way', home: 'waits for the home stretch', out: 'sits out' },
-  land: { none: 'nothing extra', strings: 'the strings hit the chord', both: 'the strings hit the chord, with a cymbal and a drum' },
+  land: { none: 'nothing extra', strings: 'the strings hit the chord', both: 'the strings hit the chord, with a cymbal and a drum', drum: 'a cymbal and a drum, no chord', timp: 'a kettledrum on the bass note', pluck: 'the chord plucked, with a drum', cello: 'one firm stroke of the cello on the bass note, with a cymbal and a drum', vibes: 'the amber\'s vibes, low, with a drum', band: 'the band itself leaned on, with a cymbal and a drum' },
   slide: { none: 'nothing', skid: 'the skid the game has now', lean: 'a bowed low note that leans up into pitch', sigh: 'a bowed low note that sighs down as it fades', dip: 'a bowed low note that dips and comes back', stroke: 'one plain stroke of the bow' },
   slideOn: { bass: 'bass and cello', cello: 'cello', high: 'cello, an octave higher' },
   jump: { whoosh: 'the whoosh the game has now', none: 'nothing' },
@@ -940,7 +987,9 @@ function build() {
     + '</section>';
   html += `<section class="panel"><div class="p-head"><div><h2>The moves, in the music</h2><p>What the band does when you jump, land and slide.</p></div></div>`
     + seg('The run over a jump', 'run', [['climb', 'Climb'], ['arc', 'Up and over'], ['weave', 'Weave']], 'Five quick pieces from take-off to landing. Climb runs up the scale to the landing note. Up and over rises past it and drops onto it. Weave is the tune\'s own notes with the steps between filled in.')
-    + seg('On a landing', 'land', [['none', 'Nothing'], ['strings', 'Strings'], ['both', 'Strings and cymbal']], 'The strings come down on the new chord as you land.')
+    + seg('On a landing', 'land', [['none', 'Nothing'], ['strings', 'Strings'], ['both', 'Strings and cymbal']], 'The strings come down on the new chord as you land. <b>Strings and cymbal</b> is what the game has now.')
+    + seg('Or in its place', 'land', [['drum', 'Drum'], ['timp', 'Kettledrum'], ['pluck', 'Plucked'], ['cello', 'Cello'], ['vibes', 'Vibes'], ['band', 'The band']], '<b>Drum</b> is a cymbal and a drum with no chord at all. <b>Kettledrum</b> is a timpani on the bass note. <b>Plucked</b> is the same chord as pizzicato. <b>Cello</b> is one firm stroke of the bow on the bass note, the instrument that dips when you slide. <b>Vibes</b> is the amber\'s own sound, low: three notes struck together. <b>The band</b> adds no instrument: the recorded strings are leaned on for a moment.')
+    + '<div class="btns"><button class="plain" type="button" data-bar="12">Hear five landings: listen from Windfall</button></div>'
     + '<h3>On a slide</h3>'
     + seg('The sound', 'slide', [['lean', 'Lean'], ['sigh', 'Sigh'], ['dip', 'Dip'], ['stroke', 'Stroke'], ['skid', 'Skid'], ['none', 'None']], 'The first four are one bowed note, the bass note of the chord you are on. <b>Lean</b> starts a step under the note and slides up into it. <b>Sigh</b> holds the note and lets it fall a step as it fades. <b>Dip</b> sags a little and comes back, like ducking. <b>Stroke</b> is one firm stroke with no slide in the pitch. <b>Skid</b> is the scrape the game has now.')
     + seg('Played on', 'slideOn', [['bass', 'Bass and cello'], ['cello', 'Cello'], ['high', 'Cello, higher']], 'A phone\'s speaker can\'t play a bass\'s lowest notes, so the bass always has a cello an octave over it.')
