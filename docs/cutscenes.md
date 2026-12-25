@@ -74,6 +74,19 @@ How they came out, judged from still frames: the animals hold their shapes and c
 
 Spent by the end of this round: about 123 credits in all, 108 of them on six drafts (of the 150 allowed for drafts).
 
+## Third draft of the win: the egg hatches in its arms (2026-12-25)
+
+Drew, on the second draft: "Now the successful one just feels really disjointed. It shows the raptor hugging the egg, and then all of a sudden the egg is sitting up. It doesn't need to be continuous, but it should fit together better." Offered three fixes, he chose: "Hatch in its arms so it feels more continuous and cinematic."
+
+- The catch shot is the second draft's, unchanged. The hatching is new: it opens on the pose the catch shot ends in (the raptor lying curled round the egg, beak resting on it, eyes closed), seen from a low three-quarter angle a little back from the lip. The egg jolts, the parent's eye opens and its head lifts, the upper end breaks, and the chick comes out in its arms.
+- First frame `2fe65918-95a2-401c-8ade-30bc1b766c87` (made with the head-on catch frame and the approved still attached), last frame `08510fd0-be00-445c-aa96-436e518256bc` (an edit of the first), draft job `6d181cb5-97b9-4b6e-b5b3-fdbec5d16ccd`. About 26 credits.
+- **The upright-egg hatching (the still Drew first approved, and its two drafts) is set aside.** The look it settled still stands.
+- The sound cues on the win clip (`WIN_CLIP` in `src/game/run.ts`) were retimed to this draft from its frames. Nobody has heard them against it.
+
+The draft follows the beats in order. The parent stays in shape and color, the camera holds still, and no extra animals appear. The jolts are small and come at about 0.5, 2.0 and 3.25 seconds into the shot. The cap falls at 4.5, the chick is up out of the shell by 5, and it looks up at its parent at 6.5 as the beak comes down. One flaw: between about 3.5 and 4.5 seconds the egg swells and turns from lying on its side to nearly upright in the raptor's arms, with nothing pushing it. The fallen cap also changes shape a little as it lands. The last second is almost still.
+
+Spent by the end of this round: about 149 credits in all, 132 of them on seven drafts (of the 150 allowed for drafts).
+
 ## In the game, as a test
 
 - `src/app/clip.ts`: a clip is fetched whole when the level loads and played from memory, so it starts at once (and the iPhone's need for byte ranges never comes up). It is silent; the game's sounds play over it.
