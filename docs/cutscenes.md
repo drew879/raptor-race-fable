@@ -50,7 +50,7 @@ So, agreed with him:
 | Win, shot 2: the hatching | 8 s | `26eedc97-5242-4bbf-994a-4e036bea9236`, ending on `34ced16a-…` | `ac9e17c2-817e-4da6-8b3a-25a714ba6cb5` | 24 |
 | Miss | 5 s | `1b23f19c-7981-4e4a-a1b5-0c67b8bcdf59` | `42b1088e-a7c9-4691-8212-132aa448b59c` | 15 |
 
-Drew on shot 2: "Good, keep going." A draft is finished at 1080p from its job id (`draft_job_id`). **Ask him first.**
+Drew on shot 2: "Good, keep going." A draft is finished at 1080p from its job id (`draft_job_id`). **Ask him first.** Quoted 2026-12-25: 128 credits for the 8 second shot and 80 for each 5 second one, 288 for all three.
 
 Known and left for the finals: the game's egg has a bold zigzag crack all through the chase, shot 1's egg has a thin one, and shot 2's egg starts smooth and then cracks.
 
