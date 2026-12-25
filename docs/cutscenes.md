@@ -102,6 +102,37 @@ The game has Kling's clip, because it is the only one of the two that is a singl
 
 The two-shot versions of the win are set aside. Spent by the end of this round: about 191 credits in all, 172 of them on nine drafts. Drew allowed 150 for drafts and then said to go on.
 
+## Drew's pick, a grade, and Kling again (2026-12-25)
+
+Drew, after playing the Kling single shot in the game and seeing both on the page: the win works as one shot, "yes, Seedance"; the pacing is fine; "Seedance was better but let's keep testing both"; and "try another Kling draft". On the endings in the game: "the miss is acceptable but the success is still quite bad. It also feels kind of glitchy as you enter that last open area, like the egg glitches before the pounce or something. Let's get the clips right and then figure it out." On the look: "hopefully we can edit both clips a bit in post to make them blend into the game aesthetic better. Aside from being 480p and therefore a bit grainy, the colors and temperature feel a bit off too."
+
+Side by side, the difference was framing. Seedance jumped in close at 2 seconds, so the faces and the chick can be read. Kling held the wide framing, made loose for the phone's crop, where both animals are small. **Lesson: the hatching needs a close framing. Loose framing suits the catch and the miss, not the faces.**
+
+**In the game now:** the Seedance clip, graded, as `public/clips/l1-win.mp4`. The sounds were retimed to it from its frames: `const WIN_CLIP = { taps: [2.4, 3.7, 4.6], pop: 5.1, peeps: [6.3, 8.0] };`. The first two taps are jolts of the whole egg. The third is the crack spreading.
+
+**The grade.** Average colors (red, green, blue) at 1 second into the win clip, against the game's catch frame (`catch-1-caught.jpg`):
+
+| Band | Game | Clip before | Clip after |
+| --- | --- | --- | --- |
+| Sky, top 8% | 176 174 145 | 237 220 193 | 225 214 174 |
+| Ridges, 12% to 22% | 93 138 135 | 192 202 195 | 174 196 176 |
+| Ridges, a clean patch (21% to 26%, left quarter) | 93 138 135 | 114 143 140 | 87 133 130 |
+| Bare ground | 189 135 72 | 194 141 91 | 183 128 59 |
+
+The 12% to 22% band in the clip is part sky and mist, so the clean patch is the fair one to compare. The game's sky is darker partly because the game darkens its corners. The clip's pink cast is gone, the ridges are the game's teal and the ground is close to its ochre. This was the middle of three grades. The gentle one left the ridges grey, and the strong one pushed the ground to orange and the feathers too blue. The miss clip has the same grade.
+
+The upscale, the light sharpen and the light grain were all kept: at full size the edges of the eyes, feathers and shell are cleaner, with no halos. The filter chain, the same for both clips:
+
+```text
+format=gbrp,eq=saturation=1.22:gamma=0.90,curves=r='0/0 0.45/0.44 1/0.98':b='0/0 0.35/0.35 0.58/0.60 1/0.84',scale=1080:1920:flags=lanczos,unsharp=5:5:0.5,noise=alls=4:allf=t,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1
+```
+
+Encoded with `-an -c:v libx264 -profile:v high -pix_fmt yuv420p -r 24 -movflags +faststart` and bt709 color tags, at `-crf 22` for the win (2.8 MB; 20 came to 6.5 MB) and `-crf 20` for the miss (3.4 MB).
+
+**Kling, second try:** the same shot with a slow push-in, from wide to close. First frame `243e936e-ef2a-4dbe-99f3-ec6d47a9d5dd`, last frame `36dab5d0-a4e2-41f9-bdfc-d6118654908e` (a 60% crop of `950c7f42-7e0c-4ba0-8f1a-d2f5d328d93b`), job `a55cea1b-4a3c-43fb-a475-14e5abd8a75d`. It is one shot with no cut, and the camera comes in smoothly. It starts slowly, so the view is only properly close from about 5 seconds. The beats come in order, and the egg keeps its shape and place. The faces and the chick read well by the end. Two flaws: the chick shows an orange beak inside the shell that turns grey as it comes out, between about 5 and 6 seconds, and the yellow leaf in front vanishes when the cap lands on it. It is on the page, ungraded, and not in the game.
+
+Open, in the game itself and not in the clips: the glitch Drew saw with the egg as the runner enters the last open area, on the rebuilt level 1. Spent by the end of this round: about 201 credits in all.
+
 ## In the game, as a test
 
 - `src/app/clip.ts`: a clip is fetched whole when the level loads and played from memory, so it starts at once (and the iPhone's need for byte ranges never comes up). It is silent; the game's sounds play over it.

@@ -175,7 +175,7 @@ const HATCH = { taps: [0.5, 1.05, 1.5], pop: 2.0, card: 5.0 };
 /** The same sounds on the win clip (a test, ?clips), in the clip's own seconds. */
 /** How long after the egg goes over the edge the miss clip takes over (a test, ?clips). */
 const MISS_CUT = 0.8;
-const WIN_CLIP = { taps: [3.2, 4.3, 5.1], pop: 6.3, peeps: [7.5, 8.8] };
+const WIN_CLIP = { taps: [2.4, 3.7, 4.6], pop: 5.1, peeps: [6.3, 8.0] };
 const LOW_HALF = 1.4; // meters either side of an arch where it stays on the ground
 const SETTLE = 7.5; // meters before either where it stops bouncing, so it arrives on the ground
 
