@@ -233,7 +233,8 @@ const SECTIONS = [
     blurb: 'The trail tips over as the loop comes round. Nothing in the way: the tune is the whole job.', clear: true },
   { id: 'windfall', name: 'Windfall', short: 'Windfall', map: 'Logs', tint: '#e6e2c4', start: 12, bars: 4, teaches: 'Jumps',
     blurb: 'A log at the end of every bar, landing on the next downbeat with the band. Then two in one bar.',
-    jumps: [[0, 4], [1, 4], [2, 4], [3, 2], [3, 4]], turns: [2], hint: [0, 'Swipe up to jump'] },
+    jumps: [[0, 4], [1, 4], [2, 4], [3, 2], [3, 4]], turns: [2], hint: [0, 'Swipe up to jump'],
+    calm: true },   // (Drew, 2026-12-25: a tune with a breath in the middle of the bar keeps its lane here, so the jumps are what is being learned)
   { id: 'giants', name: 'Under the giants', short: 'Giants', tint: '#cddfc9', start: 16, bars: 4, teaches: 'Slides',
     blurb: 'A propped trunk in every bar, then a slide, a jump and a slide with a beat between them.',
     slides: [[0, 3], [1, 3], [2, 2], [3, 3]], jumps: [[2, 4]], hint: [0, 'Swipe down to slide'] },
