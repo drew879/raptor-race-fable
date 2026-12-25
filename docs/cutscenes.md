@@ -87,6 +87,21 @@ The draft follows the beats in order. The parent stays in shape and color, the c
 
 Spent by the end of this round: about 149 credits in all, 132 of them on seven drafts (of the 150 allowed for drafts).
 
+## The win as one shot, on two models (2026-12-25)
+
+Drew, on the third draft: "It's quite a jarring cut from the first angle to the second angle on the successful animation. Let's just try this as a single shot, even if that means doing another generation. And yes, the swell is quite weird." He also asked whether other models were worth trying: "I've heard Kling is quite good at animated generations, and I believe it's cheaper than Seedance."
+
+- **The win is now one locked shot of 10 seconds**, head-on from past the edge (his pick over the three-quarter view): the raptor hugs the egg and catches its breath, the egg jolts, its top breaks, and the chick comes out in its arms. The prompt says outright that the egg keeps its size, shape and place.
+- First frame `243e936e-ef2a-4dbe-99f3-ec6d47a9d5dd` (the head-on catch frame), last frame `950c7f42-7e0c-4ba0-8f1a-d2f5d328d93b` (an edit of it with the chick out).
+- **Prices for a 10 second 480p draft, quoted the same day:** `kling_4_5_preview` 10 credits, `seedance_2_5` 30. Kling 4.5 takes a first and a last frame, and runs from 3 to 45 seconds. Its 1080p finish has not been priced.
+- He asked for both, side by side: Kling job `3da6f9ed-dc66-4f51-9dcf-5116dea52f8f`, Seedance job `aa740a79-3db7-43c0-9b21-a2baf301cf25`. Both are on the page as A and B.
+
+Kling holds one shot from start to end and follows every beat in order. The egg keeps its size, shape and place. It runs a little late: the jolts start at 3.2 seconds and the top comes off at 6.3. The falling cap blurs for a few frames, and the yellow leaf in front fades away in the first two seconds. Seedance follows the same beats, and its egg is steady against the raptor. At 2.1 seconds it cuts to a much closer framing and stays there, so everything on screen nearly doubles in size at once. That is the jump Drew asked to lose. Both clips keep thin dark outlines on the animals, and the first frame has them too.
+
+The game has Kling's clip, because it is the only one of the two that is a single shot, and `WIN_CLIP` in `src/game/run.ts` was retimed to it from its frames.
+
+The two-shot versions of the win are set aside. Spent by the end of this round: about 191 credits in all, 172 of them on nine drafts. Drew allowed 150 for drafts and then said to go on.
+
 ## In the game, as a test
 
 - `src/app/clip.ts`: a clip is fetched whole when the level loads and played from memory, so it starts at once (and the iPhone's need for byte ranges never comes up). It is silent; the game's sounds play over it.
