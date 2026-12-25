@@ -244,3 +244,45 @@ Keep the upper left third of the scrap as empty paper.
 
 No text, no letters, no numbers, no labels, no shadow under the scrap, no background.
 ```
+
+## The hatching, two looks for the video clips (2026-12-25)
+
+Two stills of one moment, to pick a look for the clips that may replace the openings and endings (`docs/cutscenes.md`). Default image model, 9:16, 2K, 0.75 credits each. Both prompts share everything from "The moment" to "Camera".
+
+Look A, the game's look polished, with a frame of the game's hatching attached (`docs/ux/cutscene-options/frames/hatch-3-chick.jpg`):
+
+```text
+The attached image is a frame from a stylized 3D game. Make a new picture of the same moment in the same art direction, finished to the quality of a still from a beautifully made stylized animated feature film.
+
+Format: tall portrait, 9:16, the picture fills the whole frame. Keep both animals and the egg inside the middle four fifths of the width.
+
+The moment: a baby dinosaur has just hatched beside its parent, on a bare rocky spur at the very edge of a cliff, high above a misty forested valley. Layered blue-green ridges fade into haze behind them under a pale, warm cream sky.
+
+The parent, on the right: a Caudipteryx, a peacock-sized feathered dinosaur built like a long-legged ground bird. Blue-black body feathers with a faint blue-green sheen, a band of gold-orange feathers at the base of the neck, cream throat and belly, a gold eye, a short deep head with a small blunt beak, mouth closed. Short feathered arms that end in fans of feathers banded cream and dark, and a fan of cream-and-dark banded feathers at the tip of the tail. Long slender tan legs, folded under it: it is sitting low on the ground, its neck curved down and its head tilted toward the chick, gentle and curious.
+
+The egg, left of center, close to the parent's chest: tall and narrow, standing upright, turquoise blue-green with darker speckles. Its top has just broken off in a jagged ring, and the cap of shell lies on the ground beside it.
+
+The chick: its head and shoulders are out of the top of the egg. Soft slate-grey down, cream underneath, a first hint of gold at the neck, a big dark shining eye, a tiny blunt beak. It looks up at its parent.
+
+Camera: low and close, about the height of the egg, looking slightly up at the two of them, with the cliff edge just behind and the valley far below beyond it.
+
+Style: keep the look of the attached frame: simple, clear shapes; flat, soft color with gentle gradients; thin dark ink-like outlines around the animals and the egg; a faint paper grain over the whole picture; the same palette of teal ridges, warm ochre ground and bright turquoise egg. Raise everything else: believable sculpted anatomy, feathers you can read one by one, soft warm light from a low sun with a thin rim of light on the animals, soft contact shadows, pebbles, moss, a few fallen ginkgo leaves and fern fronds on the ground at the edges, haze between the ridges. Not photorealistic, no glossy plastic look, no text, no border.
+
+Accuracy: both animals are fully feathered like birds. No scaly movie-raptor skin, no bare lizard skin, no teeth showing.
+```
+
+Look B, painted, with `art/journal/jehol-forest-page.png` (the style and the animal) and the same game frame attached. Its opening and closing paragraphs, around the same middle:
+
+```text
+Paint a full-page scene in exactly the painting style of the large dinosaur on the first image (a field journal page): fine brown ink line and watercolor wash, with brush marks and paper grain showing, by a skilled natural history illustrator. The second image is a frame from a game: it shows the moment to paint and the colors of the egg and the chick.
+
+Format: tall portrait, 9:16. The painting fills the whole frame to its edges. No notebook, no page edge, no handwriting, no labels, no arrows, no text of any kind. Keep both animals and the egg inside the middle four fifths of the width.
+
+(The moment, the parent "from the first image, painted the same way", the egg, the chick and the camera, as in look A.)
+
+Light and ground: soft warm light from a low sun. Warm ochre earth with pebbles, moss, a few fallen ginkgo leaves and fern fronds at the edges. Colors: deep blue-green ridges, cream sky, earthy browns, with the turquoise egg and the gold collar as the brightest things in the picture.
+
+No cartoon style, no glossy 3D, no flat vector art, no photograph.
+
+Accuracy: both animals are fully feathered like birds. No scaly movie-raptor skin, no bare lizard skin, no teeth showing.
+```
