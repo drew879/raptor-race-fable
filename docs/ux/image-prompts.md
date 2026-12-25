@@ -148,3 +148,55 @@ Stamp, `clean-run.png` (only wanted if the one built in code looks wrong):
 ```text
 A rubber stamp impression that reads "CLEAN RUN!" in bold capital letters inside a rough double-ruled rectangle, stamped slightly crooked in deep blue-green ink, with the uneven, patchy ink of a real stamp. Alone on a fully transparent background. No paper.
 ```
+
+## Gobi Desert journal page (painted 2026-12-25)
+
+Sent with three pictures attached, in this order: `art/journal/jehol-forest-page.png` (style), `art/journal/gobi-page-draft.png` (layout), `art/home/home-background.png` (the animal). Tall portrait, 9:16, 2K.
+
+```text
+Paint a new page of the same naturalist's field journal as the first reference image. This new page is about Velociraptor in the Gobi Desert.
+
+The three reference images:
+1. The first image is the STYLE reference, an existing page of this journal. Match it exactly: the same aged cream notebook paper with the stitched binding down the left edge, the same stains and smudges, the same ink-and-watercolor painting with loose pencil construction lines, the same grey pencil studies, the same uneven brown-ink handwriting with hand-drawn arrows, and the same small painted amber arrow pointing left in the top left corner. The new page must look like the next page in the same notebook, by the same hand.
+2. The second image is a rough LAYOUT sketch for the new page. Follow roughly where things sit on the page, but repaint everything as real ink and watercolor in the style of the first image. Do not copy its flat computer-made look or its typed-looking font.
+3. The third image shows what this Velociraptor looks like: cream and sandy tan feathers with rust-brown bands, a dark stripe through an amber eye, a bare snout, feathered wings on its arms and a long stiff banded tail. Use it only for the animal's colors and pattern.
+
+Format: a tall portrait page that fills the whole image edge to edge. No phone, no hand, no frame, no table behind it.
+
+What is on the page, from top to bottom. Fill the upper three quarters; sketches, notes and scraps sit close together like a used notebook.
+
+Heading, top left, handwritten large and underlined twice: "Velociraptor". Under it, smaller: "Gobi Desert".
+
+Top right: a grey pencil study of the Velociraptor's head in side view, long and low with a slightly upturned snout, feathers on the back of the head. Note with an arrow: "Long, low head. Snout turns up."
+
+Main drawing, large, across the upper middle: an ink-and-watercolor study of a Velociraptor sprinting in side view, facing left. Lean and turkey-sized, fully feathered, with feathered wings on its arms held out, a long straight stiff tail with a feather fan along it, and on each foot the big curved second-toe claw held up off the ground. Pale washes of desert behind it: sand, a few dry shrubs, faint red sandstone cliffs. Notes around it with arrows: "Turkey-sized." and "Wings, but it couldn't fly." and "Stiff tail for balance." Also one word crossed out and rewritten: the word "Scaly" struck through, with "feathered." written beside it.
+
+Middle row, three small studies:
+- Left: a grey pencil study of one foot, showing two toes on the ground and the large sickle claw raised. Note: "Killer claw, held up off the ground."
+- Center: a single wing feather, banded rust-brown and cream, painted in watercolor. Note: "Wing feather (banded)."
+- Right: a footprint pressed in sand showing only two long toes. Note: "Footprint: only two toes!"
+
+Below that, left: a scrap of paler paper held on with two strips of yellowed tape. On it, a watercolor sketch of a Velociraptor and a Protoceratops locked together: the Velociraptor's foot claw at the Protoceratops's neck. The Protoceratops is a sheep-sized, four-legged, plant-eating dinosaur with a parrot-like beak and a short bony frill at the back of its head and no horns. Note written on the scrap: "Found in 1971, buried together. Were they fighting?"
+
+Below that, right: a small torn sketch map showing red cliffs and dunes with an X. Note with an arrow: "Flaming Cliffs: first one found here, 1923."
+
+Then an underlined handwritten heading "Observations:" with two bullet notes:
+"Its name means 'speedy thief'."
+"Much smaller than in the movies!"
+
+Leave the bottom fifth of the page as plain empty paper: no drawings, no writing, no tape, only the paper and its faint stains.
+
+Handwriting: every word is written by hand in brown ink, a little uneven, exactly as spelled above, with no other words anywhere on the page. No printed type.
+
+Colors: cream paper, brown ink, sandy tans, rust and desert reds, amber gold as the warmest color. No blue glow, no neon, no cartoon style, no glossy 3D, no flat vector art.
+
+Accuracy: both dinosaurs are real animals drawn from fossils. The Velociraptor is fully feathered like a bird of prey, mouth closed, with no scaly movie-raptor skin and no crest of spikes. The Protoceratops is scaly, with a beak and a frill and no horns.
+```
+
+The footprint came out with three toes. Sending the result back as the only thing to change fixed it and left the rest alone:
+
+```text
+Repaint the first image with one correction and keep everything else exactly the same. The footprint pressed in the sand must show ONLY TWO toes: two long, narrow toe prints side by side, each ending in a small claw mark, joined at a small heel pad. No third toe.
+```
+
+(The second prompt as sent also asked for the notes to be moved up the page and the big drawing's claws lifted; the model ignored both.)

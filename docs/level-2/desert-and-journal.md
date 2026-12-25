@@ -28,3 +28,13 @@ Robot 320 of 320 with no bumps on both middle layouts. Clearances measured for e
 2. Are the obstacles mixed enough now?
 3. Is the storm still readable with the new shapes?
 4. Which three hidden finds for this level?
+
+## The painted page (2026-12-25)
+
+Drew chose "Paint it in Higgsfield". `art/journal/gobi-desert-page.png` (1530 x 2905) is the page: the default image model at 2K, 0.75 credits a picture, two pictures (1.5 credits). No unlimited image models were on his plan that day.
+
+- **References sent:** the Jehol page for the style, the drawn draft for the layout, the home painting for the Velociraptor's look.
+- **Picture 1** had every note spelled right, but its footprint had three toes under "only two toes!". **Picture 2** was picture 1 sent back with that one correction; the model changed the footprint and nothing else.
+- **The foot of the page is ours:** the model paints 9:16 and would not move the notes up, so 185 px of blank paper were added above the bottom edge (a mirrored band of its own paper, with ffmpeg) to bring it to the Jehol page's shape. The notes end at 82% of the page, so this page's finds row has to sit a little lower than Jehol's 80.5%.
+- **The words on it, checked the same day:** found at the Flaming Cliffs in 1923 (named in 1924); feathers known from the bumps on an arm bone (2007); it could not fly; the Fighting Dinosaurs were found in 1971, and whether they were fighting is still argued, so the page asks; "speedy thief" is a loose reading of the name ("swift robber"); "turkey-sized" is the usual comparison (some sources say wolf-sized by weight). Two-toed raptor tracks are known from China and elsewhere, not from Velociraptor itself.
+- The prompt is in `docs/ux/image-prompts.md`.
