@@ -142,6 +142,27 @@ function chordFrom(bar: Bar, midi: number) {
 }
 
 type Mode = 'home' | 'quiet' | 'chase' | 'dash' | 'leap' | 'won' | 'lost';
+/**
+ * Level 1 rebuilt on its song (a test link for now: see SONG_LEVEL in src/game/course.ts) hands the
+ * music a score. With one, three things change. A beat is no longer 4 m of trail everywhere: each
+ * bar says how far apart its beats are, so the home stretch can run faster at the same tempo.
+ * Who plays is written down bar by bar, and no longer follows how far along the runner is or how
+ * close the egg. And the moves are in the music: a piece of amber plays the note written for it, a
+ * landing gets the strings' hit, a slide a bowed note, a jump nothing, and a bump stops nothing.
+ * Without a score every line below does what it always did.
+ */
+export interface Score {
+  /** Where each bar begins on the trail, in meters, with one more entry for where the last one ends. */
+  barS: number[];
+  /** Meters to a beat in each bar. */
+  stride: number[];
+  /** The parts that come and go (see MARKS) that play each bar. */
+  parts: string[][];
+  /** How full the band is in each bar, 0 to 3: it brightens the short strings. */
+  level: number[];
+  /** How loud the synth's short notes are under the recorded band, against their level in the synth band. 0 for none. */
+  pulse: number;
+}
 interface NoteOpts {
   t: number;
   f: number;
@@ -225,6 +246,9 @@ export class Sound {
   private groundNext = -1;
   private lastS = 0;
   private lastV = 0;
+  /** How fast the runner is going through the music, in sixteenths a second. (Without a score a sixteenth is a meter, and this is `lastV`.) */
+  private lastRate = 0;
+  private score: Score | null = null;
   /**
    * Over Bluetooth a sound is heard a fifth of a second after it is played. The music keeps quiet
    * about short delays (a phone's own speaker, which the level was tuned on: nothing below changes
@@ -383,6 +407,35 @@ export class Sound {
     else void this.ctx.resume();
   }
 
+  /** Give the music the rebuilt level's score (see `Score`), or take it away. */
+  setScore(score: Score | null) {
+    this.score = score;
+    this.playing = null;
+  }
+
+  /** Where in the music a place on the trail is, in sixteenths from the top. */
+  private stepAt(s: number) {
+    const score = this.score;
+    if (!score) return (s - this.origin) / METERS_PER_STEP;
+    let i = score.stride.length - 1;
+    while (i > 0 && score.barS[i] > s) i--;
+    return i * 16 + ((s - score.barS[i]) * 4) / score.stride[i];
+  }
+
+  /** Meters of trail to a sixteenth, at a place on the trail. */
+  private metersPerStep(s: number) {
+    const score = this.score;
+    if (!score) return METERS_PER_STEP;
+    let i = score.stride.length - 1;
+    while (i > 0 && score.barS[i] > s) i--;
+    return score.stride[i] / 4;
+  }
+
+  /** The score's bar that the sixteenth `n` is in. */
+  private scoreBar(n: number) {
+    return Math.min((this.score?.stride.length ?? 1) - 1, Math.max(0, Math.floor(n / 16)));
+  }
+
   // ---------------------------------------------------------------- the instruments
   build(ctx: BaseAudioContext, full = false) {
     this.full = full;
@@ -399,7 +452,25 @@ export class Sound {
     limit.release.value = 0.16;
     this.out = ctx.createGain();
     this.out.gain.value = this.muted ? 0 : 0.85;
-    this.out.connect(limit).connect(ctx.destination);
+    if (this.score) {
+      // With a score there are hits on the downbeats (a landing on top of the band's own), and the
+      // first few thousandths of a second of one get past the limiter: measured, up to 0.6 dB over
+      // full scale. So a decibel of room after it, and a soft ceiling that leaves everything under
+      // nine tenths of full scale alone and lets nothing over. (The song page meant the same, but
+      // its curve was drawn over twice the range a shaper reads, which doubled everything it played
+      // and flattened its peaks. This one is drawn over the range it is read on.)
+      const post = ctx.createGain();
+      post.gain.value = 0.89;
+      const ceiling = ctx.createWaveShaper();
+      const curve = new Float32Array(4097);
+      for (let i = 0; i < curve.length; i++) {
+        const x = i / 2048 - 1;
+        const a = Math.abs(x);
+        curve[i] = Math.sign(x) * (a <= 0.9 ? a : 0.9 + 0.09 * Math.tanh((a - 0.9) / 0.09));
+      }
+      ceiling.curve = curve;
+      this.out.connect(limit).connect(post).connect(ceiling).connect(ctx.destination);
+    } else this.out.connect(limit).connect(ctx.destination);
     this.music = ctx.createGain();
     this.music.gain.value = MUSIC;
     this.music.connect(this.out);
@@ -690,14 +761,31 @@ export class Sound {
     const bar = BARS[index];
     const at = stepIn(n);
     const long = dur / STEP;
+    const score = this.score;
+    // (with a score, how bright the short strings are goes by how full the bar's band is)
+    if (score) k = 0.3 + 0.18 * score.level[this.scoreBar(n)];
     if (at === 0 || !this.playing) {
-      this.cast(index, k);
+      if (score) {
+        // who plays this bar is written down
+        const parts = score.parts[this.scoreBar(n)];
+        this.playing = Object.fromEntries(PARTS.map((part) => [part, parts.includes(part)]));
+      } else this.cast(index, k);
       // (and which band plays this bar: the recorded one if it is here, wanted, and at its own tempo)
       const taped = this.layers !== null && this.wantRecorded && Math.abs(this.pace - 8) < 0.01;
       if (this.taped && !taped) this.tapeStop(ctx, t, 0.05);
       this.taped = taped;
     }
-    if (this.taped) return this.tapeStep(ctx, n, t);
+    if (this.taped) {
+      this.tapeStep(ctx, n, t);
+      // The synth band's short driving notes, under the recording (Drew's pick on the level 1 song page: "Even").
+      // They go with the tape, which may be a few hundredths of a second off the runner.
+      if (score && score.pulse > 0) {
+        const when = this.withTape(ctx, n, t);
+        this.bow(ctx, { t: when, midi: bar.root + 12 + OSTINATO[at], attack: 0.01, hold: 0.07, release: 0.04, cut: 1500 + 1200 * k, open: 1.8, detune: 7, vol: (ACCENT.includes(at) ? 0.07 : 0.045) * score.pulse, pan: at % 2 ? 0.15 : -0.15 });
+        if (this.playing?.octave) this.bow(ctx, { t: when, midi: bar.root + 24 + OSTINATO[at], attack: 0.01, hold: 0.06, release: 0.04, cut: 2600, detune: 7, vol: 0.03 * score.pulse, pan: 0.3 });
+      }
+      return;
+    }
     const on = (part: Part) => this.playing?.[part] === true;
     // the short string notes, never stopping, leaned on in threes and twos
     this.bow(ctx, { t, midi: bar.root + 12 + OSTINATO[at], attack: 0.01, hold: 0.07, release: 0.04, cut: 1500 + 1200 * k, open: 1.8, detune: 7, vol: ACCENT.includes(at) ? 0.07 : 0.045, pan: at % 2 ? 0.15 : -0.15 });
@@ -883,10 +971,13 @@ export class Sound {
       this.ahead = this.lag || this.ahead > 0.01 ? this.ahead + (want - this.ahead) * (1 - Math.exp(-dt / 0.25)) : 0;
     }
     s += this.ahead;
+    // (the speed is what the runner made over the frame just gone, so it is measured against the beats it was on then)
+    const rate = v / this.metersPerStep(this.lastS);
     this.lastS = s;
     this.lastV = v;
+    this.lastRate = rate;
     if (!ctx || ctx.state !== 'running' || this.mode !== 'chase') return;
-    const pos = (s - this.origin) / METERS_PER_STEP;
+    const pos = this.stepAt(s);
     const far = Math.min(1, Math.max(0, (s - this.origin) / this.span));
     // starting out, or after being put back somewhere else on the trail
     if (this.groundNext < 0 || this.groundNext < pos - 1 || this.groundNext > pos + 6) {
@@ -903,9 +994,9 @@ export class Sound {
     this.level += (want - this.level) * (1 - Math.exp(-Math.min(0.25, Math.max(0, ctx.currentTime - this.levelAt))));
     this.levelAt = ctx.currentTime;
     while (v > 0.8) {
-      const wait = ((this.groundNext - pos) * METERS_PER_STEP) / v;
+      const wait = (this.groundNext - pos) / rate;
       if (wait > 0.14) break;
-      this.step(ctx, this.groundNext, ctx.currentTime + Math.max(wait, 0.005), this.level, Math.min(0.3, METERS_PER_STEP / v));
+      this.step(ctx, this.groundNext, ctx.currentTime + Math.max(wait, 0.005), this.level, Math.min(0.3, 1 / rate));
       this.groundNext++;
     }
     this.tapeWatch(ctx);
@@ -918,9 +1009,9 @@ export class Sound {
     const ctx = this.ctx;
     if (ctx && mode === 'dash') {
       // the clock takes the music over from the ground, at the same place in the bar and without a join
-      const pos = (this.lastS - this.origin) / METERS_PER_STEP;
+      const pos = this.stepAt(this.lastS);
       const n = this.groundNext < 0 ? Math.ceil(pos) : this.groundNext;
-      const wait = this.lastV > 0.8 ? ((n - pos) * METERS_PER_STEP) / this.lastV : 0;
+      const wait = this.lastV > 0.8 ? (n - pos) / this.lastRate : 0;
       this.t0 = ctx.currentTime + Math.min(0.2, Math.max(0.005, wait)) - n * STEP;
       this.next = n;
       this.dashEnd = (Math.floor(n / 16) + 1) * 16;
@@ -977,9 +1068,9 @@ export class Sound {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return null;
     if (this.mode === 'chase' && this.lastV > 0.8) {
-      const pos = (this.lastS - this.origin) / METERS_PER_STEP;
+      const pos = this.stepAt(this.lastS);
       const n = Math.ceil(pos + 0.05);
-      return [ctx.currentTime + Math.min(0.2, ((n - pos) * METERS_PER_STEP) / this.lastV), n];
+      return [ctx.currentTime + Math.min(0.2, (n - pos) / this.lastRate), n];
     }
     const n = Math.ceil((ctx.currentTime + 0.012 - this.t0) / STEP);
     return [this.t0 + n * STEP, n];
@@ -1032,17 +1123,17 @@ export class Sound {
     let [t, n] = g;
     if (third >= 0 && at !== undefined && this.mode === 'chase' && this.lastV > 0.8) {
       // (a swept piece arrives a little before the runner reaches its place: the note waits for the place)
-      const pos = (this.lastS - this.origin) / METERS_PER_STEP;
-      const slot = Math.round((at - this.origin) / METERS_PER_STEP / 2) * 2;
-      const wait = Math.min(0.8, Math.max(0.004, ((slot - pos) * METERS_PER_STEP) / this.lastV));
+      const pos = this.stepAt(this.lastS);
+      const slot = Math.round(this.stepAt(at) / 2) * 2;
+      const wait = Math.min(0.8, Math.max(0.004, (slot - pos) / this.lastRate));
       const rolling = this.taped && this.tape.rolling;
-      return this.sweep(ctx, slot, this.withTape(ctx, slot, ctx.currentTime + wait), third, rolling ? (2 * STEP) / this.tape.rate : (2 * METERS_PER_STEP) / this.lastV);
+      return this.sweep(ctx, slot, this.withTape(ctx, slot, ctx.currentTime + wait), third, rolling ? (2 * STEP) / this.tape.rate : 2 / this.lastRate);
     }
     if (at !== undefined && this.mode === 'chase' && this.lastV > 0.8) {
       // its own place on the grid, which the runner is just reaching
-      const pos = (this.lastS - this.origin) / METERS_PER_STEP;
-      n = Math.round((at - this.origin) / METERS_PER_STEP);
-      t = this.withTape(ctx, n, ctx.currentTime + Math.min(0.2, Math.max(0.004, ((n - pos) * METERS_PER_STEP) / this.lastV)));
+      const pos = this.stepAt(this.lastS);
+      n = Math.round(this.stepAt(at));
+      t = this.withTape(ctx, n, ctx.currentTime + Math.min(0.2, Math.max(0.004, (n - pos) / this.lastRate)));
     }
     const bar = barAt(n);
     const same = n === this.amberStep;
@@ -1054,6 +1145,121 @@ export class Sound {
     if (this.amberCount) m = chordStep(bar, chordFrom(bar, m), -this.amberCount);
     while (m > 100) m = chordStep(bar, m, -1);
     this.chime(ctx, t, m, this.amberCount ? 0.07 : 0.11);
+  }
+
+  /** When the place `at` meters along the trail comes round in the music, and which sixteenth it is: for a sound that belongs there. */
+  private placed(ctx: BaseAudioContext, at: number, most: number): [number, number] {
+    const n = Math.round(this.stepAt(at));
+    if (this.mode !== 'chase' || this.lastV <= 0.8) return [ctx.currentTime + 0.005, n];
+    // (the runner has moved on since the music was last told where it was: by a frame, as a rule)
+    const since = Math.min(0.05, Math.max(0, ctx.currentTime - this.aheadAt));
+    const wait = (n - this.stepAt(this.lastS)) / this.lastRate - since;
+    return [this.withTape(ctx, n, ctx.currentTime + Math.min(most, Math.max(0.004, wait))), n];
+  }
+
+  /**
+   * With a score: a piece of amber lying `at` meters along the trail plays the note written for
+   * it, `midi` as it sounds, on its own place in the music. `long` is a note that rings on to the
+   * next. (The tune is the amber's now, so a line of pieces is a phrase with its own rests.)
+   */
+  piece(at: number, midi: number, long = false) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const [t] = this.placed(ctx, at, 0.2);
+    this.chime(ctx, t, midi + AMBER_DOWN, 0.11, long ? 0.3 : 0.11);
+  }
+
+  /**
+   * With a score: the runner has cleared a jump and comes down `at` meters along the trail, on a
+   * beat. The strings come down on that bar's chord with it, short and hard, with a cymbal and a
+   * drum (Drew's pick on the level 1 song page).
+   */
+  landing(at: number) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.score) return;
+    const [t, n] = this.placed(ctx, at, 0.6);
+    const bar = barAt(n);
+    for (const [midi, vol] of [[bar.root + 12, 0.11], [bar.root + 19, 0.09], [bar.root + 24, 0.09], [chordFrom(bar, bar.root + 25), 0.075]]) {
+      this.bow(ctx, { t, midi, attack: 0.008, hold: 0.11, release: 0.16, cut: 3000, open: 1.8, detune: 8, vol });
+    }
+    this.hiss(ctx, { t, len: 0.7, vol: 0.1, cut: 6500, type: 'highpass', attack: 0.002, to: this.panned(ctx, -0.2, this.music) });
+    this.thump(ctx, { t, from: 150, to: 55, len: 0.22, vol: 0.2 });
+    this.hiss(ctx, { t, len: 0.05, vol: 0.09, cut: 480, q: 0.8, to: this.music });
+  }
+
+  /**
+   * With a score, a slide: one bowed note on the bar's own bass note, where a cello would play it,
+   * that sags a step and a half as the runner goes under and comes back up as it comes out. (Drew
+   * found falling violins "really annoying" and asked for "the appropriate note played with a bow
+   * on a cello or bass"; he picked this one, moving twice as far as it first did: three semitones.)
+   * Two saws a few cents apart for each of two players an octave apart, the wood of the instrument,
+   * the hair catching as the note starts, and the left hand's shake once it has settled.
+   */
+  private bowedDip(ctx: BaseAudioContext, t: number) {
+    const g = this.onGrid();
+    const midi = barAt(g ? g[1] - 1 : 0).root + 12;
+    const o = { len: 0.46, release: 0.2, attack: 0.055, cut: 1900, vol: 0.055, upper: 0.35, scrape: 0.3 };
+    // where the pitch goes while it sounds: [seconds in, semitones off], eased from point to point
+    const path = [[0, 0], [0.05, 0], [0.27, -3], [0.5, 0]];
+    const end = t + o.len;
+    const stop = end + o.release + 0.06;
+    const v = o.vol * BOWED;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(v, t + o.attack);
+    amp.gain.linearRampToValueAtTime(v * 0.8, end);
+    amp.gain.exponentialRampToValueAtTime(0.0001, end + o.release);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 0.7;
+    filter.frequency.value = o.cut;
+    const points = 96;
+    const total = stop - t;
+    const bend = new Float32Array(points);
+    for (let i = 0; i < points; i++) {
+      const at = (i / (points - 1)) * total;
+      let k = 0;
+      while (k + 1 < path.length && path[k + 1][0] <= at) k++;
+      const a = path[k];
+      const b = path[k + 1];
+      bend[i] = b ? a[1] + (b[1] - a[1]) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (at - a[0]) / (b[0] - a[0])))) : a[1];
+    }
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.4;
+    const wobble = ctx.createGain();
+    wobble.gain.setValueAtTime(0, t);
+    wobble.gain.setValueAtTime(0, t + 0.16);
+    wobble.gain.linearRampToValueAtTime(11, t + 0.3);
+    lfo.connect(wobble);
+    lfo.start(t);
+    lfo.stop(stop);
+    for (const [up, loud] of [[0, 1], [12, o.upper]]) {
+      const part = ctx.createGain();
+      part.gain.value = loud;
+      part.connect(filter);
+      const curve = bend.map((semis) => hz(midi + up + semis));
+      for (const detune of [-7, 7]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueCurveAtTime(curve, t, total);
+        osc.detune.value = detune;
+        wobble.connect(osc.detune);
+        osc.connect(part);
+        osc.start(t);
+        osc.stop(stop);
+      }
+    }
+    let node: AudioNode = filter;
+    for (const [f, q, gain] of [[250, 2, 3], [420, 2.4, 3], [900, 1.5, 2.5]]) {
+      const peak = ctx.createBiquadFilter();
+      peak.type = 'peaking';
+      peak.frequency.value = f;
+      peak.Q.value = q;
+      peak.gain.value = gain;
+      node = node.connect(peak);
+    }
+    node.connect(amp).connect(this.music);
+    this.hiss(ctx, { t, len: 0.07, vol: v * o.scrape, cut: 1300, q: 0.8, attack: 0.012, to: this.music });
   }
 
   /**
@@ -1118,7 +1324,8 @@ export class Sound {
    */
   jump() {
     const c = this.now();
-    if (!c) return;
+    // (with a score a jump makes no sound of its own: the run of amber over it and the landing are its sound)
+    if (!c || this.score) return;
     // the body of it, sweeping up as the runner leaves the ground, and the hiss of air over the top
     this.hiss(c[0], { t: c[1], len: 0.34, vol: 0.34, cut: 380, cutTo: 1900, q: 0.9, attack: 0.05 });
     this.hiss(c[0], { t: c[1] + 0.03, len: 0.28, vol: 0.14, cut: 2600, cutTo: 6500, q: 0.7, attack: 0.06, rev: 0.2 });
@@ -1130,6 +1337,7 @@ export class Sound {
   slide() {
     const c = this.now();
     if (!c) return;
+    if (this.score) return this.bowedDip(c[0], c[1]);
     // the long scrape, falling in pitch, with a rough edge of short bursts over it
     this.hiss(c[0], { t: c[1], len: 0.55, vol: 0.3, cut: 1500, cutTo: 380, q: 1.6, attack: 0.02 });
     for (let i = 0; i < 7; i++) this.hiss(c[0], { t: c[1] + i * 0.055, len: 0.04, vol: 0.14 * (1 - i / 9), cut: 3200 - i * 260, q: 2.5 });
@@ -1146,7 +1354,8 @@ export class Sound {
     const c = this.now();
     if (!c) return;
     // (the recorded band stops with the runner, there and then: left to itself it would play out the sixteenth it had been promised)
-    if (this.tape.rolling && this.mode === 'chase') this.tapeStop(c[0], c[1], 0.09);
+    // (with a score nothing stops for a bump: the runner keeps its pace, and so the song plays on)
+    if (this.tape.rolling && this.mode === 'chase' && !this.score) this.tapeStop(c[0], c[1], 0.09);
     this.note(c[0], { t: c[1], f: 150, bend: 48, len: 0.2, vol: 0.55, release: 0.1 });
     this.hiss(c[0], { t: c[1], len: 0.16, vol: 0.24, cut: 700, q: 0.6, rev: 0.3 });
   }
