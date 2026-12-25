@@ -84,7 +84,7 @@ p { margin: 0; max-width: 62ch; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
 .tools { display: flex; align-items: center; gap: 10px; }
-.tools label { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; width: 104px; display: flex; justify-content: space-between; gap: 4px; }
+.tools label { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; width: 118px; display: flex; justify-content: space-between; gap: 4px; }
 .tools label b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .tools input { flex: 1; min-width: 0; }
 .solo { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
@@ -262,9 +262,9 @@ const BAND = [['light', 'Light'], ['medium', 'Medium'], ['driving', 'Driving'], 
 const LEVEL = { light: 0, medium: 1, driving: 2, full: 3 };
 
 const DEFAULTS = {
-  vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1 },
+  vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1, slides: 1 },
   band: 'rec', violin: 'home', pulse: 0.6,
-  run: 'climb', land: 'both', slide: 'fall', jump: 'whoosh', missed: 0, side: 'L',
+  run: 'climb', land: 'both', slide: 'lean', slideOn: 'cello', slideFar: 1, skid: false, jump: 'whoosh', missed: 0, side: 'L',
   homePace: 1.25, lift: 0, hard: true, cross: false,
   sec: {
     hollow: { hook: 'climb', band: 'medium', rocks: 'every' },
@@ -321,7 +321,7 @@ function compile() {
     const bpm = 120 * (home ? rate : 1), stride = 4 * (home ? S.homePace : 1);
     const quiet = (def.quiet || []).includes(k);
     bars.push({ i, sec: def.id, k, lb, cfg, tr, slots, rate: home ? rate : 1, bpm, stride, sx: 60 / bpm / 4, speed: bpm * stride / 60,
-      level: quiet ? 0 : LEVEL[cfg.band], chord: LOOP[lb].chord.map((p) => (p + tr) % 12), scale: SCALES[lb].map((p) => (p + tr) % 12), bells: LOOP[lb].bells.map((m) => m + tr) });
+      level: quiet ? 0 : LEVEL[cfg.band], root: LOOP[lb].root + tr, chord: LOOP[lb].chord.map((p) => (p + tr) % 12), scale: SCALES[lb].map((p) => (p + tr) % 12), bells: LOOP[lb].bells.map((m) => m + tr) });
   }
   const sections = SECTIONS.map((s) => ({ id: s.id, name: s.name, short: s.short, tint: s.tint, start: s.start, bars: s.bars }));
   const barT = [0], barM = [0];
@@ -452,7 +452,7 @@ function compile() {
   }
   for (const s of slides) {
     s.lane = s.route === 'L' ? -1 : (pieces.find((p) => !p.route && p.kind !== 'row' && p.n >= s.g * 2) || { lane: 0 }).lane;
-    const B = barAt(s.g); addFx(s.g * 2, { type: 'slide', midi: chordFrom(B.chord, 76 + B.tr), route: s.route });
+    const B = barAt(s.g); addFx(s.g * 2, { type: 'slide', root: B.root, route: s.route });
   }
   pieces.sort((a, b) => a.n - b.n || a.lane - b.lane);
 
@@ -511,6 +511,7 @@ const LOOPS = ['base', 'kick', 'octave', 'cello', 'tune', 'high', 'push', 'snare
 const STRINGS = ['base', 'octave', 'cello', 'tune', 'high'];
 const BOWED = 1.26, HATS = 1.5, BELLS = 0.83;
 const AMBER = { level: 0.736, tones: [[1, 1, 1.834], [4, 0.24, 0.816], [10, 0.07, 0.196]], knock: [1238, 0.07, 0.03] };
+const SLIDE_ON = { bass: { up: 0, upper: 0.8, vol: 1 }, cello: { up: 12, upper: 0.35, vol: 1 }, high: { up: 24, upper: 0.2, vol: 0.85 } };
 const TUNE_AT = LOOP.map((bar) => { const at = new Map(); let s = 0; for (const note of bar.tune) { at.set(s, note); s += note[1]; } return at; });
 
 // The recorded files are fetched as the page opens and unpacked at the first tap.
@@ -534,7 +535,7 @@ function makeEngine(ctx) {
   out.connect(limit).connect(post).connect(ceiling).connect(ctx.destination);
   const music = ctx.createGain(); music.gain.value = 1.4; music.connect(out);
   const bus = {};
-  for (const r of ['amber', 'strings', 'drums', 'pulse', 'hits']) { bus[r] = ctx.createGain(); bus[r].connect(music); }
+  for (const r of ['amber', 'strings', 'drums', 'pulse', 'hits', 'slides']) { bus[r] = ctx.createGain(); bus[r].connect(music); }
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const pans = new Map();
@@ -546,7 +547,7 @@ function makeEngine(ctx) {
     return node;
   }
 
-  // One bowed note: two sawtooth waves a few cents apart through a filter. `fall` lets it drop that many semitones as it sounds.
+  // One bowed note: two sawtooth waves a few cents apart through a filter.
   function bow(o) {
     const end = o.t + Math.max(o.hold, o.attack), stop = end + o.release + 0.03, v = o.vol * BOWED;
     const amp = ctx.createGain();
@@ -561,7 +562,6 @@ function makeEngine(ctx) {
     }
     for (const detune of [-o.detune, o.detune]) {
       const osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(N(o.midi), o.t);
-      if (o.fall) osc.frequency.exponentialRampToValueAtTime(N(o.midi - o.fall), end);
       osc.detune.value = detune; if (wobble) wobble.connect(osc.detune);
       osc.connect(filter); osc.start(o.t); osc.stop(stop);
     }
@@ -692,15 +692,62 @@ function makeEngine(ctx) {
     hiss({ t, len: 0.7, vol: 0.1, cut: 6500, type: 'highpass', attack: 0.002, to: panned(-0.2, bus.hits) });
     thump({ t, from: 150, to: 55, len: 0.22, vol: 0.2, out: bus.hits }); hiss({ t, len: 0.05, vol: 0.09, cut: 480, q: 0.8, to: bus.hits });
   }
+  // A low string under the bow, for a slide: the bar's own bass note, where a cello or a bass would play it. Two saws
+  // a few cents apart for each player, the wood of the instrument, the hair catching as the note starts, and the left
+  // hand's shake once it has settled. `path` is where the pitch goes while it sounds: [seconds in, semitones off].
+  function lowString(t, midi, o) {
+    const end = t + o.len, stop = end + o.release + 0.06, v = o.vol * BOWED;
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(v, t + o.attack); amp.gain.linearRampToValueAtTime(v * 0.8, end); amp.gain.exponentialRampToValueAtTime(0.0001, end + o.release);
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(o.cut, t); if (o.cutTo) filter.frequency.exponentialRampToValueAtTime(o.cutTo, end + o.release);
+    // the pitch's path, eased from point to point so nothing in it has a corner
+    const pts = 96, total = stop - t, bend = new Float32Array(pts);
+    for (let i = 0; i < pts; i++) {
+      const at = (i / (pts - 1)) * total; let k = 0; while (k + 1 < o.path.length && o.path[k + 1][0] <= at) k++;
+      const a = o.path[k], b = o.path[k + 1];
+      bend[i] = b ? a[1] + (b[1] - a[1]) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (at - a[0]) / (b[0] - a[0])))) : a[1];
+    }
+    let wobble = null;
+    if (o.vibrato) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 5.4; wobble = ctx.createGain();
+      wobble.gain.setValueAtTime(0, t); wobble.gain.setValueAtTime(0, t + 0.16); wobble.gain.linearRampToValueAtTime(11, t + 0.3);
+      lfo.connect(wobble); lfo.start(t); lfo.stop(stop);
+    }
+    for (const [up, loud] of [[0, 1], [12, o.upper]]) {
+      const part = ctx.createGain(); part.gain.value = loud; part.connect(filter);
+      const curve = bend.map((semis) => N(midi + up + semis));
+      for (const detune of [-7, 7]) {
+        const osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueCurveAtTime(curve, t, total);
+        osc.detune.value = detune; if (wobble) wobble.connect(osc.detune);
+        osc.connect(part); osc.start(t); osc.stop(stop);
+      }
+    }
+    let node = filter;
+    for (const [f, q, gain] of [[250, 2, 3], [420, 2.4, 3], [900, 1.5, 2.5]]) { const peak = ctx.createBiquadFilter(); peak.type = 'peaking'; peak.frequency.value = f; peak.Q.value = q; peak.gain.value = gain; node = node.connect(peak); }
+    node.connect(amp).connect(bus.slides);
+    hiss({ t, len: 0.07, vol: v * o.scrape, cut: 1300, q: 0.8, attack: 0.012, to: bus.slides });
+  }
   function slideFx(f, t) {
     if (S.slide === 'none') return;
-    if (S.slide === 'skid' || S.slide === 'both') {
+    if (S.slide === 'skid' || S.skid) {
       hiss({ t, len: 0.55, vol: 0.3, cut: 1500, cutTo: 380, q: 1.6, attack: 0.02 });
       for (let i = 0; i < 7; i++) hiss({ t: t + i * 0.055, len: 0.04, vol: 0.14 * (1 - i / 9), cut: 3200 - i * 260, q: 2.5 });
       tone({ t, f: N(57), bend: N(45), wave: 'sawtooth', len: 0.45, vol: 0.08, attack: 0.02, release: 0.1, cut: 700, cutTo: 300, q: 2 });
     }
-    // the strings fall an octave through the chord as the runner goes under
-    if (S.slide === 'fall' || S.slide === 'both') bow({ t, midi: f.midi + 12, fall: 12, attack: 0.02, hold: 0.42, release: 0.12, cut: 2600, detune: 9, vol: 0.09, to: bus.hits });
+    if (S.slide === 'skid') return;
+    // Where it is played: the bass with a cello an octave over it (a phone's speaker only plays the cello), the cello
+    // alone, or the cello an octave higher. `upper` is how loud the octave above each is.
+    const on = SLIDE_ON[S.slideOn], midi = f.root + on.up, far = S.slideFar;
+    const base = { len: 0.46, release: 0.2, attack: 0.055, cut: 1900, vol: 0.055 * on.vol, upper: on.upper, scrape: 0.3, vibrato: true };
+    // Lean: it starts a whole step under the note and slides up into it as the runner goes down.
+    if (S.slide === 'lean') lowString(t, midi, { ...base, path: [[0, -2 * far], [0.13, 0]] });
+    // Sigh: the note is held, and falls a whole step as it dies away.
+    else if (S.slide === 'sigh') lowString(t, midi, { ...base, path: [[0, 0], [0.27, 0], [0.62, -2 * far]] });
+    // Dip: the note sags a little as the runner goes under and comes back up as it comes out.
+    else if (S.slide === 'dip') lowString(t, midi, { ...base, path: [[0, 0], [0.05, 0], [0.27, -1.5 * far], [0.5, 0]] });
+    // Stroke: one firm stroke of the bow with no slide in the pitch at all. The tone darkens as it goes.
+    else if (S.slide === 'stroke') lowString(t, midi, { ...base, len: 0.3, attack: 0.02, cut: 3000, cutTo: 800, scrape: 0.55, vibrato: false, path: [[0, 0]] });
   }
   function whoosh(t) {
     hiss({ t, len: 0.34, vol: 0.34, cut: 380, cutTo: 1900, q: 0.9, attack: 0.05 });
@@ -853,7 +900,8 @@ const SAID = {
   rocks: { none: 'nothing in the lane you leave', some: 'something in the lane you leave now and then', every: 'something in the lane you leave at every swipe' },
   violin: { along: 'plays along the whole way', home: 'waits for the home stretch', out: 'sits out' },
   land: { none: 'nothing extra', strings: 'the strings hit the chord', both: 'the strings hit the chord, with a cymbal and a drum' },
-  slide: { none: 'nothing', skid: 'the skid the game has now', fall: 'the strings fall an octave', both: 'the strings fall, over the skid' },
+  slide: { none: 'nothing', skid: 'the skid the game has now', lean: 'a bowed low note that leans up into pitch', sigh: 'a bowed low note that sighs down as it fades', dip: 'a bowed low note that dips and comes back', stroke: 'one plain stroke of the bow' },
+  slideOn: { bass: 'bass and cello', cello: 'cello', high: 'cello, an octave higher' },
   jump: { whoosh: 'the whoosh the game has now', none: 'nothing' },
 };
 
@@ -891,14 +939,19 @@ function build() {
   html += `<section class="panel"><div class="p-head"><div><h2>The moves, in the music</h2><p>What the band does when you jump, land and slide.</p></div></div>`
     + seg('The run over a jump', 'run', [['climb', 'Climb'], ['arc', 'Up and over'], ['weave', 'Weave']], 'Five quick pieces from take-off to landing. Climb runs up the scale to the landing note. Up and over rises past it and drops onto it. Weave is the tune\'s own notes with the steps between filled in.')
     + seg('On a landing', 'land', [['none', 'Nothing'], ['strings', 'Strings'], ['both', 'Strings and cymbal']], 'The strings come down on the new chord as you land.')
-    + seg('On a slide', 'slide', [['skid', 'Skid, as now'], ['fall', 'Strings fall'], ['both', 'Both'], ['none', 'Nothing']])
+    + '<h3>On a slide</h3>'
+    + seg('The sound', 'slide', [['lean', 'Lean'], ['sigh', 'Sigh'], ['dip', 'Dip'], ['stroke', 'Stroke'], ['skid', 'Skid'], ['none', 'None']], 'The first four are one bowed note, the bass note of the chord you are on. <b>Lean</b> starts a step under the note and slides up into it. <b>Sigh</b> holds the note and lets it fall a step as it fades. <b>Dip</b> sags a little and comes back, like ducking. <b>Stroke</b> is one firm stroke with no slide in the pitch. <b>Skid</b> is the scrape the game has now.')
+    + seg('Played on', 'slideOn', [['bass', 'Bass and cello'], ['cello', 'Cello'], ['high', 'Cello, higher']], 'A phone\'s speaker can\'t play a bass\'s lowest notes, so the bass always has a cello an octave over it.')
+    + slider('How far the pitch moves', 'slideFar', 0, 2, 0.25, 'in-far')
+    + seg('The skid under it', 'skid', [[false, 'Off'], [true, 'On']])
+    + '<div class="btns"><button class="plain" type="button" data-bar="16">Hear four slides: listen from Under the giants</button></div>'
     + seg('On a jump', 'jump', [['whoosh', 'Whoosh, as now'], ['none', 'Nothing']])
     + '</section>';
   html += `<section class="panel"><div class="p-head"><div><h2>The amber</h2><p><span id="counts"></span></p></div></div>`
     + slider('Pieces missed, when listening', 'missed', 0, 0.5, 0.05, 'in-missed')
     + '</section>';
-  html += `<section class="panel"><div class="p-head"><div><h2>Levels</h2><p>100% is the game's own balance. Hits are the new ones: the band on a landing and the strings falling on a slide. Solo plays one part alone.</p></div></div>`
-    + [['amber', 'Amber'], ['strings', 'Strings'], ['drums', 'Drums'], ['pulse', 'Pulse'], ['hits', 'Hits']].map(([r, name]) =>
+  html += `<section class="panel"><div class="p-head"><div><h2>Levels</h2><p>100% is the game's own balance. Landings and Slides are the new ones: the band coming down on a landing, and the bowed note on a slide. Solo plays one part alone.</p></div></div>`
+    + [['amber', 'Amber'], ['strings', 'Strings'], ['drums', 'Drums'], ['pulse', 'Pulse'], ['hits', 'Landings'], ['slides', 'Slides']].map(([r, name]) =>
       `<div class="tools"><label for="vol-${r}">${name}<b data-show="vol.${r}"></b></label><input id="vol-${r}" type="range" min="0" max="1.6" step="0.05" data-k="vol.${r}"><button class="solo" type="button" data-solo="${r}" aria-pressed="false">Solo</button></div>`).join('')
     + '</section>';
   $('#cards').innerHTML = html;
@@ -925,10 +978,10 @@ function picksText() {
     'The moves',
     `- The run over a jump: ${NAMES[S.run]}`,
     `- On a landing: ${SAID.land[S.land]}`,
-    `- On a slide: ${SAID.slide[S.slide]}`,
+    `- On a slide: ${SAID.slide[S.slide]}${['none', 'skid'].includes(S.slide) ? '' : `, on ${SAID.slideOn[S.slideOn]}${S.slide === 'stroke' ? '' : `, the pitch moving ${pct(S.slideFar)} as far`}${S.skid ? ', with the skid under it' : ''}`}`,
     `- On a jump: ${SAID.jump[S.jump]}`, '',
     'Sound',
-    `- Levels: amber ${pct(S.vol.amber)}, strings ${pct(S.vol.strings)}, drums ${pct(S.vol.drums)}, pulse ${pct(S.vol.pulse)}, hits ${pct(S.vol.hits)}`,
+    `- Levels: amber ${pct(S.vol.amber)}, strings ${pct(S.vol.strings)}, drums ${pct(S.vol.drums)}, pulse ${pct(S.vol.pulse)}, landings ${pct(S.vol.hits)}, slides ${pct(S.vol.slides)}`,
     `- Pieces missed while I listened: ${pct(S.missed)}`,
     `- ${SONG.total} bars, ${clock(Math.round(SONG.dur))} long, ${Math.round(SONG.barM[SONG.total])} m`,
     ...(lastGo ? ['', 'Playing it', lastGo] : []),
@@ -1124,7 +1177,7 @@ function quitGame() {
 }
 const heightAt = (t) => { const u = (t - game.jumpAt) / game.jumpLen; return u > 0 && u < 1 ? 4 * u * (1 - u) : 0; };
 const slidingAt = (t) => t < game.slideTo || (game.queued && t >= game.jumpAt + game.jumpLen && t < game.jumpAt + game.jumpLen + SLIDE_S);
-const slideSound = (t) => { const B = SONG.bars[barOf(pos())]; eng.effect({ type: 'slide', midi: chordFrom(B.chord, 76 + B.tr) }, t); };
+const slideSound = (t) => { eng.effect({ type: 'slide', root: SONG.bars[barOf(pos())].root }, t); };
 
 function gameMove(m) {
   const g = game; if (!g || g.done || !playing || !ctx) return;
@@ -1371,6 +1424,7 @@ try {
   const saved = JSON.parse(localStorage.getItem('rr-l1-song-1') || 'null');
   const merge = (into, from, ref) => { for (const k of Object.keys(ref)) { if (from == null || !(k in from)) continue; if (ref[k] && typeof ref[k] === 'object') merge(into[k], from[k], ref[k]); else if (typeof from[k] === typeof ref[k]) into[k] = from[k]; } };
   merge(S, saved, DEFAULTS);
+  if (!(S.slide in SAID.slide)) S.slide = DEFAULTS.slide;   // (the falling strings of the first draft are gone)
 } catch (e) { /* fine without it */ }
 compile(); build(); paint();
 window.addEventListener('resize', draw);
