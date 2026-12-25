@@ -893,8 +893,10 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     },
     soundOn: sound.on,
     onSound: (on) => sound.setOn(on),
-    // (a miss at the edge is tried again from a little way back; losing the egg on the way down starts the level over)
-    onRetry: () => (st.end === END.miss ? tryAgain(RETRY_S) : LOST_RESTART === 'checkpoint' ? tryAgain() : reset()),
+    // (Losing the egg on the way down starts the level over. So does a miss at the edge, since Drew
+    // played the level rebuilt on its song: asked about the retry from a little way back, "No retry
+    // at all", 2026-12-25. The level as it was, behind ?old, still tries the catch again from there.)
+    onRetry: () => (st.end === END.miss && !SONG ? tryAgain(RETRY_S) : LOST_RESTART === 'checkpoint' ? tryAgain() : reset()),
     onJournalNext: () => {
       if (st.end !== END.card) return;
       st.end = END.results;

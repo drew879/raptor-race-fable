@@ -74,10 +74,12 @@ const HINTS = ['Swipe left or right', 'Swipe up to jump', 'Swipe down to slide']
 /** The fans stay out for this many meters past the leaf: long enough to sweep the last row, and folded before the line picks up again. */
 const FAN_REACH = 40;
 /**
- * Miss the catch and the run picks up again here: bar 36, beat 3, in the middle lane. It is the
- * one clear stretch of the home stretch (the third hidden find is 5 m on, in that lane), about
- * seven seconds before the dash. The top of bar 37 would be the tidier place in the music, but a
- * log stands 7.5 m into it, too soon for a runner setting off from a standstill.
+ * NOT USED BY THE GAME since Drew played the level: a missed catch starts the level over ("No retry
+ * at all", 2026-12-25). Kept in case that changes. It was: miss the catch and the run picks up
+ * again here, bar 36, beat 3, in the middle lane. It is the one clear stretch of the home stretch
+ * (the third hidden find is 5 m on, in that lane), about seven seconds before the dash. The top of
+ * bar 37 would be the tidier place in the music, but a log stands 7.5 m into it, too soon for a
+ * runner setting off from a standstill.
  */
 const RETRY = { bar: 36, beat: 3 };
 
