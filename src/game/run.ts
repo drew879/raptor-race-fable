@@ -16,7 +16,7 @@ import { fbm, rng, smoothstep } from '../world/noise';
 import { makeRidges, makeSky, makeVolcano } from '../world/sky';
 import { Terrain } from '../world/terrain';
 import { Track } from '../world/track';
-import { AMBER, bowAt, CHECKPOINTS, DEFAULT_SPEED, END_S, FINDS, FORK, FORK_LABELS_FROM, HINTS, LANE, RETRY_S, laneMap, laneU, OBSTACLES, POWER, SEGMENTS, START_SLOPE, VISTAS, type Obstacle } from './course';
+import { AMBER, bowAt, CHECKPOINTS, DEFAULT_SPEED, END_S, FINDS, FORK, FORK_LABELS_FROM, HINTS, LANE, RETRY_S, laneMap, laneU, OBSTACLES, POWER, SEGMENTS, SONG, START_SLOPE, strideAt, VISTAS, type Amber, type Obstacle } from './course';
 import { Flora } from './flora';
 import { makeClip } from '../app/clip';
 import { makeHud } from './hud';
@@ -119,6 +119,8 @@ const IMPACT_TIME = 0.18;
 const RECOVER_TIME = 0.5;
 /** How much further ahead the egg gets for each bump, in meters. */
 const BUMP_COST = 3.2;
+/** The rebuilt level (SONG): seconds of amber ahead that a bump knocks loose. Nothing else is lost: the runner keeps its pace. */
+const STUN = 0.3;
 // The egg never touches an obstacle. It hops logs (the chick kicks), stays down under arches,
 // and swings into an open lane round trees and boulders.
 const HOP_HALF = 2.3; // meters either side of a log that a hop covers
@@ -213,6 +215,8 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   const sound = new Sound();
   sound.origin = START_S;
   sound.span = END_S - START_S;
+  // (the rebuilt level's music is written out bar by bar: see Score in sound.ts)
+  if (SONG) sound.setScore({ barS: SONG.barS, stride: SONG.stride, parts: SONG.parts, level: SONG.level, pulse: SONG.pulse });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 0.46, 0.3, 2500);
   const track = new Track(SEGMENTS, START_SLOPE);
@@ -453,7 +457,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   let shownTo = 0;
   const flyAt = new THREE.Vector3();
   const putAmber = (i: number) => {
-    let size = collected[i] ? 0 : 1;
+    let size = collected[i] ? 0 : 1 - knocked[i];
     let at = amberPos[i];
     if (!collected[i] && fly[i] > 0) {
       // swept toward the runner, quick at first, shrinking as it arrives
@@ -721,8 +725,27 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   /** Whether the last piece on the way was got. While it was, the next one is taken to be on its way. */
   let onForm = true;
   /** The only piece at its place on the trail, so the way leads through it. (At the fork, and under the fans, there are several.) */
-  const single = AMBER.map((a, i) => Math.abs((AMBER[i - 1]?.s ?? -9) - a.s) > 0.1 && Math.abs((AMBER[i + 1]?.s ?? -9) - a.s) > 0.1);
-  let baseSpeed = Number(localStorage.getItem('rr-speed2')) || DEFAULT_SPEED;
+  const single = AMBER.map((a, i) => Math.abs((AMBER[i - 1]?.s ?? -9) - a.s) > 0.1 && Math.abs((AMBER[i + 1]?.s ?? -9) - a.s) > 0.1 && !a.side);
+  // ---- the rebuilt level only (SONG). In the level as it has always been, none of these ever changes.
+  /** Amber knocked loose by a bump: 0 while it lies there, then how far it has shrunk away, up to 1. */
+  const knocked = new Float32Array(AMBER.length);
+  const shrinking: number[] = [];
+  /** Jumps cleared, whose landing has had its hit from the strings. */
+  const landed = new Set<Row>();
+  /** The pace the runner was last asked for, so that once it is up to it, it holds it exactly. */
+  let songPace = 0;
+  /** A bump has just stepped the runner round something: which way, and for how long the swipe it was late with is not answered twice. */
+  let stepped = 0;
+  let steppedT = 0;
+  /** Seconds left of a bump, in which the runner gains nothing on the egg. */
+  let stunT = 0;
+  /** A piece of amber's sound: the note written for it where it has one, and the level's own bells where it has not. */
+  const ring = (a: Amber, third = -1) => {
+    if (a.midi !== undefined) sound.piece(a.s, a.midi, a.long === true);
+    else sound.amber(a.s, a.lift, a.third ?? third);
+  };
+  // (the rebuilt level is its song, at the song's own tempo: the Speed setting is not read)
+  let baseSpeed = SONG ? DEFAULT_SPEED : Number(localStorage.getItem('rr-speed2')) || DEFAULT_SPEED;
   // (the recorded music is a performance at this level's own tempo: at any other pace the synthesized band plays)
   sound.pace = baseSpeed;
   // (a new key: the list changed when Wild came in, and everyone should meet Wild first)
@@ -864,7 +887,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       st.end = END.results;
       hud.hideJournal();
       hud.clean(false);
-      hud.showFinish(st.amber, AMBER.length, st.found.filter(Boolean).length, FINDS.length);
+      hud.showFinish(st.amber, SONG ? Math.max(SONG.amber.left, SONG.amber.right) : AMBER.length, st.found.filter(Boolean).length, FINDS.length);
     },
     onStart: () => {
       st.started = true;
@@ -947,9 +970,12 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     bumped.clear();
     forkSide = EASY_SIDE;
     collected.fill(false);
+    knocked.fill(0);
+    shrinking.length = 0;
     rung.fill(0);
     rungFind.fill(0);
     onForm = true;
+    landed.clear();
     showAmberNear(START_S, true);
     shadowAt = -1e9;
     for (let i = 0; i < mists.length; i++) mists[i].s = 28 + i * MIST_GAP;
@@ -982,6 +1008,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     rung.fill(0);
     rungFind.fill(0);
     onForm = true;
+    landed.clear();
     for (const o of obstacles) o.hit = false;
     for (const row of rows) row.hit = false;
     for (const c of crossings) c.fled = 0;
@@ -1017,6 +1044,11 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       return;
     }
     if (move === 'left' || move === 'right') {
+      if (steppedT > 0 && (move === 'left' ? -1 : 1) === stepped) {
+        // (the rebuilt level: this is the swipe that came too late for the boulder, and the bump has already made the step)
+        steppedT = 0;
+        return;
+      }
       const to = THREE.MathUtils.clamp(st.lane + (move === 'left' ? -1 : 1), -1, 1);
       if (to === 0 && besideRock(st.s)) {
         // the rock is in the way. Near its end the swipe is kept for when the way opens; before
@@ -1480,6 +1512,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
 
   /** The runner has walked into something. It stops where its body meets it, then gets past. */
   function startBump(row: Row, member: (typeof obstacles)[number]) {
+    if (SONG) return softBump(row, member, 'head');
     sound.bump();
     row.hit = true;
     bumped.add(row);
@@ -1515,6 +1548,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
 
   /** Missed the jump over a creek: nothing to bump, so it is a splash and a slow wade out. */
   function wade(row: Row) {
+    if (SONG) return softBump(row, row.members[0], 'creek');
     sound.splash();
     row.hit = true;
     bumped.add(row);
@@ -1530,6 +1564,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
 
   /** A sideways knock: the runner swiped into something beside it and bounces back to its lane. */
   function sideBump(row: Row, member: (typeof obstacles)[number]) {
+    if (SONG) return softBump(row, member, 'side');
     sound.bump();
     row.hit = true;
     bumped.add(row);
@@ -1543,6 +1578,72 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     st.puffT = 0.3;
     terrain.place(member.s, (st.u + blockedLane * LANE) / 2, 0.35, puff.position);
     st.gap = Math.min(MAX_LEAD, st.gap + BUMP_COST);
+  }
+
+  /**
+   * The rebuilt level's bump (Drew's pick, 2026-12-25: "the song keeps going, as in level 2"). The
+   * runner does not stop or slow, because the music is laid on the ground and has to play on. It
+   * flinches, dust flies, the egg gets its 3.2 m further ahead, and the next 0.3 s of amber is
+   * knocked loose and shrinks away. Obstacles are still solid (Aidan's point, 2026-11-16): the
+   * runner gets past by the move it should have made, at full speed: a hop over a log, a duck
+   * under a trunk, a step round a tree or a boulder into the open lane.
+   */
+  function softBump(row: Row, member: (typeof obstacles)[number], how: 'head' | 'side' | 'creek') {
+    if (how === 'creek') sound.splash();
+    else sound.bump();
+    row.hit = true;
+    bumped.add(row);
+    for (const o of row.members) o.hit = true;
+    (puff.material as THREE.ShaderMaterial).uniforms.uColor.value.set(how === 'creek' ? '#d6f2fb' : '#e6d2a8');
+    terrain.place(how === 'creek' ? row.s : member.s - DEPTH[member.kind], st.u, slides(row.kind) ? 0.62 : 0.3, puff.position);
+    st.flinch = 1;
+    st.shakeT = 0.3;
+    st.puffT = 0.34;
+    st.safeT = 0.3;
+    stunT = STUN;
+    st.gap = Math.min(MAX_LEAD, st.gap + BUMP_COST);
+    const reach = st.s + STUN * Math.max(st.speed, 4);
+    for (let i = 0; i < AMBER.length; i++) {
+      const a = AMBER[i];
+      if (a.s < st.s - 0.55) continue;
+      if (a.s > reach) break;
+      if (collected[i] || fly[i] > 0 || knocked[i] > 0) continue;
+      if (a.side && Math.sign(st.u) !== a.side) continue; // (what lies on the island's other side is not the runner's to lose)
+      knocked[i] = 1e-4;
+      shrinking.push(i);
+    }
+    if (how === 'side') {
+      // swiped into something alongside: back to the lane it came from, with a wobble
+      st.lane = st.prevLane;
+      st.nudgeT = 0.25;
+    } else if (row.around) {
+      // round it, into the nearest open lane: with one open on each side, the one the amber
+      // is in, since that is the swipe that came too late (off the island's prow, always the easy side)
+      let toLane = st.lane;
+      if (row.blocked.includes(st.lane)) {
+        const open = openLanes(row);
+        const near = Math.min(...open.map((lane) => Math.abs(lane - st.lane)));
+        const nearest = open.filter((lane) => Math.abs(lane - st.lane) === near);
+        const line = nearest.find((lane) => AMBER.some((a) => a.lane === lane && Math.abs(a.s - row.s) < 1.5));
+        const side = row === prow ? EASY_SIDE : (line ?? row.eggLane);
+        toLane = nearest.includes(side) ? side : (nearest[0] ?? st.lane);
+      }
+      if (toLane !== st.lane) {
+        stepped = Math.sign(toLane - st.lane);
+        steppedT = 0.35;
+        st.prevLane = st.lane;
+        st.lane = toLane;
+      }
+    } else if (jumps(row.kind)) {
+      // over it in a scramble (a creek has nothing to climb: it is a splash)
+      if (how !== 'creek') {
+        st.y = Math.max(st.y, 0.12);
+        st.vy = Math.max(st.vy, JUMP_V * 0.55);
+      }
+    } else {
+      // under it, or through it
+      st.slideT = Math.max(st.slideT, row.kind === 'hollow' ? 0.5 : 0.3);
+    }
   }
 
   function stepBump(dt: number) {
@@ -1631,10 +1732,12 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     }
     const onNest = st.introT >= 0 && st.introT < INTRO.run;
     // on the last shelf the runner comes up behind the egg, and keeps behind it until it dives
-    let pace = baseSpeed;
+    // (the rebuilt level's pace follows its beats: quicker where they are further apart, at the same tempo)
+    const cruising = SONG ? (baseSpeed * strideAt(st.s)) / 4 : baseSpeed;
+    let pace = cruising;
     if (st.end === END.shelf || st.end === END.dash) {
-      const most = st.end === END.dash ? Math.max(st.eggV, baseSpeed * 0.6) : baseSpeed;
-      pace = THREE.MathUtils.clamp(st.eggV + (st.eggS - st.s - 2.2) * 4, 0, Math.min(most, baseSpeed * 1.3));
+      const most = st.end === END.dash ? Math.max(st.eggV, baseSpeed * 0.6) : cruising;
+      pace = THREE.MathUtils.clamp(st.eggV + (st.eggS - st.s - 2.2) * 4, 0, Math.min(most, cruising * 1.3));
     }
     const cruise = st.finished || st.lostT > 0 || onNest ? 0 : pace;
     const uBefore = st.u;
@@ -1645,7 +1748,11 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       const target = cruise * (st.wadeT > 0 ? 0.42 : st.sideT > 0 ? 0.6 : 1);
       // back up to speed briskly after a bump, so a bump costs about the same whatever was hit
       const pickup = st.boostT > 0 ? 5 : 2.2;
-      st.speed += (target - st.speed) * Math.min(1, dt * (st.speed < target ? pickup : 6));
+      // The rebuilt level's music is laid on the ground, so its tempo is the runner's pace: once the
+      // runner is up to its pace it holds it exactly, and steps straight up to the home stretch's.
+      if (SONG && songPace > 0 && target >= songPace && st.speed >= songPace * 0.97) st.speed = target;
+      else st.speed += (target - st.speed) * Math.min(1, dt * (st.speed < target ? (SONG ? 5 : pickup) : 6));
+      songPace = target;
       st.s += st.speed * dt;
       if (st.end === END.shelf || st.end === END.dash) st.s = Math.min(st.s, st.eggS - 1.6, END_S - 1);
       // side to side
@@ -1656,6 +1763,12 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     st.sideT = Math.max(0, st.sideT - dt);
     if (FORK && st.s > FORK.from + 8 && st.s < FORK.to && st.lane !== 0) forkSide = st.lane;
     st.nudgeT = Math.max(0, st.nudgeT - dt);
+    if (SONG) {
+      steppedT = Math.max(0, steppedT - dt);
+      stunT = Math.max(0, stunT - dt);
+      // (nothing else lets the flinch go here: in the rebuilt level a bump is over in a moment)
+      if (st.introT < 0) st.flinch *= Math.exp(-dt / 0.14);
+    }
     if (st.toMiddle && FORK) {
       if (!besideRock(st.s) && !st.bump && st.s < FORK.to + 6) {
         if (st.lane !== 0) {
@@ -1687,7 +1800,10 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       if (st.y <= 0) {
         st.y = 0;
         st.vy = 0;
-        if (st.queued === 'down' && st.queuedT > 0) st.slideT = SLIDE_TIME;
+        if (st.queued === 'down' && st.queuedT > 0) {
+          st.slideT = SLIDE_TIME;
+          if (SONG) sound.slide(); // (the slide's note is part of the music now, so one asked for in the air has it too)
+        }
         if (st.queued === 'up' && st.queuedT > 0) {
           st.vy = JUMP_V;
           st.y = 0.001;
@@ -1755,6 +1871,24 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       }
     }
 
+    // The rebuilt level: over a log or a creek and clear of it, the landing is a beat, half a
+    // beat's ground further on, and the strings hit it. (Over Bluetooth it is asked for early, as
+    // the amber is, on trust that a runner already in the air will make it.)
+    if (SONG) {
+      for (const row of rows) {
+        if (row.s > st.s + 6) break;
+        if (row.s < st.s - 1 || row.hit || landed.has(row) || !jumps(row.kind)) continue;
+        if (row.branch && Math.sign(st.u) !== row.branch) continue;
+        const down = strideAt(row.s) / 2;
+        const early = Math.max(0, sound.ahead - down);
+        if (st.s < row.s - early) continue;
+        if (st.y >= 0.3 || (st.s < row.s - 0.3 && st.y > 0.04)) {
+          landed.add(row);
+          sound.landing(row.s + down);
+        }
+      }
+    }
+
     // Fan out: take the leaf and the fans spread; while they are out, amber from every lane
     // is swept in as the runner comes up to it.
     if (!st.leafTaken && Math.abs(POWER.s - st.s) < 0.7 && Math.abs(st.u - POWER.lane * LANE) < 0.45) {
@@ -1774,7 +1908,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         const a = AMBER[i];
         if (a.s < st.s - 0.6) continue;
         if (a.s > st.s + 3.6) break;
-        if (collected[i] || fly[i] > 0) continue;
+        if (collected[i] || fly[i] > 0 || knocked[i] > 0) continue;
         fly[i] = 1e-4;
         flying.push(i);
       }
@@ -1787,9 +1921,16 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         flying.splice(k, 1);
         st.amber++;
         // (swept in by the fans: its row plays as a run of three, left to right)
-        if (rung[i] !== 1) sound.amber(AMBER[i].s, AMBER[i].lift, AMBER[i].lane + 1);
+        if (rung[i] !== 1) ring(AMBER[i], AMBER[i].lane + 1);
         hud.setAmber(st.amber);
       }
+      if (i >= shownFrom && i < shownTo) putAmber(i);
+    }
+    // (the rebuilt level: amber knocked loose by a bump shrinks away, so it is plain that it can't be had)
+    for (let k = shrinking.length - 1; k >= 0; k--) {
+      const i = shrinking[k];
+      knocked[i] = Math.min(1, knocked[i] + dt / 0.22);
+      if (knocked[i] >= 1) shrinking.splice(k, 1);
       if (i >= shownFrom && i < shownTo) putAmber(i);
     }
 
@@ -1797,19 +1938,19 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     if (sound.ahead > 0.3 && !st.fanOn && !st.bump) {
       for (let i = 0; i < AMBER.length; i++) {
         const a = AMBER[i];
-        if (collected[i] || rung[i] || fly[i] > 0 || a.s < st.s - 0.6) continue;
+        if (collected[i] || rung[i] || fly[i] > 0 || knocked[i] > 0 || a.s < st.s - 0.6) continue;
         if (a.s > st.s + sound.ahead + 0.55) break;
         // (the high ones are only had in the air)
         const coming = a.lane === st.lane && (a.lift < 0.9 || st.y > 0.04);
         if (!coming && !(onForm && single[i])) continue;
         rung[i] = 1;
-        sound.amber(a.s, a.lift);
+        ring(a);
       }
     }
 
     // amber
     for (let i = 0; i < AMBER.length; i++) {
-      if (collected[i] || fly[i] > 0) continue;
+      if (collected[i] || fly[i] > 0 || knocked[i] > 0) continue;
       const a = AMBER[i];
       if (a.s < st.s - 0.6 && rung[i] !== 2) {
         rung[i] = 2;
@@ -1821,7 +1962,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         collected[i] = true;
         if (i >= shownFrom && i < shownTo) putAmber(i);
         st.amber++;
-        if (rung[i] !== 1) sound.amber(a.s, a.lift);
+        if (rung[i] !== 1) ring(a);
         onForm = true;
         hud.setAmber(st.amber);
       }
@@ -1834,7 +1975,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     // (the chase's music is tied to the ground: it goes as fast as the runner really is, and stops when it does)
     sound.drive(st.s, dt > 0 ? (st.s - sBefore) / dt : 0);
     const closing = 0.13 + 0.47 * smoothstep(START_LEAD, MAX_LEAD, st.gap);
-    if (!st.bump && st.sideT <= 0 && st.wadeT <= 0 && st.introT < 0) st.gap = Math.max(MIN_LEAD, st.gap - closing * dt);
+    if (!st.bump && st.sideT <= 0 && st.wadeT <= 0 && st.introT < 0 && stunT <= 0) st.gap = Math.max(MIN_LEAD, st.gap - closing * dt);
     st.gap = Math.min(st.gap, MAX_LEAD);
     st.heroV += (st.speed - st.heroV) * (1 - Math.exp(-dt / 0.5));
     // (while the egg is still in the nest the opening moves it: see draw)
@@ -1847,7 +1988,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
       // (It used to stop there and wait, which Drew found "very anticlimactic".)
       const reel = smoothstep(REEL_FROM, PARK_S - FINALE.near - 2, st.s);
       const wantS = Math.min(st.s + THREE.MathUtils.lerp(st.gap + surge, FINALE.near + 0.9, reel), PARK_S);
-      let eggSpeed = THREE.MathUtils.clamp(st.heroV + (wantS - st.eggS) * 1.6, 0, baseSpeed * 1.3 + 0.5);
+      let eggSpeed = THREE.MathUtils.clamp(st.heroV + (wantS - st.eggS) * 1.6, 0, cruising * 1.3 + 0.5);
       if (st.introT >= 0) {
         // fresh off the rim it rolls as the slope lets it, gathering speed, and then it bolts
         const x = st.introT - INTRO.roll;
@@ -1888,7 +2029,8 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
     }
     finds.forEach((f, i) => {
       if (st.found[i]) return;
-      if (Math.abs(f.s - st.s) < 0.6 && Math.abs(st.u - laneU(f.lane, f.s)) < 0.45 && Math.abs(st.y + 0.3 - f.lift) < 0.7) {
+      // (in the rebuilt level the find that hangs over a jump is only had in the air)
+      if (Math.abs(f.s - st.s) < 0.6 && Math.abs(st.u - laneU(f.lane, f.s)) < 0.45 && Math.abs(st.y + 0.3 - f.lift) < 0.7 && (!SONG || f.lift < 0.9 || st.y > 0.2)) {
         st.found[i] = true;
         f.gem.visible = f.glow.visible = false;
         hud.setFinds(st.found);
@@ -2339,6 +2481,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   reset();
   // for testing from the console: read the state, make moves, pause, start over
   Object.assign(window, { rrGame: { st, act, setPaused, reset, obstacles, rows, collected, DEPTH, flora, laneU, FORK, finds: FINDS, CHECKPOINTS, tryAgain, skipIntro, END_S, introCam, endCam, endPose, catchCam, END, FINALE, startDash, scene, camera, sound } });
+  if (SONG) Object.assign((window as unknown as { rrGame: object }).rrGame, { SONG, AMBER, knocked, landed, bumped, result: () => result() });
   if (testing) {
     st.started = true;
     (ui.querySelector('.start-sheet') as HTMLElement).hidden = true;

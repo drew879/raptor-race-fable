@@ -4,8 +4,11 @@
 // Distances are meters along the trail. Lanes are -1 (left), 0, 1 (right).
 
 import { build, EGG } from '../../docs/level-1/course.mjs';
+import { build as buildSong } from '../../docs/level-1/song-course.mjs';
+import songLayout from '../../docs/level-1/song-course.json';
 import { smoothstep } from '../world/noise';
 import type { Segment } from '../world/track';
+import { testOn } from '../app/tests';
 
 export const LANE = 0.68;
 export const DEFAULT_SPEED = 8; // meters per second
@@ -25,9 +28,24 @@ export interface Amber {
   s: number;
   lane: number;
   lift: number; // height above the trail
+  /** The rebuilt level only. The note this piece plays, as it sounds, and whether it rings on to the next. */
+  midi?: number;
+  long?: boolean;
+  /** Its place in a row the fans sweep: 0 left, 1 middle, 2 right. */
+  third?: number;
+  /** The side of the island it is on (-1 left, 1 right), where it belongs to one side only. */
+  side?: number;
 }
 
-const level = build();
+/**
+ * A TEST (the link ?song, or "Test: new level 1" in Settings): level 1 rebuilt on its song
+ * (docs/level-1/song-course.mjs, laid out by the song page Drew and Aidan picked from). Without
+ * it the game runs the level 1 it has always run, from course.mjs, and nothing below or in the
+ * run behaves any differently. It stays a test until Drew has played the new level and says swap.
+ */
+export const SONG_LEVEL = testOn('song');
+const rebuilt = SONG_LEVEL ? buildSong(songLayout) : null;
+const level = rebuilt ?? build();
 /** The layout counts from where the chase begins; the trail itself starts a little before that. */
 const LEAD_IN = 3;
 const at = (s: number) => s + LEAD_IN;
@@ -127,7 +145,35 @@ for (const row of level.rows) {
 OBSTACLES.sort((a, b) => a.s - b.s);
 
 // in trail order: the run draws and collects amber in batches along the trail
-export const AMBER: Amber[] = level.amber.map((a) => ({ s: at(a.s), lane: a.lane, lift: a.lift }));
+export const AMBER: Amber[] = rebuilt
+  ? rebuilt.amber.map((a) => ({ s: at(a.s), lane: a.lane, lift: a.lift, midi: a.midi, long: a.long, third: a.third, side: a.route === 'L' ? -1 : a.route === 'R' ? 1 : 0 }))
+  : level.amber.map((a) => ({ s: at(a.s), lane: a.lane, lift: a.lift }));
+
+/**
+ * The rebuilt level's song, bar by bar, or null for the level as it has always been (where a
+ * sixteenth is a meter everywhere and the band follows the chase). `barS` is where each bar begins
+ * on the trail, with one more entry for where the last one ends; `stride` is the meters to a beat
+ * in each; `parts` the players that come and go who have that bar; `level` how full the band is,
+ * 0 to 3. `pulse` is how loud the synth's short notes are under the recording. `amber` is how many
+ * pieces lie along each side of the island.
+ */
+export const SONG = rebuilt
+  ? {
+      barS: [...rebuilt.song.bars.map((b) => at(b.m)), at(rebuilt.song.end)],
+      stride: rebuilt.song.bars.map((b) => b.stride),
+      parts: rebuilt.song.bars.map((b) => b.parts),
+      level: rebuilt.song.bars.map((b) => b.level),
+      pulse: rebuilt.song.pulse,
+      amber: rebuilt.song.amber,
+    }
+  : null;
+/** Meters to a beat at `s`: 4 everywhere in the level as it has always been. */
+export const strideAt = (s: number): number => {
+  if (!SONG) return 4;
+  let i = SONG.stride.length - 1;
+  while (i > 0 && SONG.barS[i] > s) i--;
+  return SONG.stride[i];
+};
 
 /** The one power-up, "Fan out": the runner spreads its fans and sweeps in amber from every lane. */
 export const POWER = level.power ? { s: at(level.power.s), lane: level.power.lane, reach: level.power.reach } : { s: -100, lane: 0, reach: 0 };

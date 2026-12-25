@@ -2,12 +2,17 @@
 // The installed app can't be given a link, so a switch that is on is written onto the address
 // before the game reads it, and the game sees the same `?clips` and `?end` a test link would carry
 // (docs/cutscenes.md). With every switch off the game is as it was.
+//
+// `song` is level 1 rebuilt on its song (docs/NOTES.md, "Level 1, rebuilt on its song"): the level
+// is laid out as the game's code loads, before anything is written onto the address, so it asks
+// `testOn` and does not read the address itself.
 
 const KEY = 'rr-tests1';
 
 export const TESTS = [
   { name: 'clips', label: 'Test: ending clips' },
   { name: 'end', label: 'Test: jump to end' },
+  { name: 'song', label: 'Test: new level 1' },
 ] as const;
 export type TestName = (typeof TESTS)[number]['name'];
 
