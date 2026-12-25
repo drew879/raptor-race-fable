@@ -3,7 +3,7 @@
 // early or late), each way round the island.
 //
 //   1. Sound off first, so nothing plays aloud:  localStorage['rr-sound1'] = '0'
-//   2. Open  http://localhost:5173/?song&nopause&ending
+//   2. Open  http://localhost:5173/?nopause&ending
 //   3. In the console:
 //        const { play } = await import('/docs/level-1/song-bot.js');
 //        await play({ side: 'L' });                 // clean, left of the island
@@ -32,7 +32,7 @@ export async function robot({ side = 'L', off = 0, idle = false, miss = 0, from 
   const layout = await (await fetch(new URL('./song-course.json', import.meta.url))).json();
   const g = window.rrGame;
   const rr = window.rr;
-  if (!g || !g.SONG) throw new Error('open the game with ?song&nopause first');
+  if (!g || !g.SONG) throw new Error('open the game with ?nopause first (and without ?old)');
   const st = g.st;
   const LEAD = 3; // the trail starts 3 m before the chase does
   rr.renderer.setAnimationLoop(null);

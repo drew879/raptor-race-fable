@@ -4,7 +4,7 @@
 // the game's own Sound draws into a buffer that is never sent to a speaker. Then it measures.
 //
 //   1. Sound off, as ever:  localStorage['rr-sound1'] = '0'
-//   2. Open  http://localhost:5173/?song&nopause&ending   (and do not click in the page)
+//   2. Open  http://localhost:5173/?nopause&ending   (and do not click in the page)
 //   3. In the console:
 //        const { render } = await import('/docs/level-1/song-render.js');
 //        const r = await render({ side: 'L' });

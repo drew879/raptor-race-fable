@@ -1,3 +1,6 @@
+// THE LEVEL 1 THE GAME HAD UNTIL 2026-12-25. It was swapped for the level rebuilt on its song
+// (song-course.mjs), and is kept behind the link ?old to compare against. What follows is as it was.
+//
 // Level 1, Jehol Forest: the course, as data. This is the plan Drew signs off on.
 // The map page is drawn from it (make-map.mjs), and the game reads it directly (src/game/course.ts),
 // so what was agreed is what gets built.

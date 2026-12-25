@@ -10,7 +10,7 @@
 // A place is given three ways: `n`, sixteenths from the top of the song; `t`, seconds; `m`, meters
 // along the ground from where the chase begins. Lanes are -1 (left), 0, 1 (right). The beats are
 // 4 m apart as far as bar 32 and 5 m apart from bar 33 on, at the same tempo, so meters and beats
-// are not one number here as they are in the level 1 that is in the game today (course.mjs).
+// are not one number here as they were in the level 1 the game had before (course.mjs).
 //
 // What the game does with it (which obstacle stands where, the slopes, the hints) is in
 // song-course.mjs. Nothing is written if a check below fails.

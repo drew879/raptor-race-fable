@@ -2,8 +2,6 @@
 // finds ever picked up, and whether a level's journal page is theirs yet. Everything here has
 // to work when nothing can be kept (a private window), so every read has an answer.
 
-import { testOn } from './tests';
-
 const read = (key: string): string | null => {
   try {
     return localStorage.getItem(key);
@@ -27,15 +25,15 @@ const get = (key: string) => kept.get(key) ?? read(key);
 export const LEVELS = 2;
 
 /**
- * While level 1 rebuilt on its song is being tried (app/tests.ts), its best score is kept apart:
- * the new level has more amber and more obstacles, so a best from it could never be beaten in the
- * level 1 the game still has. Finds and the journal page are the same in both, and are shared.
+ * While level 1 rebuilt on its song was being tried behind a test, its best score was kept apart
+ * (`rr-best-1-song`). Now that it is level 1, a best made in the test counts, and so does one from
+ * the level as it was: the best is the larger of the two.
  */
-const bestKey = (level: number) => (level === 1 && testOn('song') ? 'rr-best-1-song' : `rr-best-${level}`);
+const tried = (level: number) => (level === 1 ? Number(get('rr-best-1-song')) || 0 : 0);
 
 export const progress = {
-  best: (level: number) => Number(get(bestKey(level))) || 0,
-  setBest: (level: number, score: number) => write(bestKey(level), String(Math.round(score))),
+  best: (level: number) => Math.max(Number(get(`rr-best-${level}`)) || 0, tried(level)),
+  setBest: (level: number, score: number) => write(`rr-best-${level}`, String(Math.round(score))),
   /** Which of a level's three hidden finds have ever been picked up. */
   finds: (level: number): boolean[] => {
     const bits = get(`rr-finds-${level}`) ?? '';

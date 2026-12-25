@@ -1,5 +1,7 @@
-// Level 1, Jehol Forest: the course the game runs. It is read from the layout Drew signed off
-// (docs/level-1/course.mjs, which also draws the course map), so the two can't drift apart.
+// Level 1, Jehol Forest: the course the game runs. It is read from the layout Drew signed off,
+// so the two can't drift apart: since 2026-12-25 that is the level rebuilt on its song
+// (docs/level-1/song-course.mjs and song-course.json). The level as it was before that
+// (docs/level-1/course.mjs, which also draws the old course map) is still here behind ?old.
 //
 // Distances are meters along the trail. Lanes are -1 (left), 0, 1 (right).
 
@@ -8,7 +10,6 @@ import { build as buildSong } from '../../docs/level-1/song-course.mjs';
 import songLayout from '../../docs/level-1/song-course.json';
 import { smoothstep } from '../world/noise';
 import type { Segment } from '../world/track';
-import { testOn } from '../app/tests';
 
 export const LANE = 0.68;
 export const DEFAULT_SPEED = 8; // meters per second
@@ -38,12 +39,13 @@ export interface Amber {
 }
 
 /**
- * A TEST (the link ?song, or "Test: new level 1" in Settings): level 1 rebuilt on its song
- * (docs/level-1/song-course.mjs, laid out by the song page Drew and Aidan picked from). Without
- * it the game runs the level 1 it has always run, from course.mjs, and nothing below or in the
- * run behaves any differently. It stays a test until Drew has played the new level and says swap.
+ * Level 1 is the level rebuilt on its song (docs/level-1/song-course.mjs, laid out by the song
+ * page Drew and Aidan picked from). Drew played it behind a test and said "swap, it's already
+ * better" (2026-12-25). The level 1 that was in the game until then is kept for now behind the
+ * link ?old, to compare against: with it, nothing below or in the run behaves any differently
+ * from how it did. Once nobody needs it, it and everything that is only for it can come out.
  */
-export const SONG_LEVEL = testOn('song');
+export const SONG_LEVEL = !new URLSearchParams(location.search).has('old');
 const rebuilt = SONG_LEVEL ? buildSong(songLayout) : null;
 const level = rebuilt ?? build();
 /** The layout counts from where the chase begins; the trail itself starts a little before that. */

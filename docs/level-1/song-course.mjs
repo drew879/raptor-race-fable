@@ -1,6 +1,6 @@
-// Level 1, Jehol Forest, rebuilt on its song (2026-12-25): the course, as data. It stands beside
-// course.mjs, which is the level 1 in the game today, and the game reads this one only on its test
-// link (src/game/course.ts) until Drew has played it and says swap.
+// Level 1, Jehol Forest, rebuilt on its song (2026-12-25): the course, as data, and the level 1
+// the game runs (src/game/course.ts) since Drew played it and said swap. It stands beside
+// course.mjs, the level 1 the game had before, which is still there behind the link ?old.
 //
 // Where every piece of amber, jump, slide and boulder goes is not decided here. That comes from the
 // song page Drew and Aidan picked from (docs/music/level-1/song.html), written down by
