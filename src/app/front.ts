@@ -10,6 +10,7 @@ import { BUILD } from './build';
 import { choiceRows } from './choices';
 import { PAGES } from './journal';
 import { progress } from './progress';
+import { setTest, testOn, TESTS, type TestName } from './tests';
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
 /** The hidden finds. One of them, picked at random, is the loading screen. */
@@ -100,6 +101,7 @@ export function makeFront(parent: HTMLElement): Front {
         <h2>Settings</h2>
         <div class="setting"><span>Sound</span><div class="tabs words sound-tabs"><button>On</button><button>Off</button></div></div>
         <div class="f-choices"></div>
+        ${TESTS.map((t) => `<div class="setting"><span>${t.label}</span><div class="tabs words test-tabs" data-test="${t.name}"><button>On</button><button>Off</button></div></div>`).join('')}
         <button class="big ghost f-close"><span>Back</span></button>
         <small class="f-about">Raptor Race &middot; build ${BUILD}</small>
       </div>
@@ -202,6 +204,18 @@ export function makeFront(parent: HTMLElement): Front {
       hooks?.bell('tap');
     }),
   );
+
+  // test switches (app/tests.ts): the app starts again with the switch as set
+  for (const tabs of root.querySelectorAll<HTMLElement>('.test-tabs')) {
+    const name = tabs.dataset.test as TestName;
+    const on = testOn(name);
+    ([...tabs.children] as HTMLElement[]).forEach((el, i) => {
+      el.classList.toggle('on', (i === 0) === on);
+      press(el, () => {
+        if ((i === 0) !== on) setTest(name, i === 0);
+      });
+    });
+  }
 
   const loaded = (src: string) =>
     new Promise<void>((resolve) => {

@@ -2,6 +2,7 @@ import './style.css';
 import * as THREE from 'three';
 import { runBench } from './app/bench';
 import { startUpdates } from './app/build';
+import { applyTests } from './app/tests';
 import { makeFront, type Front } from './app/front';
 import { makeJournal } from './app/journal';
 import { makeResults, type Results } from './app/results';
@@ -19,6 +20,8 @@ import { Post, SAMPLES } from './render/post';
 import { applyStyle, STYLES } from './render/styles';
 
 startUpdates();
+// (test switches set in Settings go onto the address here, before anything reads it)
+applyTests();
 
 const stage = document.getElementById('stage') as HTMLDivElement;
 const ui = document.getElementById('ui') as HTMLDivElement;
