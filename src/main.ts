@@ -189,6 +189,8 @@ async function start() {
         if (!gobi) {
           const { buildGobi } = await import('./gobi/run');
           gobi = await buildGobi(layer, stage, { sound: run.sound, song, home: front !== null, quality: () => `sharpness ${Math.round(quality.scale * 100)}% · ${draws} draws` });
+          // (in the game itself a whole run ends on the results; a page opened straight on the level keeps its test sheet)
+          if (front) gobi.onResults = (result) => results?.show(result);
           gobi.onHome = () => {
             shown = view;
             layer.hidden = true;
@@ -218,14 +220,24 @@ async function start() {
   if (front) {
     const run = view as RunView;
     const home = front;
-    run.onHome = () => home.showHome();
+    // (going on from level 1's results to level 2, the forest is put away without the home screen coming up)
+    let onward = false;
+    run.onHome = () => {
+      if (!onward) home.showHome();
+    };
     run.sound.setMode('home');
     const journal = makeJournal(document.body, { bell: (kind, up) => run.sound.menu(kind, up) });
-    // the level's end: the results, and from there another go or (there being no second level yet) home
+    // a level's end: the results, and from there another go, the next level, or home after the last
     const page = makeResults(document.body, {
-      again: () => run.play(),
-      next: () => run.home(),
-      page: () => journal.open(),
+      again: (level) => (level === 2 ? gobi?.play() : run.play()),
+      next: (level) => {
+        if (level === 2) return gobi?.home();
+        onward = true;
+        run.home();
+        onward = false;
+        void openGobi?.('play');
+      },
+      page: (level) => journal.open(level),
       bell: (kind, up) => run.sound.menu(kind, up),
     });
     results = page;

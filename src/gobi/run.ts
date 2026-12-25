@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { addReloadGuard } from '../app/build';
 import type { Sound } from '../audio/sound';
 import { listenForMoves, type Move } from '../game/input';
+import type { RunResult } from '../game/run';
 import { RaptorRig, raptorStride, type RaptorState } from '../hero/raptor';
 import { blinkAt } from '../hero/rig';
 import type { Lookdev } from '../lookdev/scene';
@@ -26,7 +27,7 @@ import { barAt, COURSE, END_S, LANE, on, placeAt, sectionAt, sixteenthOf, speedO
 import { makeGobiHud } from './hud';
 import { CANYON_FROM, Desert } from './land';
 import { Moods } from './moods';
-import { Quarry, STANDS, type Ending } from './quarry';
+import { BOLT, Quarry, STANDS, type Ending } from './quarry';
 import { Scenery, Strips } from './scenery';
 import type { Song } from './song';
 
@@ -62,7 +63,11 @@ export interface GobiView extends Lookdev {
   play(section?: number): void;
   /** Take the stage: the light, the controls. `wait` shows a start button (for a page opened straight on this level). */
   enter(wait?: boolean): void;
+  /** Put the level away and go back to the home screen. */
+  home(): void;
   onHome: (() => void) | null;
+  /** Set by the app when it has a results screen: called at the end of a whole run, in place of the test sheet. */
+  onResults: ((run: RunResult) => void) | null;
 }
 export interface GobiHooks {
   sound: Sound;
@@ -84,6 +89,8 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   const [props, desert, heroModel, quarryModel, cousin] = await Promise.all([loadKit(propsUrl), loadKit(gobiUrl), loadSkinned(heroUrl), loadSkinned(quarryUrl), loadSkinned(cousinUrl)]);
   const query = new URLSearchParams(location.search);
   const testing = query.has('nopause');
+  /** The test controls (start from a section, the switches, the copied result): a page opened straight on the level, or ?test. */
+  const test = !hooks.home || query.has('test');
   const bot = query.has('bot');
 
   const scene = new THREE.Scene();
@@ -332,6 +339,8 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     found: [false, false, false],
     stats: COURSE.sections.map(() => ({ got: 0, of: 0, bumps: 0 })),
     hintTo: 0,
+    /** The Protoceratops has bolted, and the player has been told. */
+    chased: false,
     // how it is drawn
     s: placeAt(0) - REACH,
     u: 0,
@@ -364,8 +373,9 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   const keep = { harder: true, quarry: true };
   try {
     const was = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as { harder?: boolean; nudge?: number; quarry?: boolean };
-    keep.harder = was.harder ?? true;
-    keep.quarry = was.quarry ?? true;
+    // (the switches are test controls: the game itself is always the harder middle with the Protoceratops in it)
+    keep.harder = test ? (was.harder ?? true) : true;
+    keep.quarry = test ? (was.quarry ?? true) : true;
     song.nudge = Number(was.nudge) || 0;
   } catch {
     /* nothing kept */
@@ -379,6 +389,7 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
   };
 
   const hud = makeGobiHud(ui, {
+    test,
     sections: COURSE.sections,
     soundOn: () => sound.on,
     onSound: (yes) => {
@@ -442,6 +453,11 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     hud.setAmber(0);
     hud.setFinds(st.found);
     hud.hint(null);
+    if (section === 0 && keep.quarry) {
+      // what the slow start is for
+      hud.hint('Shh! Sneak up on it');
+      st.hintTo = 5;
+    }
     song.play(startBar ? t0 : -0.4); // (a breath before the first drum, so it isn't clipped)
   }
 
@@ -641,6 +657,20 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     const got = sum((s) => s.got);
     const of = sum((s) => s.of);
     const share = of ? got / of : 0;
+    if (view.onResults && !test && st.from === 0) {
+      // a whole run in the game itself: the results screen, scored as level 1 is
+      const obstacles = events.filter((e) => e.type === 'log' || e.type === 'rock' || e.type === 'in').length;
+      view.onResults({
+        number: 2,
+        level: 'Gobi Desert',
+        note: st.ending === 'caught' ? 'The pounce lands!' : 'It got away! Catch more amber next time.',
+        amber: got,
+        finds: [...st.found],
+        obstacles,
+        cleared: Math.max(0, obstacles - sum((s) => s.bumps)),
+      });
+      return;
+    }
     hud.finish({
       title: share >= 0.9 ? 'The pounce lands!' : share >= 0.6 ? 'Close on its tail' : 'It got away',
       lines: COURSE.sections.map((s, i) => ({ name: s.name, ...st.stats[i] })).filter((l) => l.of > 0),
@@ -716,8 +746,14 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     st.puff = Math.max(0, st.puff - dt);
     st.spark *= Math.exp(-dt / 0.09);
     if (pounced && st.next >= events.length && st.shake === 0 && st.speed > 6) st.shake = 0.3;
-    hud.where(pounced ? 'The pounce' : `${sectionAt(bar).name} · ${speedOf(bar).toFixed(1)}`);
-    if (t > COURSE.seconds + 2.4 && !st.done) finish();
+    if (test) hud.where(pounced ? 'The pounce' : `${sectionAt(bar).name} · ${speedOf(bar).toFixed(1)}`);
+    // (a pounce that lands is looked at a little longer)
+    if (t > COURSE.seconds + (st.ending === 'caught' ? 3.4 : 2.4) && !st.done) finish();
+    if (keep.quarry && !st.chased && t > BOLT - 0.1 && st.from === 0) {
+      st.chased = true;
+      hud.hint('It saw you. Chase it!');
+      st.hintTo = t + 2.2;
+    }
   }
 
   const up = new THREE.Vector3(0, 1, 0);
@@ -826,6 +862,8 @@ export async function buildGobi(ui: HTMLElement, stage: HTMLElement, hooks: Gobi
     scene,
     camera,
     onHome: null,
+    onResults: null,
+    home: leave,
     play,
     enter(wait = false) {
       active = true;

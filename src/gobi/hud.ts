@@ -1,11 +1,16 @@
-// Level 2's on-screen controls while it is rough: the count, the finds, pause, and the sheets
-// that start it, stop it and say how it went. The same look as level 1's (src/game/hud.ts), with
-// a row of sections to start from, so one part can be played again and again.
+// Level 2's on-screen controls: the count, the finds, pause, and the pause sheet. The same look as
+// level 1's (src/game/hud.ts). In the game itself a run ends on the results screen.
+//
+// For testing (`test`: a page opened straight on the level, or ?test) there is more: a row of
+// sections to start from, so one part can be played again and again, the switches for the
+// middle's layout and the Protoceratops, the sound's timing, and an end sheet with a result to copy.
 
 import { BUILD } from '../app/build';
 import { currentFps, fitLine, isStandalone, lateFrames } from '../app/viewport';
 
 export interface GobiHudHooks {
+  /** Show the test controls. */
+  test: boolean;
   sections: { name: string }[];
   soundOn(): boolean;
   onSound(on: boolean): void;
@@ -64,7 +69,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
     <div class="hint" hidden></div>
     <div class="sheet g-wait" hidden>
       <h2>Gobi Desert</h2>
-      <p>A rough test run</p>
+      <p>Velociraptor on the hunt</p>
       <button class="big" data-from="0">Run!</button>
     </div>
     <div class="sheet g-pause" hidden>
@@ -72,14 +77,14 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       <button class="big g-resume">Keep running</button>
       <button class="big ghost" data-from="0">Start over</button>
       <button class="big ghost g-home">Home</button>
-      <p class="g-label">Start from</p>
-      <div class="g-sections">${chips}</div>
+      <p class="g-label g-test">Start from</p>
+      <div class="g-sections g-test">${chips}</div>
       <div class="setting"><span>Sound</span><div class="tabs words g-sound"><button>On</button><button>Off</button></div></div>
-      <div class="setting"><span>Middle, next start</span><div class="tabs words g-middle"><button>Harder</button><button>As it was</button></div></div>
-      <div class="setting"><span>Protoceratops</span><div class="tabs words g-quarry"><button>On</button><button>Off</button></div></div>
-      <p class="g-label g-late"></p>
-      <div class="g-sections"><button data-nudge="10">Guitar sounds late</button><button data-nudge="-10">Guitar sounds early</button></div>
-      <small class="g-about"></small>
+      <div class="setting g-test"><span>Middle, next start</span><div class="tabs words g-middle"><button>Harder</button><button>As it was</button></div></div>
+      <div class="setting g-test"><span>Protoceratops</span><div class="tabs words g-quarry"><button>On</button><button>Off</button></div></div>
+      <p class="g-label g-late g-test"></p>
+      <div class="g-sections g-test"><button data-nudge="10">Guitar sounds late</button><button data-nudge="-10">Guitar sounds early</button></div>
+      <small class="g-about g-test"></small>
     </div>
     <div class="sheet g-end" hidden>
       <h2></h2>
@@ -98,6 +103,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       fn();
     });
   const sheets = { wait: q('.g-wait'), pause: q('.g-pause'), end: q('.g-end') };
+  if (!hooks.test) for (const el of root.querySelectorAll<HTMLElement>('.g-test')) el.style.display = 'none';
   let from = 0;
   let copyText = '';
   press(q('.pause'), hooks.onPause);
@@ -180,7 +186,7 @@ export function makeGobiHud(root: HTMLElement, hooks: GobiHudHooks): GobiHud {
       markMiddle();
       markQuarry();
       markNudge();
-      q('.g-about').textContent = `Level 2, rough · build ${BUILD} · ${currentFps().toFixed(0)} fps · ${isStandalone() ? 'Home Screen' : 'browser'}${hooks.quality ? ` · ${hooks.quality()}` : ''}\n${lateFrames()}\n${fitLine()}`;
+      q('.g-about').textContent = `Level 2 · build ${BUILD} · ${currentFps().toFixed(0)} fps · ${isStandalone() ? 'Home Screen' : 'browser'}${hooks.quality ? ` · ${hooks.quality()}` : ''}\n${lateFrames()}\n${fitLine()}`;
     },
     finish(t) {
       sheets.end.hidden = !t;

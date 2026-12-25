@@ -200,3 +200,47 @@ Repaint the first image with one correction and keep everything else exactly the
 ```
 
 (The second prompt as sent also asked for the notes to be moved up the page and the big drawing's claws lifted; the model ignored both.)
+
+## Gobi Desert: finds, results sketch and teaser (painted 2026-12-25)
+
+Each sent with one of Drew's level 1 pictures as the style. 3:2 (the teaser 16:9), 2K, transparent background.
+
+Finds, with `art/finds/baby-bird.png` attached. The last sentence of point 2 is what changes:
+
+```text
+Using the attached image as the style reference, paint one new object in exactly the same style: a single rough, lumpy, uneven nugget with its own irregular shape, with a bright glowing turquoise interior that has soft painted facets, and a fine dark ink drawing inside it. It floats alone on a fully transparent background, with nothing else in the picture. Same turquoise, same fine ink line, same painted look as the reference.
+
+Change two things from the reference:
+1. The thin rough rim around the nugget is rust-red and orange desert sandstone, not gold amber.
+2. The ink drawing inside is a round nest seen from above, crowded with about fifteen tiny baby Protoceratops huddled close together, most of them facing the same way. Each baby is a small, plump, four-legged dinosaur with a big head, a parrot-like beak and a short little frill at the back of its head, and no horns.
+
+No text, no letters, no shadow, no background. Never a circle and never a cut gem: an uneven natural lump.
+```
+
+The other two drawings: "a feathered, bird-like dinosaur sitting on its nest like a hen: an oviraptorid, with a short deep head, a toothless beak and a small rounded crest, a long neck, and feathered arms spread wide and curved around a ring of long, narrow oval eggs that it is sitting in the middle of. Its legs are folded under it. Seen from a little above." and "a clutch of fossil dinosaur eggs: about eight long, narrow oval eggs, each shaped like a stretched loaf, lying in a ring with their narrow ends pointing to the middle, half buried in sand. A couple of the eggs are cracked. No animal, only the eggs."
+
+Results sketch, with `art/results/chick.png` (style) and `art/home/home-background.png` (the animal):
+
+```text
+Paint a small ink-and-watercolor study in exactly the style of the first image: the same fine brown ink line, the same soft watercolor washes with paper grain showing, the same level of detail, floating alone on a fully transparent background.
+
+Subject: a Velociraptor in the middle of a pounce, seen from the side, leaping from left to right. Its feathered wings are thrown up and wide behind it, both feet are swung forward with the toes spread and the big curved claws out in front, the long stiff feathered tail is straight out behind, and the head is low and aimed forward with the mouth just open. Lean, turkey-sized and fully feathered like a bird of prey. Its colors and feather pattern come from the second image: cream and sandy tan with rust-brown bands, a dark stripe through an amber eye, a bare snout.
+
+Under it, where the first image has a sprig of fern, a small puff of kicked-up sand and one tuft of dry desert grass.
+
+Nothing else: no ground line across the picture, no sky, no prey animal, no text, no border, no shadow. No scaly movie-raptor skin.
+```
+
+Teaser, with `art/results/next-gobi.png`. The first try filled the corner the words need; it was sent back with "the whole upper left part of the scrap, about the left half of its width and the top half of its height, must be completely empty paper", which worked:
+
+```text
+Using the attached image as the style reference, paint the same kind of object: one torn scrap of warm cream sketch paper with a ragged edge, held by two strips of yellowed tape at its top corners, floating on a fully transparent background. Same paper, same tape, same shape and proportions as the reference.
+
+On this scrap is a drawing the artist has only just begun. It is almost all loose grey pencil: light construction circles and ovals, searching outlines, a few firmer lines, and no finished parts. The only color is one first pale wash of sandy ochre under the feet.
+
+What is sketched: three feathered raptor dinosaurs of very different sizes, in side view, all running to the left. At the back, a huge one, so big that its back and tail run off the right edge of the paper. In the middle, a medium one, wolf-sized. In front and above them, a tiny crow-sized one with four feathered wings, gliding. They are rough outlines only, not yet filled in.
+
+Keep the upper left third of the scrap as empty paper.
+
+No text, no letters, no numbers, no labels, no shadow under the scrap, no background.
+```

@@ -43,7 +43,11 @@ export interface RunHooks {
 
 /** How a finished run went: what the results screen shows and scores. */
 export interface RunResult {
+  /** Which level, counted from 1 (level 1 if left out), and its name. */
+  number?: number;
   level: string;
+  /** A line under the name, for how the level ended (level 2's pounce). */
+  note?: string;
   amber: number;
   /** Which of the hidden finds were picked up, in order. */
   finds: boolean[];

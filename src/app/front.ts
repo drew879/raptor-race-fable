@@ -8,6 +8,7 @@ import '@fontsource/bebas-neue/400.css';
 import type { Choice } from '../audio/sound';
 import { BUILD } from './build';
 import { choiceRows } from './choices';
+import { progress } from './progress';
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
 /** The hidden finds. One of them, picked at random, is the loading screen. */
@@ -67,7 +68,7 @@ export function makeFront(parent: HTMLElement): Front {
           <b>1</b><span><strong>Jehol Forest</strong><small>Caudipteryx and the runaway egg</small></span><i>Play</i>
         </button>
         <button class="f-level" data-level="2">
-          <b>2</b><span><strong>Gobi Desert</strong><small>A rough test run</small></span><i>Try it</i>
+          <b>2</b><span><strong>Gobi Desert</strong><small></small></span><i></i>
         </button>
         <button class="big ghost f-close">Back</button>
       </div>
@@ -121,8 +122,26 @@ export function makeFront(parent: HTMLElement): Front {
     up = false;
     hooks?.play(which);
   };
-  press(q('.f-play'), () => play(1));
-  for (const el of root.querySelectorAll<HTMLElement>('[data-level]')) press(el, () => play(Number(el.dataset.level)));
+  // PLAY is the newest level that is open; the others are in the list
+  press(q('.f-play'), () => play(progress.newest()));
+  const levels = [...root.querySelectorAll<HTMLElement>('[data-level]')];
+  /** A level opens when the one before it has been finished: say so on its row. */
+  const markLevels = () => {
+    for (const el of levels) {
+      const level = Number(el.dataset.level);
+      if (level === 1) continue;
+      const open = progress.open(level);
+      el.classList.toggle('locked', !open);
+      el.querySelector('small')!.textContent = open ? 'Velociraptor on the hunt' : 'Finish Jehol Forest to open it';
+      el.querySelector('i')!.textContent = open ? 'Play' : 'Locked';
+    }
+  };
+  markLevels();
+  for (const el of levels)
+    press(el, () => {
+      if (el.classList.contains('locked')) return hooks?.bell('back');
+      play(Number(el.dataset.level));
+    });
   press(q('.f-journal'), () => {
     hooks?.bell('tap');
     hooks?.journal();
@@ -130,6 +149,7 @@ export function makeFront(parent: HTMLElement): Front {
   for (const [button, sheet] of [['.f-levels', sheets[0]], ['.f-gear', sheets[1]]] as const) {
     press(q(button), () => {
       hooks?.bell('tap');
+      markLevels();
       open(sheet);
     });
   }

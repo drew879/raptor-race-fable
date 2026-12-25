@@ -7,23 +7,29 @@
 // and the "x 10" small and faint; the score comes last, as their sum, and counts up as they
 // land. Nothing is ever taken away: a bump just means one obstacle fewer cleared.
 //
-// This belongs to the whole game. What is Jehol Forest's own arrives in `show()`.
+// This belongs to the whole game. What is a level's own is in `LEVEL` below and in what `show()` is given.
 
 import type { RunResult } from '../game/run';
+import { PAGES } from './journal';
 import { progress } from './progress';
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
-/** The hidden finds' pictures, in the order the level numbers them. */
-const FINDS = ['find-feathered-tail.webp', 'find-spider-web.webp', 'find-baby-bird.webp'];
+/** What each level puts on the page: its sketch, its page in the journal, and what comes after it. */
+const LEVEL: Record<number, { sketch: string; thumb: string; next: { art: string; name: string; where: string; soon: boolean } }> = {
+  1: { sketch: 'results-chick.webp', thumb: 'journal-jehol-thumb.webp', next: { art: 'results-next-gobi.webp', name: 'Velociraptor', where: 'in the Gobi Desert', soon: false } },
+  2: { sketch: 'results-pounce.webp', thumb: 'journal-gobi-thumb.webp', next: { art: 'results-next-more.webp', name: 'More raptors', where: 'coming soon', soon: true } },
+};
 /** What each thing is worth. */
 export const WORTH = { amber: 10, find: 250, cleared: 25 };
 const num = (n: number) => Math.round(n).toLocaleString('en-US');
 
 export interface ResultsHooks {
-  again(): void;
-  next(): void;
+  /** Each is told which level the results are for, counted from 1. */
+  again(level: number): void;
+  /** On from here: the next level, or home after the last one there is. */
+  next(level: number): void;
   /** Open the journal at the page this level earned. */
-  page(): void;
+  page(level: number): void;
   /** A bell. `up` raises a tap's note a step or two, so three in a row climb. */
   bell(kind: 'tap' | 'go' | 'back', up?: number): void;
 }
@@ -41,8 +47,8 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
     <img class="r-page" src="${art('results-page.webp')}" alt="">
     <div class="r-body">
       <header class="r-top r-in">
-        <div class="r-name"><small>Level 1</small><h1></h1></div>
-        <img class="r-chick" src="${art('results-chick.webp')}" alt="">
+        <div class="r-name"><small></small><h1></h1><em class="r-note"></em></div>
+        <img class="r-chick" alt="">
       </header>
       <section class="r-panel r-in">
         <div class="r-row" data-row="amber">
@@ -50,22 +56,21 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
           <b class="r-earned"></b><i class="r-times">&times; ${WORTH.amber}</i><b class="r-worth"></b>
         </div>
         <div class="r-row" data-row="finds">
-          <span class="r-finds" aria-label="Hidden finds">${FINDS.map((f, i) => `<img src="${art(f)}" alt="" style="--i:${i}">`).join('')}</span>
+          <span class="r-finds" aria-label="Hidden finds">${[0, 1, 2].map((i) => `<img alt="" style="--i:${i}">`).join('')}</span>
           <i class="r-times">&times; ${WORTH.find}</i><b class="r-worth"></b>
         </div>
         <div class="r-row" data-row="cleared">
           <img class="r-icon" src="${art('results-log.webp')}" alt="Obstacles cleared">
           <b class="r-earned"></b><i class="r-times">&times; ${WORTH.cleared}</i><b class="r-worth"></b>
-          <span class="r-stamp">Clean run!</span>
         </div>
-        <div class="r-total"><span>Score</span><b></b></div>
+        <div class="r-total"><span>Score</span><i class="r-stamp">Clean run!</i><b></b></div>
         <small class="r-best"></small>
       </section>
       <div class="r-lower">
-        <div class="r-new r-in"><span>New page!</span><div class="r-card"><img src="${art('journal-jehol-thumb.webp')}" alt=""></div></div>
+        <div class="r-new r-in"><span>New page!</span><div class="r-card"><img alt=""></div></div>
         <div class="r-next r-in">
-          <img src="${art('results-next-gobi.webp')}" alt="">
-          <div class="r-next-text"><small>Next</small><b>Velociraptor</b><span>in the Gobi Desert</span><em>Coming soon</em></div>
+          <img alt="">
+          <div class="r-next-text"><small>Next</small><b></b><span></span></div>
         </div>
       </div>
       <div class="r-buttons r-in">
@@ -75,6 +80,10 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
     </div>`;
   parent.appendChild(root);
 
+  // every level's pictures are fetched now, so that none of them arrives after its screen has
+  for (const own of Object.values(LEVEL)) for (const name of [own.sketch, own.thumb, own.next.art]) new Image().src = art(name);
+  for (const page of PAGES) for (const find of page.finds) new Image().src = art(find.art);
+
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
   const rows = [...root.querySelectorAll<HTMLElement>('.r-row')];
   const total = q('.r-total b');
@@ -82,6 +91,7 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
   let timers: number[] = [];
   let frame = 0;
   let finish: (() => void) | null = null;
+  let level = 1;
 
   const press = (el: HTMLElement, fn: () => void) => {
     el.addEventListener('pointerdown', (e) => {
@@ -100,15 +110,15 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
   };
   press(q('.r-again'), () => {
     hooks.bell('go');
-    leave(hooks.again);
+    leave(() => hooks.again(level));
   });
   press(q('.r-next-button'), () => {
     hooks.bell('back');
-    leave(hooks.next);
+    leave(() => hooks.next(level));
   });
   press(q('.r-card'), () => {
     hooks.bell('tap');
-    hooks.page();
+    hooks.page(level);
   });
   // a tap anywhere else while the rows are still landing puts everything in place at once
   root.addEventListener('pointerdown', () => finish?.());
@@ -122,15 +132,31 @@ export function makeResults(parent: HTMLElement, hooks: ResultsHooks): Results {
       const worth = [run.amber * WORTH.amber, found * WORTH.find, run.cleared * WORTH.cleared];
       const score = worth[0] + worth[1] + worth[2];
       const clean = run.cleared >= run.obstacles;
-      const best = progress.best(1);
-      if (score > best) progress.setBest(1, score);
+      level = run.number ?? 1;
+      const own = LEVEL[level] ?? LEVEL[1];
+      const best = progress.best(level);
+      if (score > best) progress.setBest(level, score);
       // the page is earned by finishing, and the finds stay found
-      const firstTime = !progress.page(1);
-      progress.earnPage(1);
-      progress.addFinds(1, run.finds);
+      const firstTime = !progress.page(level);
+      progress.earnPage(level);
+      progress.addFinds(level, run.finds);
       q('.r-new span').textContent = firstTime ? 'New page!' : 'Your page';
 
+      // what is this level's own
+      q('.r-name small').textContent = `Level ${level}`;
       q('.r-name h1').textContent = run.level;
+      q('.r-note').textContent = run.note ?? '';
+      q('.r-note').hidden = !run.note;
+      q<HTMLImageElement>('.r-chick').src = art(own.sketch);
+      q<HTMLImageElement>('.r-card img').src = art(own.thumb);
+      const finds = PAGES.find((p) => p.level === level)?.finds ?? [];
+      [...q('.r-finds').children].forEach((el, i) => ((el as HTMLImageElement).src = art(finds[i]?.art ?? '')));
+      q<HTMLImageElement>('.r-next > img').src = art(own.next.art);
+      q('.r-next-text b').textContent = own.next.name;
+      q('.r-next-text span').textContent = own.next.where;
+      q('.r-next').classList.toggle('soon', own.next.soon);
+      q('.r-next-button span').textContent = own.next.soon ? 'Home' : 'Next';
+
       rows[0].querySelector('.r-earned')!.textContent = num(run.amber);
       rows[2].querySelector('.r-earned')!.textContent = num(run.cleared);
       [...q('.r-finds').children].forEach((el, i) => el.classList.toggle('missing', !run.finds[i]));
