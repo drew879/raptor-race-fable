@@ -1195,9 +1195,21 @@ export class Sound {
    * Two saws a few cents apart for each of two players an octave apart, the wood of the instrument,
    * the hair catching as the note starts, and the left hand's shake once it has settled.
    */
-  private bowedDip(ctx: BaseAudioContext, t: number) {
-    const g = this.onGrid();
-    const midi = barAt(g ? g[1] - 1 : 0).root + 12;
+  private bowedDip(ctx: BaseAudioContext, t: number, at?: number) {
+    let midi: number;
+    if (at !== undefined) {
+      // The slide is for a trunk whose swipe falls on a beat, `at` meters along the trail. The note is
+      // that beat's: it waits for the beat when the swipe comes early, and it is the bass note of the
+      // bar the beat is in. (Played the moment of the swipe, an early swipe put it off the beat, and
+      // one made just before a bar line played the bass note of the chord that was ending. Drew heard
+      // both, at the slide after the hollow log and at the second of two slides left of the island.)
+      const [when, n] = this.placed(ctx, at, 0.4);
+      t = Math.max(t, when);
+      midi = barAt(n).root + 12;
+    } else {
+      const g = this.onGrid();
+      midi = barAt(g ? g[1] - 1 : 0).root + 12;
+    }
     const o = { len: 0.46, release: 0.2, attack: 0.055, cut: 1900, vol: 0.055, upper: 0.35, scrape: 0.3 };
     // where the pitch goes while it sounds: [seconds in, semitones off], eased from point to point
     const path = [[0, 0], [0.05, 0], [0.27, -3], [0.5, 0]];
@@ -1333,11 +1345,11 @@ export class Sound {
     this.hiss(c[0], { t: c[1], len: 0.07, vol: 0.2, cut: 240, q: 0.8, attack: 0.008 });
   }
 
-  /** A slide: a skid, grinding down. */
-  slide() {
+  /** A slide: a skid, grinding down. (With a score, a bowed note: `at` is where the swipe for the trunk it is for falls, if it is for one.) */
+  slide(at?: number) {
     const c = this.now();
     if (!c) return;
-    if (this.score) return this.bowedDip(c[0], c[1]);
+    if (this.score) return this.bowedDip(c[0], c[1], at);
     // the long scrape, falling in pitch, with a rough edge of short bursts over it
     this.hiss(c[0], { t: c[1], len: 0.55, vol: 0.3, cut: 1500, cutTo: 380, q: 1.6, attack: 0.02 });
     for (let i = 0; i < 7; i++) this.hiss(c[0], { t: c[1] + i * 0.055, len: 0.04, vol: 0.14 * (1 - i / 9), cut: 3200 - i * 260, q: 2.5 });

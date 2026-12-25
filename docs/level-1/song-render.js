@@ -18,7 +18,7 @@ import { robot } from './song-bot.js';
 
 const RATE = 44100;
 
-export async function render({ side = 'L', miss = 0, seconds = 85, mute = [], synth = false, keep = false } = {}) {
+export async function render({ side = 'L', miss = 0, off = 0, seconds = 85, mute = [], synth = false, keep = false } = {}) {
   const g = window.rrGame;
   const sound = g.sound;
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
@@ -62,10 +62,11 @@ export async function render({ side = 'L', miss = 0, seconds = 85, mute = [], sy
   tap('landing', (at) => { tag = { at, list: log.lands }; return () => { tag = null; }; }, mute.includes('landing'));
   tap('chime', (c, t) => { if (tag && tag.list === log.pieces && tag.t === undefined) { tag.t = t; tag.list.push(tag); } });
   tap('bow', (c, o) => { if (tag && tag.list === log.lands && tag.t === undefined) { tag.t = o.t; tag.list.push(tag); } });
-  tap('bowedDip', (c, t) => { log.slides.push({ t, s: g.st.s }); }, mute.includes('slide'));
+  tap('bowedDip', (c, t, at) => { tag = { at, asked: t, midi: null, list: log.slides }; return () => { tag = null; }; }, mute.includes('slide'));
+  tap('hiss', (c, o) => { if (tag && tag.list === log.slides && tag.t === undefined) { tag.t = o.t; tag.s = g.st.s; tag.list.push(tag); } });
   tap('bump', () => { log.bumps++; });
 
-  const bot = await robot({ side, miss });
+  const bot = await robot({ side, miss, off });
   const frames = Math.floor((seconds - 0.5) * 60);
   for (let k = 1; k <= frames; k++) {
     ctx.suspend(k / 60).then(() => {
@@ -76,7 +77,7 @@ export async function render({ side = 'L', miss = 0, seconds = 85, mute = [], sy
     });
   }
   const buffer = await ctx.startRendering();
-  for (const name of ['step', 'tapeStop', 'piece', 'landing', 'chime', 'bow', 'bowedDip', 'bump']) delete sound[name];
+  for (const name of ['step', 'tapeStop', 'piece', 'landing', 'chime', 'bow', 'bowedDip', 'hiss', 'bump']) delete sound[name];
   Object.assign(sound, was);
   sound.mode = 'quiet';
 
@@ -130,6 +131,8 @@ export async function render({ side = 'L', miss = 0, seconds = 85, mute = [], sy
     tempo: { sixteenths: gaps.length, mean: +(mean * 1000).toFixed(2), shortest: +(Math.min(...gaps) * 1000).toFixed(1), longest: +(Math.max(...gaps) * 1000).toFixed(1), tapeRestarts: log.restarts },
     notesOffTheirSixteenthMs: spread(offs(log.pieces)),
     landingsOffTheirBeatMs: spread(offs(log.lands)),
+    slidesOffTheirBeatMs: spread(offs(log.slides.filter((p) => p.at !== undefined))),
+    slidesForNoTrunk: log.slides.filter((p) => p.at === undefined).length,
     landings: log.lands.length,
     slides: log.slides.length,
     bandWrongIn: wrong,

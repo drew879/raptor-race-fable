@@ -739,6 +739,19 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
   let steppedT = 0;
   /** Seconds left of a bump, in which the runner gains nothing on the egg. */
   let stunT = 0;
+  /**
+   * A slide's bowed note belongs to the trunk it is for: this is where the swipe for that trunk
+   * falls, if the runner is near one (up to a third of a second early, or a little late).
+   */
+  const slideFor = (): number | undefined => {
+    if (!SONG) return undefined;
+    for (const row of rows) {
+      if (!slides(row.kind) || (row.branch && Math.sign(st.u) !== row.branch)) continue;
+      const beat = row.kind === 'hollow' ? row.s - 4 : row.s - strideAt(row.s) / 2;
+      if (beat > st.s - 2.5 && beat < st.s + 0.35 * Math.max(st.speed, 4)) return beat;
+    }
+    return undefined;
+  };
   /** A piece of amber's sound: the note written for it where it has one, and the level's own bells where it has not. */
   const ring = (a: Amber, third = -1) => {
     if (a.midi !== undefined) sound.piece(a.s, a.midi, a.long === true);
@@ -1081,7 +1094,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         st.queuedT = 0.5;
       } else {
         st.slideT = SLIDE_TIME;
-        sound.slide();
+        sound.slide(slideFor());
       }
     }
   }
@@ -1802,7 +1815,7 @@ export async function buildRun(ui: HTMLElement, stage: HTMLElement, hooks: RunHo
         st.vy = 0;
         if (st.queued === 'down' && st.queuedT > 0) {
           st.slideT = SLIDE_TIME;
-          if (SONG) sound.slide(); // (the slide's note is part of the music now, so one asked for in the air has it too)
+          if (SONG) sound.slide(slideFor()); // (the slide's note is part of the music now, so one asked for in the air has it too)
         }
         if (st.queued === 'up' && st.queuedT > 0) {
           st.vy = JUMP_V;
