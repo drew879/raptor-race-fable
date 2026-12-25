@@ -85,14 +85,14 @@ export function makeHud(root: HTMLElement, hooks: HudHooks): Hud {
       <button class="big resume"><span>Keep running</span></button>
       <button class="big ghost restart"><span>Start over</span></button>
       <button class="big ghost go-home"><span>Home</span></button>
-      <div class="setting look-row"><span>Look</span><div class="tabs"></div></div>
-      <div class="setting"><span>Speed</span>
+      <div class="setting look-row test-only"><span>Look</span><div class="tabs"></div></div>
+      <div class="setting test-only"><span>Speed</span>
         <div class="stepper"><button class="slower" aria-label="Slower">&minus;</button><b class="speed"></b><button class="faster" aria-label="Faster">+</button></div>
       </div>
-      <div class="setting"><span>Egg</span><div class="tabs words egg-tabs"></div></div>
+      <div class="setting test-only"><span>Egg</span><div class="tabs words egg-tabs"></div></div>
       <div class="setting"><span>Sound</span><div class="tabs words sound-tabs"></div></div>
-      <div class="links"><a class="link" href="?mode=close">Close-up</a><a class="link" href="?mode=bench">Speed test</a></div>
-      <small class="about">Rough test run &middot; build ${BUILD}</small>
+      <div class="links test-only"><a class="link" href="?mode=close">Close-up</a><a class="link" href="?mode=bench">Speed test</a></div>
+      <small class="about test-only">Rough test run &middot; build ${BUILD}</small>
     </div>
     <div class="sheet start-sheet low">
       <h2>Raptor Race</h2>
@@ -121,6 +121,11 @@ export function makeHud(root: HTMLElement, hooks: HudHooks): Hud {
   const tabs = q<HTMLElement>('.pause-sheet .tabs');
   // with one look there is nothing to pick
   q<HTMLElement>('.look-row').hidden = hooks.styles.length < 2;
+  // In the game the pause sheet is the same on every level: keep running, start over, home, sound.
+  // The dials for trying things out (and the lines for reporting back) are for test runs: the
+  // links that go straight in, or the game's own address with ?test, as on level 2.
+  const test = !hooks.onHome || new URLSearchParams(location.search).has('test');
+  if (!test) for (const el of root.querySelectorAll<HTMLElement>('.test-only')) el.style.display = 'none';
   let speed = hooks.speed;
 
   const press = (el: HTMLElement, fn: () => void) => {
@@ -241,7 +246,7 @@ export function makeHud(root: HTMLElement, hooks: HudHooks): Hud {
     },
     setPaused(paused) {
       pauseSheet.hidden = !paused;
-      if (paused) {
+      if (paused && test) {
         // handy when reporting back from the phone: which build, how smooth, and how it was opened
         q<HTMLElement>('.about').textContent =
           `Rough test run · build ${BUILD} · ${currentFps().toFixed(0)} fps · ${isStandalone() ? 'Home Screen' : 'browser'}` +
