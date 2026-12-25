@@ -8,6 +8,7 @@ import '@fontsource/bebas-neue/400.css';
 import type { Choice } from '../audio/sound';
 import { BUILD } from './build';
 import { choiceRows } from './choices';
+import { PAGES } from './journal';
 import { progress } from './progress';
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
@@ -36,6 +37,16 @@ export interface Front {
   showHome(): void;
 }
 
+/** What the Levels sheet says of each level, and its small painting (art/levels). */
+const LEVEL_ROWS = [
+  { level: 1, name: 'Jehol Forest', line: 'Caudipteryx and the runaway egg', art: 'level-jehol-forest.webp' },
+  { level: 2, name: 'Gobi Desert', line: 'Velociraptor on the hunt', art: 'level-gobi-desert.webp' },
+];
+/** A line of brown ink, drawn by hand. */
+const RULE =
+  '<svg class="f-rule" viewBox="0 0 300 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 4.5 C 40 2.5, 90 6, 150 4 S 250 2.5, 298 5" /></svg>';
+const num = (n: number) => Math.round(n).toLocaleString('en-US');
+
 const GEAR =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.600 11a7.6 7.6 0 0 0 0 2l-2 1.600 2 3.400 2.400-1a7.600 7.600 0 0 0 1.700 1l.300 2.500h4l.300-2.500a7.600 7.600 0 0 0 1.700-1l2.400 1 2-3.400zM13 15.200a3.200 3.200 0 1 1 0-6.400 3.200 3.200 0 0 1 0 6.400z"/></svg>';
 
@@ -62,15 +73,28 @@ export function makeFront(parent: HTMLElement): Front {
         </div>
         <div class="f-pair end"><button class="f-chip f-gear" aria-label="Settings">${GEAR}</button></div>
       </div>
-      <div class="sheet f-levels-sheet" hidden>
-        <h2>Levels</h2>
-        <button class="f-level" data-level="1">
-          <b>1</b><span><strong>Jehol Forest</strong><small>Caudipteryx and the runaway egg</small></span><i>Play</i>
-        </button>
-        <button class="f-level" data-level="2">
-          <b>2</b><span><strong>Gobi Desert</strong><small></small></span><i></i>
-        </button>
-        <button class="big ghost f-close">Back</button>
+      <div class="f-paper f-levels-sheet" hidden>
+        <img class="f-paper-bg" src="${art('levels-sheet.webp')}" alt="">
+        <div class="f-paper-in">
+          <h2><span>Levels</span>${RULE}</h2>
+          ${LEVEL_ROWS.map(
+            (row) => `
+          <button class="f-row" data-level="${row.level}">
+            <img class="f-vig" src="${art(row.art)}" alt="">
+            <span class="f-row-text">
+              <span class="f-row-name"><b>${row.level}</b><strong>${row.name}</strong></span>
+              <em></em>
+              <span class="f-row-foot"><span class="f-row-finds">${[0, 1, 2].map(() => '<img alt="">').join('')}</span><small></small><i class="f-tag"><span>Play</span></i></span>
+            </span>
+          </button>
+          ${RULE}`,
+          ).join('')}
+          <div class="f-row soon">
+            <span class="f-vig f-unknown">?</span>
+            <span class="f-row-text"><span class="f-row-name"><b>${LEVEL_ROWS.length + 1}</b><em>More raptors coming</em></span></span>
+          </div>
+          <button class="f-chip f-close"><span>Back</span></button>
+        </div>
       </div>
       <div class="sheet f-settings-sheet" hidden>
         <h2>Settings</h2>
@@ -114,6 +138,8 @@ export function makeFront(parent: HTMLElement): Front {
   const open = (sheet: HTMLElement | null) => {
     for (const s of sheets) s.hidden = s !== sheet;
     home.classList.toggle('behind', sheet !== null);
+    // (the Levels sheet is a sheet of paper laid over the painting: the buttons go right out of its way)
+    home.classList.toggle('papered', sheet === sheets[0]);
   };
   const play = (which: number) => {
     hooks?.bell('go');
@@ -129,11 +155,19 @@ export function makeFront(parent: HTMLElement): Front {
   const markLevels = () => {
     for (const el of levels) {
       const level = Number(el.dataset.level);
-      if (level === 1) continue;
+      const row = LEVEL_ROWS.find((r) => r.level === level)!;
       const open = progress.open(level);
       el.classList.toggle('locked', !open);
-      el.querySelector('small')!.textContent = open ? 'Velociraptor on the hunt' : 'Finish Jehol Forest to open it';
-      el.querySelector('i')!.textContent = open ? 'Play' : 'Locked';
+      el.querySelector('em')!.textContent = open ? row.line : `Finish ${LEVEL_ROWS[level - 2].name} first`;
+      // what has been done there: the finds ever picked up, and the best score
+      const found = progress.finds(level);
+      const finds = PAGES.find((p) => p.level === level)?.finds ?? [];
+      [...el.querySelectorAll<HTMLImageElement>('.f-row-finds img')].forEach((img, i) => {
+        img.src = art(finds[i]?.art ?? '');
+        img.classList.toggle('missing', !found[i]);
+      });
+      const best = progress.best(level);
+      el.querySelector('small')!.textContent = best > 0 ? `Best ${num(best)}` : 'Not run yet';
     }
   };
   markLevels();

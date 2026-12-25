@@ -789,59 +789,246 @@ body {
 .front .sheet {
   z-index: 3;
 }
-.f-level {
+/* ---- the Levels sheet: a torn sheet of the notebook's paper, taped over the home painting ---- */
+.f-home.papered .f-buttons {
+  opacity: 0;
+}
+.f-home .f-shade {
+  transition: background-color 0.2s;
+}
+.f-home.papered .f-shade {
+  background-color: rgba(8, 18, 20, 0.16);
+}
+.f-paper {
+  --ink: #0e3a3a;
+  --brown: #4a3423;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  /* (low on the screen: the game's name stays in view, and the lead raptor looks over the top of the sheet) */
+  top: 63.5%;
+  width: min(94vw, 62vh, 430px);
+  transform: translate(-50%, -50%) rotate(-1.4deg);
+  color: var(--brown);
+  animation: f-paper-in 0.26s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes f-paper-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -47%) rotate(-4deg) scale(0.94);
+  }
+}
+.f-paper-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* (the sheet is as long as what is written on it) */
+  object-fit: fill;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.f-paper-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(6px, 1.1vh, 12px);
+  padding: 11.5% 11% 8.5% 11%;
+}
+.f-paper h2 {
+  align-self: center;
+  position: relative;
+  margin: 0 0 0.3vh;
+  font: 400 clamp(34px, 5.2vh, 50px) / 1 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.f-paper h2 span {
+  display: inline-block;
+  transform: skewX(-9deg);
+}
+.f-rule {
+  display: block;
+  width: 100%;
+  height: 7px;
+  flex: none;
+  overflow: visible;
+}
+.f-rule path {
+  fill: none;
+  stroke: #6b4a2e;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+.f-paper h2 .f-rule {
+  position: absolute;
+  left: -8%;
+  bottom: -0.16em;
+  width: 116%;
+}
+.f-paper h2 .f-rule path {
+  stroke-width: 2.2;
+  opacity: 0.7;
+}
+.f-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4%;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, var(--ui-accent) 60%, transparent);
-  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  padding: 0;
+  border: none;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s;
 }
-.f-level b {
-  width: 22px;
-  text-align: center;
-  font: 400 36px/1 'Bebas Neue', Impact, sans-serif;
-  color: var(--ui-accent);
+button.f-row:active {
+  transform: scale(0.98);
 }
-.f-level span {
+.f-vig {
+  flex: 0 0 34%;
+  width: 34%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.f-row-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0.2vh;
 }
-.f-level strong {
-  font-size: 18px;
-}
-.f-level small {
-  font-size: 13px;
-  opacity: 0.75;
-}
-.f-level i {
-  font-style: normal;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--ui-accent);
-  color: #1c1a17;
+.f-row-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
   white-space: nowrap;
 }
-.f-level.locked {
-  opacity: 0.6;
-  border-style: dashed;
-  background: transparent;
+.f-row-name b {
+  font: 400 clamp(30px, 4.6vh, 44px) / 0.9 'Bebas Neue', Impact, sans-serif;
+  color: #d98a1c;
 }
-.f-level.locked i {
-  font-weight: 500;
-  background: transparent;
-  color: var(--ui-text);
-  border: 1px solid color-mix(in srgb, var(--ui-text) 35%, transparent);
+.f-row-name strong {
+  display: inline-block;
+  font: 400 clamp(24px, 3.5vh, 33px) / 1 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+}
+.f-row em {
+  font-family: 'Bradley Hand', 'Noteworthy', 'Segoe Print', 'Comic Sans MS', cursive;
+  font-size: clamp(13px, 1.75vh, 16px);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.f-row-foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 1px;
+  margin-top: 0.5vh;
+}
+.f-row-foot .f-tag {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.f-row-finds {
+  display: flex;
+  gap: 2px;
+}
+.f-row-finds img {
+  width: clamp(18px, 2.6vh, 24px);
+  height: clamp(18px, 2.6vh, 24px);
+  object-fit: contain;
+  filter: drop-shadow(0 0 3px rgba(53, 214, 196, 0.6));
+}
+.f-row-finds img.missing {
+  filter: grayscale(1) brightness(1.7) contrast(0.35);
+  opacity: 0.4;
+}
+.f-row-foot small {
+  grid-column: 1;
+  min-width: 0;
+  font-family: 'Bradley Hand', 'Noteworthy', 'Segoe Print', 'Comic Sans MS', cursive;
+  font-size: clamp(12px, 1.6vh, 15px);
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* PLAY, as a label cut from amber paper: the home screen's plate, made small */
+.f-tag {
+  flex: none;
+  padding: 0.3em 0.62em 0.2em;
+  font: 400 clamp(19px, 2.7vh, 25px) / 1 'Bebas Neue', Impact, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: radial-gradient(130% 150% at 28% 15%, #ffc963, #f2a93b 52%, #de8e1c);
+  clip-path: polygon(2% 12%, 12% 3%, 30% 8%, 52% 2%, 72% 7%, 90% 2%, 99% 12%, 97% 46%, 100% 82%, 92% 97%, 72% 92%, 50% 98%, 28% 93%, 9% 98%, 1% 86%, 3% 48%);
+  filter: drop-shadow(0 1px 1px rgba(74, 52, 35, 0.4));
+}
+.f-tag span {
+  display: inline-block;
+  transform: skewX(-9deg);
+}
+/* a level still shut: its painting gone back to pencil, and no label */
+.f-row.locked .f-vig {
+  filter: grayscale(1) contrast(0.55) brightness(1.25);
+  opacity: 0.5;
+}
+.f-row.locked .f-row-name b,
+.f-row.locked .f-row-name strong {
+  color: rgba(74, 52, 35, 0.55);
+}
+.f-row.locked .f-row-foot {
+  display: none;
+}
+/* what isn't made yet: a pencil ring and a question mark */
+.f-row.soon {
+  opacity: 0.62;
+}
+.f-unknown {
+  flex: 0 0 24%;
+  width: 24%;
+  margin: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(74, 62, 52, 0.55);
+  border-radius: 49% 51% 52% 48% / 52% 48% 51% 49%;
+  font: 700 clamp(26px, 4vh, 38px) / 1 'Bradley Hand', 'Noteworthy', 'Segoe Print', cursive;
+  color: rgba(74, 62, 52, 0.7);
+}
+.f-row.soon .f-row-name b {
+  color: rgba(74, 62, 52, 0.6);
+}
+.f-row.soon .f-row-name em {
+  white-space: normal;
+}
+.f-paper .f-close {
+  flex: none;
+  align-self: center;
+  width: 42%;
+  height: clamp(36px, 5vh, 46px);
+  margin-top: 0.4vh;
+  font-size: clamp(21px, 3.1vh, 28px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .f-paper {
+    animation: none;
+  }
 }
 .front .f-quiet {
   font-size: 14px;

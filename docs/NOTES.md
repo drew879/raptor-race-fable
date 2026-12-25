@@ -23,6 +23,15 @@ Decisions and progress. Read `raptor-race-brief.md` first; it's the source of tr
 - Live build: https://drew879.github.io/raptor-race-fable/ . Close-up: `?mode=close`. Speed test: `?mode=bench`.
 - Hero colors are approved.
 
+### The Levels sheet, redone (2026-12-25)
+Drew, with a screenshot of the Levels sheet from his phone: "Let's improve this screen visually. It looks very amateurish. Give me a few options. Fine to use Higgsfield as much as you want." Three mock-ups were painted (`docs/ux/levels-options/`: A an expedition map, B paintings taped into the notebook, C a sheet of paper over the home painting). B was recommended; **he chose C.**
+
+- **What it is now:** a torn sheet of the notebook's paper, taped at its top corners and a little askew, laid over the home painting low enough that the game's name stays in view and the lead raptor looks over its top edge. The home buttons go right away while it is up. On it: LEVELS in the tall lettering over a line of ink; a row for each level with a small round painting, an amber numeral, the name, a handwritten line, the level's three finds (grey until found), "Best 3,140" or "Not run yet", and PLAY as a small amber label; a pencil ring with a question mark for "More raptors coming"; BACK as one of the home screen's teal chips. A whole row is the button.
+- **A level still locked** has its painting gone to pencil (a grey filter), its name greyed, "Finish Jehol Forest first", and no label.
+- **Art** (`art/levels/`, Higgsfield's default model, the chosen mock-up sent back as the reference): `sheet.png` (the blank sheet), `jehol-forest.png`, `gobi-desert.png` (the round paintings). 4.5 credits with the three mock-ups. The sheet is stretched to the length of what is written on it, so more rows need no new art until it gets long enough to show.
+- **Code:** `LEVEL_ROWS` and the sheet's markup in `src/app/front.ts`; styles under "the Levels sheet" in `src/style.css` (`f-paper`, `f-row`, `f-tag`). The old `f-level` rows are gone. **The Settings sheet is still the plain dark panel.**
+- **Checked in the browser at 440 x 956 and 393 x 852:** open with a best and two finds, locked, a tap on a locked row (nothing), BACK, and a row starting its level. **Not checked on a phone.** The handwriting is Bradley Hand, which the iPhone has; other phones fall back to another hand.
+
 ### Level 2 joins the game (2026-12-25)
 **Drew's choices, from four cards:** the three hidden finds are real Gobi fossils; the Gobi stays locked until Jehol Forest has been finished once; after level 2 the results show "More raptors, coming soon" with no name on it; up to 10 Higgsfield credits for the rest of the level's art (4.5 spent, on six pictures; the journal page before that was 1.5). No unlimited image models were on his plan; the default model is 0.75 credits a 2K picture.
 
