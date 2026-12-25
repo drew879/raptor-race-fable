@@ -261,18 +261,19 @@ const LANES = [0, 1, 0, -1, 0, -1, 0, 1];
 const BAND = [['light', 'Light'], ['medium', 'Medium'], ['driving', 'Driving'], ['full', 'Full']];
 const LEVEL = { light: 0, medium: 1, driving: 2, full: 3 };
 
+// These are Drew's picks from the first round of this page (2026-12-25).
 const DEFAULTS = {
   vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1, slides: 1 },
-  band: 'rec', violin: 'home', pulse: 0.6,
-  run: 'climb', land: 'both', slide: 'lean', slideOn: 'cello', slideFar: 1, skid: false, jump: 'whoosh', missed: 0, side: 'L',
+  band: 'rec', violin: 'home', pulse: 1.49,
+  run: 'weave', land: 'both', slide: 'dip', slideOn: 'cello', slideFar: 2, skid: false, jump: 'none', missed: 0, side: 'L',
   homePace: 1.25, lift: 0, hard: true, cross: false,
   sec: {
     hollow: { hook: 'climb', band: 'medium', rocks: 'every' },
-    drop1: { hook: 'bounce', band: 'light', rocks: 'none' },
-    windfall: { hook: 'climb', band: 'driving', rocks: 'some' },
-    giants: { hook: 'skip', band: 'medium', rocks: 'some' },
-    ginkgo: { hook: 'bounce', band: 'driving', rocks: 'every' },
-    drop2: { hook: 'climb', band: 'medium', rocks: 'none' },
+    drop1: { hook: 'now', band: 'light', rocks: 'none' },
+    windfall: { hook: 'bounce', band: 'medium', rocks: 'some' },
+    giants: { hook: 'now', band: 'driving', rocks: 'some' },
+    ginkgo: { hook: 'bounce', band: 'full', rocks: 'every' },
+    drop2: { hook: 'climb', band: 'light', rocks: 'none' },
     home: { hook: 'climb', band: 'full', rocks: 'every' },
   },
 };
@@ -1002,7 +1003,7 @@ function paint() {
   $('#tapeNote').textContent = tapeState === 'none' ? 'The recording didn\'t load here, so this is the game\'s synth band whichever you pick.' : tapeState === 'loading' ? 'The recording is still loading: until it is in, you hear the synth band.' : '';
   $('#counts').textContent = `Every piece is one note of the tune. This layout has ${SONG.amber} pieces going left at the fork and ${SONG.amberRight} going right, ${SONG.jumps.length - 1} jumps and the dive, ${SONG.slides.length} slides, ${SONG.rocks.length} boulders and ${SONG.finds.length} hidden finds.`;
   $('#picks').value = picksText(); $('#lastGo').textContent = lastGo ? 'Your last go\n' + lastGo : '';
-  try { const keep = clone(S); delete keep.solo; localStorage.setItem('rr-l1-song-1', JSON.stringify(keep)); } catch (e) { /* fine without it */ }
+  try { const keep = clone(S); delete keep.solo; localStorage.setItem('rr-l1-song-2', JSON.stringify(keep)); } catch (e) { /* fine without it */ }
   draw();
 }
 
@@ -1421,7 +1422,7 @@ function drawGame(dt) {
 
 // What was set last time, if it still makes sense.
 try {
-  const saved = JSON.parse(localStorage.getItem('rr-l1-song-1') || 'null');
+  const saved = JSON.parse(localStorage.getItem('rr-l1-song-2') || 'null');
   const merge = (into, from, ref) => { for (const k of Object.keys(ref)) { if (from == null || !(k in from)) continue; if (ref[k] && typeof ref[k] === 'object') merge(into[k], from[k], ref[k]); else if (typeof from[k] === typeof ref[k]) into[k] = from[k]; } };
   merge(S, saved, DEFAULTS);
   if (!(S.slide in SAID.slide)) S.slide = DEFAULTS.slide;   // (the falling strings of the first draft are gone)
