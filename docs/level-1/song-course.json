@@ -1,6 +1,6 @@
 {
  "from": "docs/music/level-1/song.html",
- "script": "81b8bcaeba5c",
+ "script": "5b9196b1b2a0",
  "picks": {"run":"weave","land":"both","slide":"dip","slideOn":"cello","slideFar":2,"jump":"none","violin":"home","pulse":1.49,"homePace":1.25,"hard":true,"cross":false,"sec":{"hollow":{"hook":"climb","band":"medium","rocks":"every"},"drop1":{"hook":"now","band":"light","rocks":"none"},"windfall":{"hook":"bounce","band":"medium","rocks":"some"},"giants":{"hook":"now","band":"driving","rocks":"some"},"ginkgo":{"hook":"bounce","band":"full","rocks":"every"},"drop2":{"hook":"climb","band":"light","rocks":"none"},"home":{"hook":"climb","band":"full","rocks":"every"}}},
  "seconds": 80,
  "meters": 672,

@@ -147,7 +147,7 @@ textarea { width: 100%; min-height: 250px; border: 1.5px solid var(--line); bord
       <span><svg viewBox="0 0 18 14"><circle cx="9" cy="7" r="4" fill="none" stroke="#9a97a3" stroke-width="1.5"/></svg>missed: no note</span>
       <span><svg viewBox="0 0 18 14"><path d="M2 11 Q9 -3 16 11" fill="none" stroke="#1e1c2b" stroke-dasharray="2 2"/><rect x="7" y="8" width="4" height="5" rx="1" fill="#7a5a3a"/></svg>jump: five quick pieces, and the band lands with you</span>
       <span><svg viewBox="0 0 18 14"><rect x="5.5" y="1" width="7" height="12" rx="2.5" fill="none" stroke="#1e1c2b"/><path d="M7 6l2 2.5 2-2.5" fill="none" stroke="#1e1c2b"/></svg>trunk: slide under it</span>
-      <span><svg viewBox="0 0 18 14"><path d="M9 1l5 6-5 6-5-6z" fill="#1f9fc4" stroke="#0d6f8c"/></svg>hidden find: three bells</span>
+      <span><svg viewBox="0 0 18 14"><path d="M9 1l5 6-5 6-5-6z" fill="#1f9fc4" stroke="#0d6f8c"/></svg>hidden find</span>
       <span><svg viewBox="0 0 18 14"><ellipse cx="9" cy="7" rx="6" ry="3.8" transform="rotate(-25 9 7)" fill="#f2c230" stroke="#9a7400"/></svg>golden leaf: the fans come out</span>
       <span><svg viewBox="0 0 18 14"><path d="M9 1v11M5.5 8.5L9 12l3.5-3.5" fill="none" stroke="#1e1c2b" stroke-width="1.5"/></svg>swipe to the next lane</span>
       <span><svg viewBox="0 0 18 14"><rect x="4.5" y="2.5" width="9" height="9" rx="2.5" fill="#6f7668"/></svg>boulder: that lane is shut</span>
@@ -267,7 +267,7 @@ const LEVEL = { light: 0, medium: 1, driving: 2, full: 3 };
 
 // These are Drew's picks from the first round of this page (2026-12-25).
 const DEFAULTS = {
-  vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1, slides: 1 },
+  vol: { amber: 1, strings: 1, drums: 1, pulse: 1, hits: 1, slides: 1, finds: 1 },
   band: 'rec', violin: 'home', pulse: 1.49,
   run: 'weave', land: 'both', slide: 'dip', slideOn: 'cello', slideFar: 2, skid: false, jump: 'none', missed: 0, side: 'L',
   find: 'now', dipTo: 'now',   // (2026-12-25: what a hidden find plays, and where a slide's dip goes; both open on what the game has)
@@ -548,6 +548,36 @@ const LAND = { drum: 2, timp: 1.6, pluck: 1.5, cello: 1.4, vibes: 1.25, band: 2 
 const SLIDE_ON = { bass: { up: 0, upper: 0.8, vol: 1 }, cello: { up: 12, upper: 0.35, vol: 1 }, high: { up: 24, upper: 0.2, vol: 0.85 } };
 const TUNE_AT = LOOP.map((bar) => { const at = new Map(); let s = 0; for (const note of bar.tune) { at.set(s, note); s += note[1]; } return at; });
 
+// The extra sounds: small files beside the page (extra/*.mp4), every one of them optional. Where a file is missing the
+// page plays its own stand-in, so a render from Live can be dropped in under the same name with nothing else changed.
+// Each is [name, seconds of sound in the file (0 if not known), seconds into the file where its beat falls].
+const EXTRA = {
+  // the violin's tune an octave up, from beat 4 of the loop's fourth bar to the end of its sixth: the third find's treat
+  high: [['violin-high', 5.1, 0.1]],
+  // the recorded cellos' note for each bar of the loop, dipping to the scale note under it and back (make-extra.mjs)
+  cello: [0, 1, 2, 3, 4, 5, 6, 7].map((lb) => [`cello-dip-${lb}`, 0.85, 0.05]),
+  // a find's whole flourish as one recording, starting a tenth of a second before the grab (none yet: the page plucks its own)
+  harp: [1, 2, 3].map((k) => [`harp-${k}`, 0, 0.1]),
+  // a landing's hit for each bar of the loop, played by real instruments (none yet)
+  land: [0, 1, 2, 3, 4, 5, 6, 7].map((lb) => [`land-${lb}`, 0, 0.05]),
+};
+// How loud each plays, set by measurement above 400 Hz, which is what a phone's speaker plays (docs/music/level-1/measure.js):
+// the octave as loud as the violin it doubles (3 dB under, it added a tenth of a decibel to the home stretch's full band);
+// the recorded cello within 1.5 dB of the synth's cello on the same slides.
+const FILE_GAIN = { high: 1, cello: 1.6, harp: 1, land: 1 };
+// (the first find's flourish comes out half a decibel over the three bells it replaces, the second and third 3.5 over)
+const HARP = 0.26;   // the page's own plucked string, for a find's flourish
+const MARK = 0.09;  // the one soft bell that marks the grab when the violin sings
+let extraData = null;
+const extraHas = (kind) => Boolean(extraData && EXTRA[kind].some(([name]) => extraData[name]));
+if (typeof fetch === 'function' && typeof document !== 'undefined') {
+  const names = Object.values(EXTRA).flat().map(([name]) => name);
+  // (a host may answer for a missing file with a page of its own: only take what begins the way a sound file of this kind does)
+  const sound = (d) => (d && d.byteLength > 12 && String.fromCharCode(...new Uint8Array(d, 4, 4)) === 'ftyp' ? d : null);
+  Promise.all(names.map((n) => fetch(`extra/${n}.mp4`).then((r) => (r.ok ? r.arrayBuffer() : null), () => null)))
+    .then((data) => { extraData = Object.fromEntries(names.map((n, i) => [n, sound(data[i])])); if (eng) eng.decode(); if (extraHas('land') && typeof build === 'function' && SONG) { build(); paint(); } });
+}
+
 // The recorded files are fetched as the page opens and unpacked at the first tap.
 let tapeData = null, tapeState = 'loading';
 if (typeof fetch === 'function' && typeof document !== 'undefined') {
@@ -569,7 +599,7 @@ function makeEngine(ctx) {
   out.connect(limit).connect(post).connect(ceiling).connect(ctx.destination);
   const music = ctx.createGain(); music.gain.value = 1.4; music.connect(out);
   const bus = {};
-  for (const r of ['amber', 'strings', 'drums', 'pulse', 'hits', 'slides']) { bus[r] = ctx.createGain(); bus[r].connect(music); }
+  for (const r of ['amber', 'strings', 'drums', 'pulse', 'hits', 'slides', 'finds']) { bus[r] = ctx.createGain(); bus[r].connect(music); }
   // (the strings pass through one more knob, so the band itself can be leaned on for a moment: see landHit)
   const lean = ctx.createGain(); bus.strings.disconnect(); bus.strings.connect(lean).connect(music);
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -655,7 +685,29 @@ function makeEngine(ctx) {
   // ---- the recorded band: ten layers rolling together like a tape, each behind a gate
   let layers = null, decoding = false, hold = null;
   const tape = { rolling: false, rate: 1, voices: new Map() }, extras = new Set();
+  // The extra files, unpacked once they are in. One that is missing, or that will not unpack, is simply not there.
+  const xbuf = {}; let xstate = 'no';
+  function decodeExtra() {
+    if (xstate !== 'no' || !extraData) return;
+    xstate = 'busy';
+    const names = Object.keys(extraData).filter((n) => extraData[n]);
+    Promise.all(names.map((n) => new Promise((res) => { try { const p = ctx.decodeAudioData(extraData[n].slice(0), res, () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); } })))
+      .then((bufs) => { names.forEach((n, i) => { if (bufs[i]) xbuf[n] = bufs[i]; }); xstate = 'done'; });
+    for (const notes of FLOURISH) for (const [, midi] of notes) string(midi);   // (and the page's own harp strings, worked out ahead)
+  }
+  /** One of the extra files, with its beat at `t`. It starts before the beat if there is time to, and part way in if there is not. */
+  function playFile([name, seconds, head], t, o) {
+    const buf = xbuf[name]; if (!buf) return false;
+    const rate = o.rate || 1, lead = seconds ? (buf.duration - seconds > 0.03 ? 2112 / 44100 : 0) : (layers ? layers.lead : 0);
+    const late = o.late || 0, at = Math.max(ctx.currentTime, t - (late ? 0 : head / rate)), into = late ? head + late * rate : head - (t - at) * rate;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const amp = ctx.createGain();
+    if (into > 0.004) { amp.gain.setValueAtTime(0, at); amp.gain.linearRampToValueAtTime(o.gain, at + (o.fade || 0.008)); } else amp.gain.value = o.gain;
+    src.connect(amp).connect(o.to); src.start(at, Math.max(0, lead + into)); extras.add(src); src.onended = () => extras.delete(src);
+    return true;
+  }
   function decode() {
+    decodeExtra();
     if (layers || decoding || !tapeData) return;
     decoding = true;
     Promise.all(tapeData.map((d) => new Promise((res, rej) => { const p = ctx.decodeAudioData(d.slice(0), res, rej); if (p && p.catch) p.catch(rej); }))).then((bufs) => {
@@ -694,6 +746,7 @@ function makeEngine(ctx) {
     // the home stretch can run the tape a little fast, which lifts its key and its tempo together
     if (Math.abs(tape.rate - b.rate) > 1e-6) { for (const v of tape.voices.values()) v.src.playbackRate.setValueAtTime(b.rate, t); tape.rate = b.rate; }
     const want = wants(b);
+    if (sing && b.i * 16 < sing.to) want.tune = true;   // a find has let the violin through
     for (const [name, v] of tape.voices) if (v.on !== want[name]) { v.on = want[name]; v.gate.gain.setTargetAtTime(v.on ? 1 : 0, Math.max(ctx.currentTime, t - 0.03), 0.012); }
   }
 
@@ -713,8 +766,9 @@ function makeEngine(ctx) {
     if (w.snare && at % 8 === 4) snare(t);
     if (w.hats && (at % 2 === 0 || w.busy)) hat(t, at % 4 === 2 ? 0.035 : 0.02);
     if (w.push && b.lb === 7 && at >= 12) tom(t, [180, 155, 130, 105][at - 12]);
-    const tune = TUNE_AT[b.lb].get(at);
-    if (w.tune && tune) bow({ t, midi: tune[0] + tr, attack: 0.04, hold: tune[1] * b.sx * 0.97, release: 0.12, cut: 3200, detune: 6, vol: 0.05, pan: 0.12, vibrato: true });
+    const tune = TUNE_AT[b.lb].get(at), n = b.i * 16 + at;
+    if ((w.tune || (sing && n < sing.to)) && tune) bow({ t, midi: tune[0] + tr, attack: 0.04, hold: Math.min(tune[1], sing ? sing.to + 1 - n : 99) * b.sx * 0.97, release: 0.12, cut: 3200, detune: 6, vol: 0.05, pan: 0.12, vibrato: true });
+    if (soar && !soar.file && n < soar.to && tune) bow({ t, midi: tune[0] + 12 + tr, attack: 0.04, hold: tune[1] * b.sx * 0.97, release: 0.12, cut: 4200, detune: 6, vol: 0.035, pan: -0.1, vibrato: true });
     if (w.high && at === 0) bow({ t, midi: L.high + tr, attack: 0.2, hold: 1.9 * long, release: 0.2, cut: 4000, detune: 7, vol: 0.025, pan: -0.3, tremolo: true });
   }
 
@@ -727,10 +781,11 @@ function makeEngine(ctx) {
     const b = SONG.bars[f.bar], root = LOOP[b.lb].root + b.tr;
     const cymbal = (vol) => hiss({ t, len: 0.7, vol, cut: 6500, type: 'highpass', attack: 0.002, to: panned(-0.2, bus.hits) });
     const drum = (vol) => { thump({ t, from: 150, to: 55, len: 0.22, vol, out: bus.hits }); hiss({ t, len: 0.05, vol: vol * 0.45, cut: 480, q: 0.8, to: bus.hits }); };
-    if (kind === 'strings' || kind === 'both') {
+    if (kind === 'live' && playFile(EXTRA.land[b.lb], t, { gain: FILE_GAIN.land, rate: b.rate, to: bus.hits })) return;
+    if (kind === 'strings' || kind === 'both' || kind === 'live') {
       // the strings come down on the new chord with the runner, short and hard (the first try)
       for (const [m, v] of [[root + 12, 0.11], [root + 19, 0.09], [root + 24, 0.09], [chordFrom(b.chord, root + 25), 0.075]]) bow({ t, midi: m, attack: 0.008, hold: 0.11, release: 0.16, cut: 3000, open: 1.8, detune: 8, vol: v, to: bus.hits });
-      if (kind === 'both') { cymbal(0.1); drum(0.2); }
+      if (kind !== 'strings') { cymbal(0.1); drum(0.2); }
     } else if (kind === 'drum') {
       // no note at all: the cymbal and the drum, a little harder, and the band's own downbeat is the chord
       cymbal(0.1 * LAND.drum); drum(0.2 * LAND.drum);
@@ -821,8 +876,17 @@ function makeEngine(ctx) {
     if (S.slide === 'lean') lowString(t, midi, { ...base, path: [[0, -2 * far], [0.13, 0]] });
     // Sigh: the note is held, and falls a whole step as it dies away.
     else if (S.slide === 'sigh') lowString(t, midi, { ...base, path: [[0, 0], [0.27, 0], [0.62, -2 * far]] });
-    // Dip: the note sags a little as the runner goes under and comes back up as it comes out.
-    else if (S.slide === 'dip') lowString(t, midi, { ...base, path: [[0, 0], [0.05, 0], [0.27, -1.5 * far], [0.5, 0]] });
+    // Dip: the note sags a little as the runner goes under and comes back up as it comes out. How far it sags is its
+    // own choice (Drew, 2026-12-25, on the slide in bar 28: "maybe fits, but it still feels a little bit off"): as the
+    // game has it, three semitones at his setting, which is a note outside the key; to the next note of the bar's
+    // scale; one semitone; or the recorded cellos themselves playing the bar's bass note, with the in-key dip put on.
+    else if (S.slide === 'dip') {
+      const b = f.bar != null ? SONG.bars[f.bar] : null;
+      let key = 2; if (b) { key = 1; while (!b.scale.includes((((b.root - key) % 12) + 12) % 12)) key++; }
+      if (S.dipTo === 'real' && b && playFile(EXTRA.cello[b.lb], t, { gain: FILE_GAIN.cello, rate: b.rate, to: bus.slides })) return;
+      const deep = S.dipTo === 'now' ? 1.5 * far : S.dipTo === 'small' ? 1 : key;
+      lowString(t, midi, { ...base, path: [[0, 0], [0.05, 0], [0.27, -deep], [0.5, 0]] });
+    }
     // Stroke: one firm stroke of the bow with no slide in the pitch at all. The tone darkens as it goes.
     else if (S.slide === 'stroke') lowString(t, midi, { ...base, len: 0.3, attack: 0.02, cut: 3000, cutTo: 800, scrape: 0.55, vibrato: false, path: [[0, 0]] });
   }
@@ -834,7 +898,7 @@ function makeEngine(ctx) {
   function piece(q, t, sx) {
     const s = q.snd, b = SONG.bars[barOf(q.n)];
     if (s.type === 'note') chime(t, s.midi, 0.11, s.dur16 > 4 ? 0.3 : 0.11);
-    else if (s.type === 'find') { const from = chordFrom(b.chord, 85 + b.tr); for (let i = 0; i < 3; i++) chime(t + i * sx, chordStep(b.chord, from, i * 2) - 12, 0.12, 0.9); }
+    else if (s.type === 'find') findFx(q, t, sx, b);
     else if (s.type === 'leaf') { const from = chordFrom(b.chord, 80 + b.tr); for (let i = 0; i < 6; i++) chime(t + i * sx * 0.5, chordStep(b.chord, from, i) - 12, 0.1, 0.3); }
     else if (s.type === 'row') {
       // one of a row the fans sweep in: left, middle, right as a run of three up the chord inside the row's eighth
@@ -842,6 +906,79 @@ function makeEngine(ctx) {
       chime(t + (s.third * 2 * sx) / 3, chordStep(b.chord, written, s.third) - drop - 12, s.third ? 0.07 : 0.085, 0.16, (s.third - 1) * 0.4);
     }
   }
+  // ---- a hidden find
+  // One plucked string, worked out ahead as a few seconds of sound: a burst of noise going round and round a loop as
+  // long as the note's wave, losing a little of its top on every trip (Karplus and Strong's string). The burst is
+  // smoothed, as a fingertip plucks and a nail does not, and combed as a string plucked two fifths of the way along is.
+  // It is the nearest thing to a harp this page can make without a recording, and it is a sketch of one.
+  const plucked = new Map();
+  function string(midi) {
+    let s = plucked.get(midi); if (s) return s;
+    const sr = ctx.sampleRate, f = N(midi), soft = midi >= 80 ? 0.3 : midi >= 68 ? 0.4 : 0.5;
+    const P = Math.max(2, Math.round(sr / f - soft)), ring = Math.max(0.9, 3.2 - (midi - 56) * 0.06);   // seconds to die away: long and low, short and high
+    const len = Math.round(sr * (ring + 0.1)), buf = ctx.createBuffer(1, len, sr), y = buf.getChannelData(0);
+    const w = (2 * Math.PI * f) / sr, own = Math.sqrt((1 - soft) ** 2 + soft ** 2 + 2 * soft * (1 - soft) * Math.cos(w));
+    const keep = Math.min(0.99995, Math.pow(10, -3 / (f * ring)) / own);
+    let seed = midi * 7919 + 17; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+    const x = new Float32Array(P); for (let i = 0; i < P; i++) x[i] = rnd();
+    const a = Math.exp((-2 * Math.PI * Math.min(0.45 * sr, 900 + 4 * f)) / sr);
+    for (let pass = 0; pass < 2; pass++) { let z = 0; for (let i = 0; i < 2 * P; i++) { z = (1 - a) * x[i % P] + a * z; if (i >= P) x[i - P] = z; } }
+    const comb = Math.max(1, Math.round(P * 0.4)), e = new Float32Array(P); let mean = 0;
+    for (let i = 0; i < P; i++) { e[i] = x[i] - x[(i - comb + P) % P]; mean += e[i] / P; }
+    for (let i = 0; i < len; i++) y[i] = i < P ? e[i] - mean : keep * ((1 - soft) * y[i - P] + soft * (y[i - P - 1] || 0));
+    let peak = 1e-9; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(y[i]));
+    const tail = Math.round(sr * 0.05); for (let i = 0; i < len; i++) y[i] *= (i > len - tail ? (len - i) / tail : 1) / peak;
+    s = { buf, rate: (f * (P + soft)) / sr }; plucked.set(midi, s); return s;
+  }
+  function harp(t, midi, vol) {
+    const s = string(midi), src = ctx.createBufferSource(); src.buffer = s.buf; src.playbackRate.value = s.rate;
+    const amp = ctx.createGain(); amp.gain.value = vol * HARP;
+    src.connect(amp).connect(panned(Math.max(-0.4, Math.min(0.4, Math.round((midi - 76) / 8) * 0.1)), bus.finds)); src.start(Math.max(t, ctx.currentTime));
+  }
+  // What a find plays. Three bells up the chord, as the game has it; or the violin, let through early; or a flourish
+  // written for the find's own bar.
+  let sing = null, soar = null, last = { n: 0, t: 0 };
+  function findFx(q, t, sx, b) {
+    const k = Math.max(0, SONG.finds.indexOf(q)), top = chordFrom(b.chord, 85 + b.tr);
+    if (S.find === 'none') return;
+    if (S.find === 'harp') {
+      if (playFile(EXTRA.harp[k] || [], t, { gain: FILE_GAIN.harp, rate: b.rate, to: bus.finds })) return;
+      for (const [at, midi, loud] of FLOURISH[Math.min(k, FLOURISH.length - 1)]) harp(t + at * sx, midi + b.tr, loud);
+      return;
+    }
+    if (S.find !== 'violin') { for (let i = 0; i < 3; i++) chime(t + i * sx, chordStep(b.chord, top, i * 2) - 12, 0.12, 0.9, 0, bus.finds); return; }
+    // The violin sings. One soft bell marks the grab, and then:
+    chime(t, chordStep(b.chord, top, 2) - 12, MARK, 0.9, 0, bus.finds);
+    const at = Math.max(ctx.currentTime, t), at16 = q.n & 15, next = SONG.bars[Math.min(TOTAL - 1, b.i + 1)];
+    let note = null, from = 0; for (const [start, tn] of TUNE_AT[b.lb]) if (start <= at16 && at16 < start + tn[1]) { note = tn; from = start; }
+    if (!(wants(b).tune && wants(next).tune)) {
+      // it is let through from here to the end of its next phrase: through the bar after this one and the first note of the bar after that
+      sing = { to: (b.i + 2) * 16 + 3 };
+      const v = tape.rolling ? tape.voices.get('tune') : null;
+      if (v && !v.on) {
+        // (not a door opening in the middle of a note: the bow leans in, a little over its level, and settles)
+        v.on = true; v.gate.gain.cancelScheduledValues(at); v.gate.gain.setValueAtTime(0, at); v.gate.gain.linearRampToValueAtTime(1.3, at + 0.045); v.gate.gain.setTargetAtTime(1, at + 0.045, 0.1);
+      } else if (!tape.rolling && note && !wants(b).tune) {
+        bow({ t: at, midi: note[0] + b.tr, attack: 0.03, hold: (from + note[1] - at16) * sx * 0.97, release: 0.12, cut: 3200, detune: 6, vol: 0.055, pan: 0.12, vibrato: true });
+      }
+    } else {
+      // it is already playing here (the home stretch), so it is joined an octave higher for the two bars after this one
+      soar = { to: (b.i + 3) * 16 };
+      const fits = b.lb === 3 && at16 === 12 && tape.rolling, grid = last.t + (q.n - last.n) * sx;
+      if (fits && playFile(EXTRA.high[0], grid, { gain: FILE_GAIN.high * TAPE.gain, rate: b.rate, to: bus.finds, late: Math.max(0, at - grid) + 1e-4, fade: 0.04 })) soar.file = true;
+      else if (note) bow({ t: at, midi: note[0] + 12 + b.tr, attack: 0.03, hold: (from + note[1] - at16) * sx * 0.97, release: 0.12, cut: 4200, detune: 6, vol: 0.035, pan: -0.1, vibrato: true });
+    }
+  }
+  // (called on every sixteenth: the violin goes back behind its gate when its phrase is over)
+  function findStep(n, t) {
+    last = { n, t };
+    if (soar && n >= soar.to) soar = null;
+    if (!sing || n < sing.to) return;
+    sing = null;
+    const v = tape.rolling ? tape.voices.get('tune') : null;
+    if (v && v.on && !wants(SONG.bars[n >> 4]).tune) { v.on = false; v.gate.gain.setTargetAtTime(0, Math.max(ctx.currentTime, t), 0.035); }
+  }
+
   // The egg's dash over the last bar: the track plays on, and the swell and the drum roll come up over it.
   function startDash(t, b) {
     hold = ctx.createGain(); hold.gain.setValueAtTime(1, t); hold.connect(music);
@@ -875,11 +1012,12 @@ function makeEngine(ctx) {
   function lost(t) { cutHold(t, 0.5); tapeStop(t, 0.5); }
 
   return {
-    decode, get taped() { return tape.rolling; }, get ready() { return layers !== null; },
+    decode, get taped() { return tape.rolling; }, get ready() { return layers !== null; }, get extraReady() { return xstate === 'done'; },
     // One sixteenth of everything.
     step(n, t) {
       if (n >= END) { if (!game) for (const f of SONG.fx.get(END) || []) this.effect(f, t, 0.125); return; }
       const b = SONG.bars[n >> 4], at = n & 15;
+      findStep(n, t);
       if (at === 0) barStart(b, t);
       if (!tape.rolling) band(b, at, t, null);
       else if (S.pulse > 0) band(b, at, t, S.pulse);
@@ -900,6 +1038,7 @@ function makeEngine(ctx) {
     thud(t) { tone({ t, f: 150, bend: 48, len: 0.2, vol: 0.55, release: 0.1 }); hiss({ t, len: 0.16, vol: 0.24, cut: 700, q: 0.6 }); },
     apply() { const now = ctx.currentTime; for (const r of Object.keys(bus)) bus[r].gain.setTargetAtTime(S.vol[r] * (S.solo && S.solo !== r ? 0 : 1), now, 0.02); },
     flush() {
+      sing = null; soar = null;
       tapeStop(ctx.currentTime, 0.03); cutHold(ctx.currentTime, 0.03);
       for (const src of extras) { try { src.stop(ctx.currentTime + 0.05); } catch (e) { /* already stopped */ } }
       extras.clear();
@@ -976,10 +1115,12 @@ const NAMES = { climb: 'Climb', arc: 'Up and over', weave: 'Weave', light: 'Ligh
 const SAID = {
   rocks: { none: 'nothing in the lane you leave', some: 'something in the lane you leave now and then', every: 'something in the lane you leave at every swipe' },
   violin: { along: 'plays along the whole way', home: 'waits for the home stretch', out: 'sits out' },
-  land: { none: 'nothing extra', strings: 'the strings hit the chord', both: 'the strings hit the chord, with a cymbal and a drum', drum: 'a cymbal and a drum, no chord', timp: 'a kettledrum on the bass note', pluck: 'the chord plucked, with a drum', cello: 'one firm stroke of the cello on the bass note, with a cymbal and a drum', vibes: 'the amber\'s vibes, low, with a drum', band: 'the band itself leaned on, with a cymbal and a drum' },
+  land: { none: 'nothing extra', strings: 'the strings hit the chord', both: 'the strings hit the chord, with a cymbal and a drum', live: 'the chord, cymbal and drum played by real instruments from Ableton', drum: 'a cymbal and a drum, no chord', timp: 'a kettledrum on the bass note', pluck: 'the chord plucked, with a drum', cello: 'one firm stroke of the cello on the bass note, with a cymbal and a drum', vibes: 'the amber\'s vibes, low, with a drum', band: 'the band itself leaned on, with a cymbal and a drum' },
   slide: { none: 'nothing', skid: 'the skid the game has now', lean: 'a bowed low note that leans up into pitch', sigh: 'a bowed low note that sighs down as it fades', dip: 'a bowed low note that dips and comes back', stroke: 'one plain stroke of the bow' },
   slideOn: { bass: 'bass and cello', cello: 'cello', high: 'cello, an octave higher' },
   jump: { whoosh: 'the whoosh the game has now', none: 'nothing' },
+  find: { now: 'three bells, as the game has now', violin: 'the violin sings', harp: 'a written flourish (a harp)', none: 'nothing' },
+  dipTo: { now: 'as the game has it (the slider decides)', key: 'to the next note of the scale and back', small: 'one semitone and back', real: 'the recorded cello, to the next note of the scale and back' },
 };
 
 const seg = (label, key, opts, hint) => `<div class="row"><span class="lab">${label}</span><div class="seg" style="--n:${opts.length}" role="group" aria-label="${esc(label)}">`
@@ -1013,24 +1154,32 @@ function build() {
     + seg('The violin\'s tune', 'violin', [['along', 'Plays along'], ['home', 'Home stretch only'], ['out', 'Sits out']], 'Today the violin carries the tune whatever you collect. Holding it back lets the amber be the tune until the last time round.')
     + seg('Synth pulse under the strings', 'pulse', [[0, 'Off'], [0.6, 'Tucked'], [1.49, 'Even']], 'The driving, crunchy short notes of the synth band, under the recording. Tucked is the level you picked from the clips in November. It never reached the game.')
     + '</section>';
-  html += `<section class="panel"><div class="p-head"><div><h2>The moves, in the music</h2><p>What the band does when you jump, land and slide.</p></div></div>`
+  html += `<section class="panel"><div class="p-head"><div><h2>The moves, in the music</h2><p>What the band does when you jump, land and slide, and what a hidden find plays.</p></div></div>`
     + seg('The run over a jump', 'run', [['climb', 'Climb'], ['arc', 'Up and over'], ['weave', 'Weave']], 'Five quick pieces from take-off to landing. Climb runs up the scale to the landing note. Up and over rises past it and drops onto it. Weave is the tune\'s own notes with the steps between filled in.')
-    + seg('On a landing', 'land', [['none', 'Nothing'], ['strings', 'Strings'], ['both', 'Strings and cymbal']], 'The strings come down on the new chord as you land. <b>Strings and cymbal</b> is what the game has now.')
+    + seg('On a landing', 'land', [['none', 'Nothing'], ['strings', 'Strings'], ['both', 'Strings and cymbal'], ...(extraHas('land') ? [['live', 'From Ableton']] : [])], 'The strings come down on the new chord as you land. <b>Strings and cymbal</b> is what the game has now.' + (extraHas('land') ? ' <b>From Ableton</b> is the same hit played by the real strings, cymbal and drum.' : ''))
     + seg('Or in its place', 'land', [['drum', 'Drum'], ['timp', 'Kettledrum'], ['pluck', 'Plucked'], ['cello', 'Cello'], ['vibes', 'Vibes'], ['band', 'The band']], '<b>Drum</b> is a cymbal and a drum with no chord at all. <b>Kettledrum</b> is a timpani on the bass note. <b>Plucked</b> is the same chord as pizzicato. <b>Cello</b> is one firm stroke of the bow on the bass note, the instrument that dips when you slide. <b>Vibes</b> is the amber\'s own sound, low: three notes struck together. <b>The band</b> adds no instrument: the recorded strings are leaned on for a moment.')
     + '<div class="btns"><button class="plain" type="button" data-bar="12">Hear five landings: listen from Windfall</button></div>'
     + '<h3>On a slide</h3>'
     + seg('The sound', 'slide', [['lean', 'Lean'], ['sigh', 'Sigh'], ['dip', 'Dip'], ['stroke', 'Stroke'], ['skid', 'Skid'], ['none', 'None']], 'The first four are one bowed note, the bass note of the chord you are on. <b>Lean</b> starts a step under the note and slides up into it. <b>Sigh</b> holds the note and lets it fall a step as it fades. <b>Dip</b> sags a little and comes back, like ducking. <b>Stroke</b> is one firm stroke with no slide in the pitch. <b>Skid</b> is the scrape the game has now.')
     + seg('Played on', 'slideOn', [['bass', 'Bass and cello'], ['cello', 'Cello'], ['high', 'Cello, higher']], 'A phone\'s speaker can\'t play a bass\'s lowest notes, so the bass always has a cello an octave over it.')
     + slider('How far the pitch moves', 'slideFar', 0, 2, 0.25, 'in-far')
+    + seg('The dip goes', 'dipTo', [['now', 'As now'], ['key', 'In key'], ['small', 'Smaller'], ['real', 'Real cello']], 'New, for the slide in bar 28 that still feels a little off. These change <b>Dip</b> only, and every slide gets the one you pick. <b>As now</b> is the game\'s: the note sags three semitones and comes back (the slider above sets that), and three semitones under the bass note is a note outside the key. <b>In key</b> sags to the next note of the scale instead: two semitones in bar 28, one or two elsewhere. <b>Smaller</b> sags one semitone everywhere. <b>Real cello</b> is the recorded cellos from the Ableton session playing the bar\'s bass note, with the in-key dip put on afterwards. It is not a synth. It plays where those cellos were recorded, an octave under the synth cello, so Played on does not move it.'
+      + (extraData && !extraHas('cello') ? ' <b>The recorded cello did not load here, so Real cello plays the synth\'s In key.</b>' : ''))
     + seg('The skid under it', 'skid', [[false, 'Off'], [true, 'On']])
-    + '<div class="btns"><button class="plain" type="button" data-bar="16">Hear three slides: listen from Under the giants</button></div>'
+    + '<div class="btns"><button class="plain" type="button" data-bar="16">Hear three slides: listen from Under the giants</button>'
+    + '<button class="plain" type="button" data-bar="24" data-side="L">Hear the slides left of the island (bar 28 is the last)</button></div>'
     + seg('On a jump', 'jump', [['whoosh', 'Whoosh, as now'], ['none', 'Nothing']])
+    + '<h3>A hidden find</h3>'
+    + seg('It plays', 'find', [['now', 'Three bells'], ['violin', 'The violin sings'], ['harp', 'A flourish']], '<b>Three bells</b> is what the game has now. <b>The violin sings:</b> the violin is held back until the home stretch, and a find lets it through early, from the grab to the end of its phrase, about two bars. One soft bell marks the grab. The third find is in the home stretch, where the violin already plays, so there a second violin joins it an octave higher for two bars. That octave is a sketch, made by speeding the recording up. A real one would be played in Ableton. <b>A flourish:</b> a harp sweeping up, written for each find\'s own bar and landing with the band, each one bigger than the last. The harp here is a synth sketch of a plucked string, good for judging the idea and the notes and not the instrument. If you like the idea it gets played on a real harp in Ableton.')
+    + '<div class="btns"><button class="plain" type="button" data-bar="5">Hear find 1 (bar 7)</button>'
+    + '<button class="plain" type="button" data-bar="25" data-side="L">Hear find 2 (bar 27, over the creek)</button>'
+    + '<button class="plain" type="button" data-bar="34">Hear find 3 (bar 36)</button></div>'
     + '</section>';
   html += `<section class="panel"><div class="p-head"><div><h2>The amber</h2><p><span id="counts"></span></p></div></div>`
     + slider('Pieces missed, when listening', 'missed', 0, 0.5, 0.05, 'in-missed')
     + '</section>';
-  html += `<section class="panel"><div class="p-head"><div><h2>Levels</h2><p>100% is the game's own balance. Landings and Slides are the new ones: the band coming down on a landing, and the bowed note on a slide. Solo plays one part alone.</p></div></div>`
-    + [['amber', 'Amber'], ['strings', 'Strings'], ['drums', 'Drums'], ['pulse', 'Pulse'], ['hits', 'Landings'], ['slides', 'Slides']].map(([r, name]) =>
+  html += `<section class="panel"><div class="p-head"><div><h2>Levels</h2><p>100% is the game's own balance. Landings and Slides are the new ones: the band coming down on a landing, and the bowed note on a slide. Hidden finds is the find's own sound (when the violin sings, the violin itself is on Strings). Solo plays one part alone.</p></div></div>`
+    + [['amber', 'Amber'], ['strings', 'Strings'], ['drums', 'Drums'], ['pulse', 'Pulse'], ['hits', 'Landings'], ['slides', 'Slides'], ['finds', 'Hidden finds']].map(([r, name]) =>
       `<div class="tools"><label for="vol-${r}">${name}<b data-show="vol.${r}"></b></label><input id="vol-${r}" type="range" min="0" max="1.6" step="0.05" data-k="vol.${r}"><button class="solo" type="button" data-solo="${r}" aria-pressed="false">Solo</button></div>`).join('')
     + '</section>';
   $('#cards').innerHTML = html;
@@ -1058,9 +1207,11 @@ function picksText() {
     `- The run over a jump: ${NAMES[S.run]}`,
     `- On a landing: ${SAID.land[S.land]}`,
     `- On a slide: ${SAID.slide[S.slide]}${['none', 'skid'].includes(S.slide) ? '' : `, on ${SAID.slideOn[S.slideOn]}${S.slide === 'stroke' ? '' : `, the pitch moving ${pct(S.slideFar)} as far`}${S.skid ? ', with the skid under it' : ''}`}`,
-    `- On a jump: ${SAID.jump[S.jump]}`, '',
+    ...(S.slide === 'dip' ? [`- The slide's dip goes: ${SAID.dipTo[S.dipTo]}`] : []),
+    `- On a jump: ${SAID.jump[S.jump]}`,
+    `- A hidden find: ${SAID.find[S.find]}`, '',
     'Sound',
-    `- Levels: amber ${pct(S.vol.amber)}, strings ${pct(S.vol.strings)}, drums ${pct(S.vol.drums)}, pulse ${pct(S.vol.pulse)}, landings ${pct(S.vol.hits)}, slides ${pct(S.vol.slides)}`,
+    `- Levels: amber ${pct(S.vol.amber)}, strings ${pct(S.vol.strings)}, drums ${pct(S.vol.drums)}, pulse ${pct(S.vol.pulse)}, landings ${pct(S.vol.hits)}, slides ${pct(S.vol.slides)}, hidden finds ${pct(S.vol.finds)}`,
     `- Pieces missed while I listened: ${pct(S.missed)}`,
     `- ${SONG.total} bars, ${clock(Math.round(SONG.dur))} long, ${Math.round(SONG.barM[SONG.total])} m`,
     ...(lastGo ? ['', 'Playing it', lastGo] : []),
@@ -1098,7 +1249,7 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.game != null) { startGame(+t.dataset.game); return; }
   if (t.id === 'play') { if (playing) stop(); else start(cursor); return; }
   if (t.dataset.skip) { const to = Math.max(0, Math.min(SONG.total - 1, Math.floor(pos() / 16) + +t.dataset.skip)); if (playing) start(to); else { cursor = to; paint(); } return; }
-  if (t.dataset.bar != null) { start(+t.dataset.bar); return; }
+  if (t.dataset.bar != null) { if (t.dataset.side && S.side !== t.dataset.side) { S.side = t.dataset.side; changed('side'); } start(+t.dataset.bar); return; }
   if (t.id === 'copy') {
     const box = $('#picks'), done = () => { t.textContent = 'Copied'; setTimeout(() => { t.textContent = 'Copy my picks'; }, 1600); };
     const fallback = () => { box.focus(); box.select(); t.textContent = 'Selected: now tap Copy'; };
@@ -1256,7 +1407,7 @@ function quitGame() {
 }
 const heightAt = (t) => { const u = (t - game.jumpAt) / game.jumpLen; return u > 0 && u < 1 ? 4 * u * (1 - u) : 0; };
 const slidingAt = (t) => t < game.slideTo || (game.queued && t >= game.jumpAt + game.jumpLen && t < game.jumpAt + game.jumpLen + SLIDE_S);
-const slideSound = (t) => { eng.effect({ type: 'slide', root: SONG.bars[barOf(pos())].root }, t); };
+const slideSound = (t) => { const b = SONG.bars[barOf(pos())]; eng.effect({ type: 'slide', root: b.root, bar: b.i }, t); };
 
 function gameMove(m) {
   const g = game; if (!g || g.done || !playing || !ctx) return;
@@ -1504,6 +1655,9 @@ try {
   const merge = (into, from, ref) => { for (const k of Object.keys(ref)) { if (from == null || !(k in from)) continue; if (ref[k] && typeof ref[k] === 'object') merge(into[k], from[k], ref[k]); else if (typeof from[k] === typeof ref[k]) into[k] = from[k]; } };
   merge(S, saved, DEFAULTS);
   if (!(S.slide in SAID.slide)) S.slide = DEFAULTS.slide;   // (the falling strings of the first draft are gone)
+  if (!(S.find in SAID.find) || S.find === 'none') S.find = DEFAULTS.find;
+  if (!(S.dipTo in SAID.dipTo)) S.dipTo = DEFAULTS.dipTo;
+  if (!(S.land in SAID.land)) S.land = DEFAULTS.land;
 } catch (e) { /* fine without it */ }
 compile(); build(); paint();
 window.addEventListener('resize', draw);
