@@ -7,13 +7,13 @@ export interface Clip {
   readonly ready: boolean;
   /** Seconds into the clip. */
   readonly time: number;
-  /** Fade it in over the game and play it through. True when it has ended (it holds its last frame), false if it could not play. */
+  /** Cut to it over the game and play it through. True when it has ended (it holds its last frame), false if it could not play. */
   play(): Promise<boolean>;
   /** Take it away. */
   hide(): void;
 }
 
-/** Seconds the clip takes to fade in over the game. */
+/** It comes in on a cut (a new angle reads as a cut; a near match reads as a mistake) and goes out on a fade of this many seconds. */
 const FADE = 0.35;
 
 export function makeClip(parent: HTMLElement, url: string): Clip {
@@ -34,7 +34,6 @@ export function makeClip(parent: HTMLElement, url: string): Clip {
     zIndex: '30',
     opacity: '0',
     pointerEvents: 'none',
-    transition: `opacity ${FADE}s ease`,
   });
   parent.appendChild(video);
 
@@ -73,6 +72,7 @@ export function makeClip(parent: HTMLElement, url: string): Clip {
         return false;
       }
       playing = true;
+      video.style.transition = 'none';
       video.style.opacity = '1';
       return new Promise<boolean>((done) => {
         video.addEventListener(
@@ -87,6 +87,7 @@ export function makeClip(parent: HTMLElement, url: string): Clip {
     },
     hide() {
       playing = false;
+      video.style.transition = `opacity ${FADE}s ease`;
       video.style.opacity = '0';
       video.pause();
     },

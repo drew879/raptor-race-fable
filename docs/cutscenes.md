@@ -42,7 +42,7 @@ So, agreed with him:
 - **Win, two shots with a cut.** The game plays the dive and the impact. As the dust comes up it dissolves to shot 1, which starts on the game's own catch view with the egg hugged against the raptor's chest; it gathers the egg in and rests its head on it. Cut to shot 2, the hatching, back from the edge. Then the results.
 - **Miss, from below.** The game shows the egg go over. 0.8 s later (the egg is 1.7 m below the lip by then) the clip takes over, seen from out in the air below the lip: the egg falls away into the mist and the raptor's head and neck hang over the edge, watching it all the way down. Only its head and neck show, so the lane never appears. Drew: "I want to tell a bit of story with the raptor's head. It doesn't look 'sad' exactly, but I want it to read clearly that the raptor saw it go over the edge."
 
-## The drafts (480p, `seedance_2_5`, no sound)
+## The first drafts (480p, `seedance_2_5`, no sound)
 
 | Clip | Length | First frame | Draft job | Credits |
 | --- | --- | --- | --- | --- |
@@ -53,6 +53,26 @@ So, agreed with him:
 Drew on shot 2: "Good, keep going." A draft is finished at 1080p from its job id (`draft_job_id`). **Ask him first.** Quoted 2026-12-25: 128 credits for the 8 second shot and 80 for each 5 second one, 288 for all three.
 
 Known and left for the finals: the game's egg has a bold zigzag crack all through the chase, shot 1's egg has a thin one, and shot 2's egg starts smooth and then cracks.
+
+## Second drafts: looser, and the win from the reverse angle (2026-12-25)
+
+Drew played the first drafts in the installed app. "Both felt more zoomed in than I expected." The miss "is fine I think". The win "isn't quite a match cut, so it looks off", and he wondered whether the clip should show a different angle, or the game should stop swinging its camera at the pounce.
+
+- **Why it looked zoomed in:** the clips are 9:16 and his phone is about 9:19.5, so filling the screen scales a clip up about 1.22 times and cuts about 9% off each side. Every first frame is now made with the camera pulled back about a third, and the animals inside the middle two thirds of the width.
+- **The win no longer tries to match the game's picture.** The game keeps its side-on pounce. At the moment of the catch it cuts (no dissolve) to the reverse angle: out past the edge, looking back at the raptor head-on with the egg in its arms. A near match reads as a mistake and a new angle reads as a cut. The other way, the game's camera staying behind the raptor, needs `src/game/run.ts` and was set aside.
+- `src/app/clip.ts`: a clip comes in on a cut and goes out on a fade.
+
+| Clip | First frame | Draft job |
+| --- | --- | --- |
+| Win, shot 1: the catch, head-on | `243e936e-ef2a-4dbe-99f3-ec6d47a9d5dd` | `37cf4fca-37d6-4798-bebb-48a954e076b7` |
+| Win, shot 2: the hatching | `ec74d1f3-3edb-4a72-a8f1-ccd836878589`, ending on `43172ccc-cd14-4f3c-b314-54d29fb0c39e` | `5eff4d46-e692-4fde-9d4c-7d30ffed373b` |
+| Miss | `51dc54eb-c18d-4007-8905-4cbdb416c41e` | `dfbc3eac-e9f3-4349-882d-fd83f6b8d468` |
+
+The looser frames of the hatching and the miss are edits of the first ones ("the same scene seen from further back... about three quarters of the size they are now"), so the look and the animals carried over. The hatching's egg now starts with the thin crack the game's egg has. Known: behind the raptor in the head-on catch there is valley where the trail and forest would be.
+
+How they came out, judged from still frames: the animals hold their shapes and colors, the camera stays put, and everything that matters is clear of the phone's crop. In the catch the head barely lifts, and most of the action comes in the last second and a half: it draws the egg in, rests its beak on it and shuts its eyes. The egg looks slightly off the ground as it is drawn back. In the hatching the crack already crosses the egg at the start and widens little until the cap comes off at about 4 seconds. The chick rises and looks up, and the parent hardly lowers its head. In the miss the egg is gone into the mist by 2 seconds and the beak closes. The head hardly tilts, the eye stays nearly shut for much of the last second and a half, and a stray pebble drops from beside the beak near the end.
+
+Spent by the end of this round: about 123 credits in all, 108 of them on six drafts (of the 150 allowed for drafts).
 
 ## In the game, as a test
 
