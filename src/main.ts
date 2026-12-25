@@ -5,6 +5,7 @@ import { startUpdates } from './app/build';
 import { applyTests } from './app/tests';
 import { makeFront, type Front } from './app/front';
 import { makeJournal } from './app/journal';
+import { makeLoader } from './app/loader';
 import { makeResults, type Results } from './app/results';
 import { Quality } from './app/quality';
 import { tickFps, watchViewport } from './app/viewport';
@@ -183,10 +184,10 @@ async function start() {
       ui.hidden = true;
       run.sound.setMode('home'); // (level 1's band keeps quiet; its knocks and steps are shared)
       busy = true;
-      const note = document.createElement('div');
-      note.className = 'boot over';
-      note.textContent = 'Loading the desert…';
-      document.body.appendChild(note);
+      const loader = makeLoader('desert', 'Off to the desert…');
+      const began = performance.now();
+      let seen = false;
+      document.body.appendChild(loader.el);
       try {
         const music = song.load();
         if (!gobi) {
@@ -205,6 +206,9 @@ async function start() {
         }
         // (the level can be run without its music, but not be kept waiting for it for ever)
         await Promise.race([music, new Promise((done) => setTimeout(done, 15000))]);
+        // (coming back to a level already made takes no time, and shows no loading)
+        seen = performance.now() - began > 100;
+        if (seen) await loader.top();
         setStyle(styleIndex); // (its materials are new: they take the look's settings, then its own)
         gobi.resize(size.width / size.height);
         gobi.enter(start === 'wait');
@@ -213,8 +217,10 @@ async function start() {
         quality.rest(2000);
         if (start === 'play') gobi.play();
       } finally {
-        note.remove();
         busy = false;
+        // (it fades once the level's first frame is drawn under it: the slow one, which builds the shaders)
+        if (seen) requestAnimationFrame(() => void loader.leave());
+        else loader.el.remove();
       }
     };
   })();

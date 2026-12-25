@@ -743,12 +743,13 @@ body {
 .front [hidden] {
   display: none;
 }
-/* loading: one of the hidden finds, filling from the bottom in its own blue */
+/* loading (src/app/loader.ts): one of the hidden finds, filling from the bottom in its own blue */
 .f-loading {
   position: absolute;
   inset: 0;
   z-index: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: #101b19;
@@ -758,7 +759,25 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+/* (level 2's is over the game by itself, in the desert's brown, with a line of words) */
+.f-loading.desert {
+  position: fixed;
+  z-index: 5;
+  background: #2b1710;
+}
+.f-loading p {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + min(36vw, 160px));
+  margin: 0;
+  text-align: center;
+  font: 400 30px / 1 'Bebas Neue', 'Avenir Next Condensed', Impact, sans-serif;
+  letter-spacing: 0.04em;
+  color: #f3c98f;
+}
 .f-filling {
+  --fill: 0;
   position: relative;
   width: min(58vw, 260px);
 }
@@ -768,20 +787,27 @@ body {
   height: auto;
 }
 .f-filling .empty {
+  position: relative;
   filter: grayscale(1) brightness(0.3);
   opacity: 0.6;
 }
-.f-filling .glow {
+.f-filling .full {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 0 14px rgba(53, 214, 196, 0.5));
+  clip-path: inset(calc(100% - var(--fill) * 100%) 0 0 0);
 }
-.f-filling .full {
-  --fill: 0%;
-  clip-path: inset(calc(100% - var(--fill)) 0 0 0);
-}
-.f-filling .full.topping {
-  transition: clip-path 0.45s ease-out;
+/* The glow's picture has 30% more room than the find on every side. It rises with the fill and fades
+   out softly just above it; the last tenth of the fill carries it up past the top of the find. */
+.f-filling .glow {
+  --rise: calc((0.3 + var(--fill) + 3 * max(0, var(--fill) - 0.9)) / 1.6 * 100%);
+  position: absolute;
+  left: -30%;
+  top: -30%;
+  width: 160%;
+  height: 160%;
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to top, #000 calc(var(--rise) - 3%), transparent calc(var(--rise) + 9%));
+  mask-image: linear-gradient(to top, #000 calc(var(--rise) - 3%), transparent calc(var(--rise) + 9%));
 }
 /* home */
 .f-home {
@@ -1877,13 +1903,6 @@ button.f-row:active {
 }
 #ui2 > .hud > .pause {
   pointer-events: auto;
-}
-.boot.over {
-  position: fixed;
-  z-index: 5;
-  background: #3a2118;
-  color: #f9ead2;
-  font-size: 18px;
 }
 .g-where {
   font-size: 13px;

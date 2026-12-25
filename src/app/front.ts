@@ -9,12 +9,11 @@ import type { Choice } from '../audio/sound';
 import { BUILD } from './build';
 import { choiceRows } from './choices';
 import { PAGES } from './journal';
+import { fetchLoader, makeLoader } from './loader';
 import { progress } from './progress';
 import { setTest, testOn, TESTS, type TestName } from './tests';
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}`;
-/** The hidden finds. One of them, picked at random, is the loading screen. */
-const FINDS = ['find-feathered-tail.webp', 'find-baby-bird.webp', 'find-spider-web.webp'];
 
 export interface FrontHooks {
   /** PLAY, or a level picked from the list (counted from 1). Called inside the tap. */
@@ -54,14 +53,7 @@ const GEAR =
 export function makeFront(parent: HTMLElement): Front {
   const root = document.createElement('div');
   root.className = 'front';
-  const find = art(FINDS[Math.floor(Math.random() * FINDS.length)]);
   root.innerHTML = `
-    <div class="f-loading" role="img" aria-label="Loading">
-      <div class="f-filling">
-        <img class="empty" src="${find}" alt="">
-        <div class="glow"><img class="full" src="${find}" alt=""></div>
-      </div>
-    </div>
     <div class="f-home" hidden>
       <img class="f-bg" src="${art('home-background.webp')}" alt="">
       <div class="f-shade"></div>
@@ -106,27 +98,14 @@ export function makeFront(parent: HTMLElement): Front {
         <small class="f-about">Raptor Race &middot; build ${BUILD}</small>
       </div>
     </div>`;
+  const loader = makeLoader('forest');
+  root.prepend(loader.el);
   parent.appendChild(root);
 
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
-  const loading = q('.f-loading');
   const home = q('.f-home');
-  const full = q('.full');
   let up = true;
   let hooks: FrontHooks | null = null;
-
-  // The find fills from the bottom while the game loads. Nobody can say how long that will take,
-  // so it climbs quickly at first and ever more slowly, and only reaches the top when the game is ready.
-  const began = performance.now();
-  let level = 0;
-  let done = false;
-  const fill = () => {
-    if (done) return;
-    level = 0.9 * (1 - Math.exp(-(performance.now() - began) / 1800));
-    full.style.setProperty('--fill', `${(level * 100).toFixed(1)}%`);
-    requestAnimationFrame(fill);
-  };
-  fill();
 
   // A tap answers on the way down, like the game's own buttons, so nothing feels late.
   const press = (el: HTMLElement, fn: () => void) => {
@@ -235,14 +214,10 @@ export function makeFront(parent: HTMLElement): Front {
       choiceRows(q('.f-choices'), h.choices(), press, () => h.bell('tap'));
       // the home screen's own pictures have to be in hand before it is shown (but not for ever)
       await Promise.race([Promise.all([loaded(art('home-background.webp')), loaded(art('home-title.webp'))]), wait(4000)]);
-      done = true;
-      full.classList.add('topping');
-      full.style.setProperty('--fill', '100%');
-      await wait(520);
+      await loader.top();
       home.hidden = false;
-      loading.classList.add('gone');
-      await wait(450);
-      loading.hidden = true;
+      await loader.leave();
+      fetchLoader('desert');
     },
     showHome() {
       open(null);
