@@ -236,8 +236,11 @@ const SECTIONS = [
     jumps: [[0, 4], [1, 4], [2, 4], [3, 2], [3, 4]], turns: [2], hint: [0, 'Swipe up to jump'],
     calm: true },   // (Drew, 2026-12-25: a tune with a breath in the middle of the bar keeps its lane here, so the jumps are what is being learned)
   { id: 'giants', name: 'Under the giants', short: 'Giants', tint: '#cddfc9', start: 16, bars: 4, teaches: 'Slides',
-    blurb: 'A propped trunk in every bar, then a slide, a jump and a slide with a beat between them.',
-    slides: [[0, 3], [1, 3], [2, 2], [3, 3]], jumps: [[2, 4]], hint: [0, 'Swipe down to slide'] },
+    blurb: 'A propped trunk in each of the first two bars, then two logs in one bar, as Windfall ended, and a last trunk.',
+    // (Drew, 2026-12-25: the slide on beat 2 of the third bar "just doesn't belong there. So let's replace that with a jump
+    // or something". A jump there rides the top of the bells' climb and lands on beat 3, where the climb starts again. The
+    // line holds its lane through that bar, as it did under the trunk, so nothing after it has moved.)
+    slides: [[0, 3], [1, 3], [3, 3]], jumps: [[2, 2], [2, 4]], stay: [2], hint: [0, 'Swipe down to slide'] },
   { id: 'ginkgo', name: 'The old ginkgo', short: 'Ginkgo', tint: '#ecdfb0', start: 20, bars: 8, teaches: 'Everything, then the fork',
     blurb: 'The second half starts here. Four bars with all three moves mixed, then the trail splits round the island: left has the whole tune and a move every second, right has a note a beat and three easy jumps.',
     jumps: [[0, 4], [2, 2], [4, 3, 'L'], [5, 3, 'L'], [6, 1, 'L'], [7, 3, 'L'], [4, 3, 'R'], [6, 1, 'R'], [7, 3, 'R']],
@@ -995,7 +998,7 @@ function build() {
     + seg('Played on', 'slideOn', [['bass', 'Bass and cello'], ['cello', 'Cello'], ['high', 'Cello, higher']], 'A phone\'s speaker can\'t play a bass\'s lowest notes, so the bass always has a cello an octave over it.')
     + slider('How far the pitch moves', 'slideFar', 0, 2, 0.25, 'in-far')
     + seg('The skid under it', 'skid', [[false, 'Off'], [true, 'On']])
-    + '<div class="btns"><button class="plain" type="button" data-bar="16">Hear four slides: listen from Under the giants</button></div>'
+    + '<div class="btns"><button class="plain" type="button" data-bar="16">Hear three slides: listen from Under the giants</button></div>'
     + seg('On a jump', 'jump', [['whoosh', 'Whoosh, as now'], ['none', 'Nothing']])
     + '</section>';
   html += `<section class="panel"><div class="p-head"><div><h2>The amber</h2><p><span id="counts"></span></p></div></div>`

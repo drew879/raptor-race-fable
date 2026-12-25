@@ -96,9 +96,10 @@ const barOf = (n) => Math.min(SONG.total - 1, Math.floor(n / 16));
 
 // the numbers Drew's picks came to on the page (docs/NOTES.md, "Built")
 ok(course.seconds === 80 && course.meters === 672, `80 s and 672 m (${course.seconds} s, ${course.meters} m)`);
-ok(course.amber.left === 328 && course.amber.right === 304, `328 pieces going left and 304 going right, which is the page's 307 less the three doubled ones (${course.amber.left}, ${course.amber.right})`);
+// (328 and 304, with 21 jumps and 13 slides, until the slide in bar 19 became a jump at Drew's word on 2026-12-25: a jump has two pieces more than the stretch it stands on)
+ok(course.amber.left === 330 && course.amber.right === 306, `330 pieces going left and 306 going right, which is the page's 309 less the three doubled ones (${course.amber.left}, ${course.amber.right})`);
 // (15 boulders before Windfall was made to hold its lane, which took one swipe and its boulder away)
-ok(course.jumps.length === 21 && course.slides.length === 13 && course.rocks.length === 14 && course.finds.length === 3, `21 jumps, 13 slides, 14 boulders, 3 finds (${course.jumps.length}, ${course.slides.length}, ${course.rocks.length}, ${course.finds.length})`);
+ok(course.jumps.length === 22 && course.slides.length === 12 && course.rocks.length === 14 && course.finds.length === 3, `22 jumps, 12 slides, 14 boulders, 3 finds (${course.jumps.length}, ${course.slides.length}, ${course.rocks.length}, ${course.finds.length})`);
 ok(course.bars.every((b) => b.stride === (b.i < 32 ? 4 : 5)), 'beats 4 m apart to bar 32 and 5 m from bar 33');
 ok(course.bars.every((b) => b.parts.includes('tune') === (b.i >= 32)), 'the violin waits for bar 33');
 

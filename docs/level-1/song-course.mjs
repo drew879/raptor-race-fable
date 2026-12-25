@@ -52,7 +52,7 @@ const SHUT = {
 // A jump: a fallen log, a creek, or the young Psittacosaurus crossing. L and R are the island's sides.
 const JUMP = {
   206: 'log', 222: 'log', 238: 'creek', 246: 'log', 254: 'log', // Windfall: two logs to learn on, then the creek, then two in one bar
-  302: 'log', // under the giants, between two slides
+  294: 'log', 302: 'log', // under the giants: two in one bar, as Windfall ended (the first was a trunk to slide under until Drew's play of build 138)
   334: 'log', 358: 'creek', // the ginkgo
   '394L': 'log', '410L': 'log', '418L': 'creek', '442L': 'log', // the island's left: the hidden find hangs over the creek
   '394R': 'log', '418R': 'creek', '442R': 'log', // its right: the same creek comes out from under the rock
@@ -61,7 +61,7 @@ const JUMP = {
 };
 // A slide: a trunk propped across the trail, or the hollow log.
 const SLIDE = {
-  266: 'arch', 282: 'hollow', 294: 'arch', 314: 'arch', // under the giants: the hollow log is the second, where the line has just moved into its lane
+  266: 'arch', 282: 'hollow', 314: 'arch', // under the giants: the hollow log is the second, where the line has just moved into its lane
   346: 'arch', 378: 'arch', // the ginkgo
   '402L': 'arch', '426L': 'arch', '434L': 'arch', // the island's left
   544.5: 'arch', 564.5: 'arch', 604.5: 'arch', 644.5: 'arch', // home stretch: nothing but trunks at this speed
